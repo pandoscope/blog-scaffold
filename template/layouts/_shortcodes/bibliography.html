@@ -13,7 +13,7 @@
 {{- $showPages := partial "citations/switch.html" "showPages" -}}
 {{- $showVolume := partial "citations/switch.html" "showVolume" -}}
 
-<section class="bibliography" itemscope>
+<section class="bibliography" itemscope itemtype="https://schema.org/CreativeWork">
   <h2>References</h2>
   <ol class="references" role="list">
     {{/* Collect all cited references from scratch pad */}}
@@ -96,9 +96,9 @@
                 </time>
               {{- end -}}
             {{- else -}}
-              <time class="year" itemprop="datePublished">
+              <span class="year">
                 (n.d.).
-              </time>
+              </span>
             {{- end -}}
 
           {{/* Title */}}
@@ -154,18 +154,18 @@
           {{/* DOI/ISBN/URL */}}
           {{- if $entry.DOI -}}
             <span class="DOI" itemprop="identifier" itemscope itemtype="https://schema.org/PropertyValue">
-              <meta itemprop="propertyID" content="DOI">
+              <meta itemprop="propertyID" content="DOI"><meta itemprop="value" content="{{ $entry.DOI }}">
               {{- if $linkDOI -}}
-                 <a href="https://doi.org/{{ $entry.DOI }}" target="_blank" rel="noopener" itemprop="value">https://doi.org/{{ $entry.DOI }}</a>
+                 <a href="https://doi.org/{{ $entry.DOI }}" target="_blank" rel="noopener">https://doi.org/{{ $entry.DOI }}</a>
               {{- else -}}
                  https://doi.org/{{ $entry.DOI }}
               {{- end -}}
             </span>
           {{- else if $entry.ISBN -}}
             <span class="ISBN" itemprop="identifier" itemscope itemtype="https://schema.org/PropertyValue">
-              <meta itemprop="propertyID" content="ISBN">
+              <meta itemprop="propertyID" content="ISBN"><meta itemprop="value" content="{{ $entry.ISBN }}">
               {{- if and $linkISBN $entry.URL -}}
-                ISBN: <a href="{{ $entry.URL }}" target="_blank" rel="noopener" itemprop="value">{{ $entry.ISBN }}</a>
+                ISBN: <a href="{{ $entry.URL }}" target="_blank" rel="noopener">{{ $entry.ISBN }}</a>
               {{- else -}}
                 ISBN: {{ $entry.ISBN }}
               {{- end -}}

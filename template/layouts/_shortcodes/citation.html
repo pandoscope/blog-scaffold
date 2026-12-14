@@ -25,7 +25,7 @@
 {{- end -}}
 
 {{- if .Get "text" -}}
-  <cite class="inline-citation" itemscope itemtype="https://schema.org/Citation">
+  <cite class="inline-citation" itemscope itemtype="https://schema.org/CreativeWork">
     <a href="{{ $citation.URL }}" target="_blank" rel="noopener" itemprop="url">{{- .Get "text" -}}</a>
     <sup class="cite-num">
       <a href="#ref-{{ $key }}"
@@ -35,7 +35,7 @@
     </sup>
   </cite>
 {{- else -}}
-  <cite class="inline-citation-number" itemscope itemtype="https://schema.org/Citation">
+  <cite class="inline-citation-number" itemscope itemtype="https://schema.org/CreativeWork">
     <sup class="cite-num">
       <a href="#ref-{{ $key }}"
          title="Jump to reference {{ $cite_num }}"
