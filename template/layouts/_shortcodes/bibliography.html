@@ -16,11 +16,11 @@
 <section class="bibliography" itemscope itemtype="https://schema.org/CreativeWork">
   <h2>References</h2>
   <ol class="references" role="list">
-    {{/* Collect all cited references from scratch pad */}}
+    {{/* Collect all cited references from the page store */}}
     {{- $citedRefs := slice -}}
     {{- range $bibData -}}
       {{- $key := .id -}}
-      {{- $cite_num := $.Page.Scratch.Get (printf "%s" $key) -}}
+      {{- $cite_num := $.Page.Store.Get (printf "%s" $key) -}}
       {{- if $cite_num -}}
         {{- $citedRefs = $citedRefs | append (dict "entry" . "number" $cite_num) -}}
       {{- end -}}

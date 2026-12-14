@@ -14,13 +14,13 @@
 {{- end -}}
 
 {{/* Check if citation already has a number */}}
-{{- $cite_num := .Page.Scratch.Get (printf "%s" $key) -}}
+{{- $cite_num := .Page.Store.Get (printf "%s" $key) -}}
 {{- if not $cite_num -}}
   {{/* Get current counter and increment */}}
-  {{- $counter := .Page.Scratch.Get "citeCounter" | default 0 -}}
+  {{- $counter := .Page.Store.Get "citeCounter" | default 0 -}}
   {{- $counter = add $counter 1 -}}
-  {{- .Page.Scratch.Set "citeCounter" $counter -}}
-  {{- .Page.Scratch.Set (printf "%s" $key) $counter -}}
+  {{- .Page.Store.Set "citeCounter" $counter -}}
+  {{- .Page.Store.Set (printf "%s" $key) $counter -}}
   {{- $cite_num = $counter -}}
 {{- end -}}
 
