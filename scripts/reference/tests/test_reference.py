@@ -61,6 +61,12 @@ class CommittedReferenceTest(unittest.TestCase):
         self.assertIn("jsonld/publications/example-thesis-2013--10.5555-example.12345678/index.json", recorded)
         self.assertIn("jsonld/tags/index.json", recorded)
 
+    def test_records_the_title_of_a_tag_spelled_two_ways(self):
+        # "information theory" and "information-theory" are one term; without a term page,
+        # Hugo titles it after whichever page it reads first, and the build differs between runs.
+        blocks = json.loads(read_reference(REFERENCE)["jsonld/tags/information-theory/index.json"])
+        self.assertEqual(blocks[0]["name"], "Information Theory")
+
     def test_every_recorded_file_stays_under_the_token_cap(self):
         # The cap of the file-length hook: about bytes / 4 tokens, at most 10000.
         over = {
