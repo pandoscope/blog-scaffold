@@ -130,14 +130,13 @@ Each reference in your `bibliography.json` follows CSL JSON standard:
 
 ### Working Example
 
-See the implementation in `content/posts/llm-temperature-selection-challenges-2025/`:
+See the implementation in `content/posts/example-post-part-two/`:
 
 ```markdown
-A {{< citation key="renze2024" text="2024 study by Renze et al." >}}
-conducted a systematic investigation of temperature effects.
+The mathematical study of communication began with
+{{< citation key="shannonMathematicalTheoryCommunication1948" text="a paper on the theory of communication" >}}.
 
-Their analysis revealed that {{< citation key="li2025" text="Li et al." >}}
-found distinct skill-specific impacts.
+A citation may also appear as a bare number {{< citation key="cyganiakRDF11Concepts2014" >}}.
 
 {{< bibliography >}}
 ```
@@ -188,7 +187,7 @@ Recent studies show AI hallucination rates of 27%{{< citation key="renze2024" >}
 
 **Citation not linking to bibliography**:
 
-- Verify `id` in JSON matches `key` in cite shortcode
+- Verify `id` in JSON matches `key` in the `citation` shortcode
 - Check that `bibliography.json` exists in post directory
 - Ensure JSON is valid with `jq empty bibliography.json`
 
@@ -200,7 +199,7 @@ Recent studies show AI hallucination rates of 27%{{< citation key="renze2024" >}
 
 **Numbers not appearing**:
 
-- Verify cite shortcode syntax: `{{< citation key="id" >}}`
+- Verify the `citation` shortcode syntax: `{{< citation key="id" >}}`
 - Check that bibliography entry has valid `id` field
 
 ### Debug Commands
@@ -213,7 +212,7 @@ find content -name "bibliography.json" -exec jq empty {} \;
 hugo server --verbose
 
 # Find all citations in content
-grep -r "cite.*key" content/
+grep -r "citation key=" content/
 ```
 
 ## Related Documentation
