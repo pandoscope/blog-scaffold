@@ -24,9 +24,21 @@
   {{- $cite_num = $counter -}}
 {{- end -}}
 
+{{/* The text links to the entry's URL, else to its DOI, else nowhere. */}}
+{{- $href := $citation.URL -}}
+{{- if and (not $href) $citation.DOI -}}
+  {{/* DECISION:SCOPE — #4 asks for no href="" on a text without URL; an entry with a DOI is
+       reachable at doi.org, as the bibliography links it. Alternative: no link without a URL. */}}
+  {{- $href = printf "https://doi.org/%s" $citation.DOI -}}
+{{- end -}}
+
 {{- if .Get "text" -}}
   <cite class="inline-citation" itemscope itemtype="https://schema.org/CreativeWork">
-    <a href="{{ $citation.URL }}" target="_blank" rel="noopener" itemprop="url">{{- .Get "text" -}}</a>
+    {{- if $href }}
+    <a href="{{ $href }}" target="_blank" rel="noopener" itemprop="url">{{- .Get "text" -}}</a>
+    {{- else }}
+    <span>{{- .Get "text" -}}</span>
+    {{- end }}
     <sup class="cite-num">
       <a href="#ref-{{ $key }}"
          title="Jump to reference {{ $cite_num }}"
@@ -45,6 +57,9 @@
   </cite>
 {{- end -}}
 
+{{/* One style block per page, with the page's first citation. */}}
+{{- if not (.Page.Store.Get "citationStyle") -}}
+{{- .Page.Store.Set "citationStyle" true -}}
 <style>
 .inline-citation {
   font-style: normal;
@@ -68,3 +83,4 @@
   text-decoration: underline;
 }
 </style>
+{{- end -}}
