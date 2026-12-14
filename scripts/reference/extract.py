@@ -83,14 +83,28 @@ def citation_markup(site_dir: Path) -> str:
     return "".join(blocks)
 
 
-def jsonld(site_dir: Path) -> str:
-    """Return the JSON-LD blocks of every page that is not an alias page, as JSON.
+def _jsonld_name(url: str) -> str:
+    """Return the record name of a page's JSON-LD: the page's path under jsonld/.
 
-    A page without JSON-LD maps to an empty list.
+    "/" and "/posts/a/" become "jsonld/index.json" and "jsonld/posts/a/index.json";
+    "/404.html" becomes "jsonld/404.html.json".
+    """
+    if url.endswith("/"):
+        return f"jsonld{url}index.json"
+    return f"jsonld{url}.json"
 
+
+def jsonld(site_dir: Path) -> dict[str, str]:
+    """Return the JSON-LD blocks of every page that is not an alias page, one file per page.
+
+    Returns:
+        A record name per page, from _jsonld_name, mapped to the page's blocks as JSON.
+        A page without JSON-LD maps to an empty list.
     Errors:
         ExtractError naming the URL when a block is not valid JSON.
     """
+    # DECISION:SCOPE — One file per page, so each file stays under the repository's 10000-token cap:
+    # on modules/blox v0.12.0 a single jsonld.json holds about 12800 tokens (#3).
     pages = {}
     for url, html in _pages(site_dir):
         if ALIAS_TARGET.search(html):
@@ -101,8 +115,8 @@ def jsonld(site_dir: Path) -> str:
                 blocks.append(json.loads(block))
             except json.JSONDecodeError as error:
                 raise ExtractError(f"Invalid JSON-LD on url={url}: {error}\n{block}") from error
-        pages[url] = blocks
-    return _dump(pages)
+        pages[_jsonld_name(url)] = _dump(blocks)
+    return pages
 
 
 def npm_script_files(template_dir: Path) -> str:
@@ -123,7 +137,7 @@ def npm_script_files(template_dir: Path) -> str:
 
 
 def record(site_dir: Path, template_dir: Path) -> dict[str, str]:
-    """Return the record of a built site: reference file name mapped to content."""
+    """Return the record of a built site: reference file name, relative to reference/, mapped to content."""
     # DECISION:SCOPE — npm-scripts.json is not build output. It is recorded so the
     # known defect of package.json (#1) can be part of the reference as the ticket asks.
     return {
@@ -131,6 +145,6 @@ def record(site_dir: Path, template_dir: Path) -> dict[str, str]:
         "purls.json": purls(site_dir),
         "aliases.json": alias_pages(site_dir),
         "citations.html": citation_markup(site_dir),
-        "jsonld.json": jsonld(site_dir),
         "npm-scripts.json": npm_script_files(template_dir),
+        **jsonld(site_dir),
     }

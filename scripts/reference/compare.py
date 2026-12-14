@@ -9,21 +9,34 @@ KEPT = {DEFECTS, README}
 
 
 def read_reference(ref_dir: Path) -> dict[str, str]:
-    """Return the recorded files of `ref_dir`, without defects.json and README.md."""
-    return {path.name: path.read_text() for path in sorted(ref_dir.iterdir()) if path.is_file() and path.name not in KEPT}
+    """Return the recorded files of `ref_dir`, without defects.json and README.md.
+
+    Returns:
+        Each file's path relative to `ref_dir`, e.g. "jsonld/posts/a/index.json", mapped to its content.
+    """
+    files = sorted(path for path in ref_dir.rglob("*") if path.is_file())
+    names = {path.relative_to(ref_dir).as_posix(): path for path in files}
+    return {name: path.read_text() for name, path in names.items() if name not in KEPT}
 
 
 def write_reference(ref_dir: Path, record: dict[str, str]) -> None:
     """Write `record` to `ref_dir` and remove recorded files it no longer holds.
 
-    defects.json and README.md are left as they are.
+    A name with a slash is written to that subdirectory. defects.json and README.md
+    are left as they are, and a subdirectory left empty is removed.
     """
     ref_dir.mkdir(parents=True, exist_ok=True)
     for name in read_reference(ref_dir):
         if name not in record:
             (ref_dir / name).unlink()
+    # Deepest first, so a directory whose subdirectories were removed is empty in turn.
+    for directory in sorted((path for path in ref_dir.rglob("*") if path.is_dir()), reverse=True):
+        if not any(directory.iterdir()):
+            directory.rmdir()
     for name, content in record.items():
-        (ref_dir / name).write_text(content)
+        path = ref_dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
 
 
 def diff_records(expected: dict[str, str], actual: dict[str, str]) -> list[str]:

@@ -10,7 +10,8 @@ CI builds `template/` on every pull request and fails when the build differs fro
 - `purls.json`: the persistent IDs the build lists.
 - `aliases.json`: each alias page, mapped to the URL it redirects to.
 - `citations.html`: the inline citations and the bibliography of each page that has any.
-- `jsonld.json`: the JSON-LD of every page that is not an alias page.
+- `jsonld/`: the JSON-LD of every page that is not an alias page, one file per page under the page's path:
+  `jsonld/index.json` for `/`, `jsonld/posts/a/index.json` for `/posts/a/`, `jsonld/404.html.json` for `/404.html`.
 - `npm-scripts.json`: the files each npm script of `template/package.json` names, and whether each exists.
 - `defects.json`: the known defects the reference holds on purpose, each with its ticket and the evidence that shows it.
 
