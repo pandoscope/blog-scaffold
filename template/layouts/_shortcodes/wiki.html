@@ -1,10 +1,11 @@
 {{/*
-  Articles Link Shortcode - Flexible Usage
+  Wikipedia Link Shortcode - Flexible Usage
 
-  Full syntax:    {{< wiki slug="neural-networks" text="neural networks" >}}
-  Short syntax:   {{< wiki "neural networks" >}}
+  Full syntax:    {{< wiki slug="Neural_network" text="neural networks" >}}
+  Short syntax:   {{< wiki "Neural network" >}}
 
-  In short syntax, slug is auto-generated from text (spaces -> hyphens, lowercase)
+  In short syntax, the slug is the text with each run of whitespace turned into an underscore,
+  as Wikipedia names its pages: case, non-ASCII letters and parentheses stay.
 */}}
 
 {{ $slug := "" }}
@@ -18,7 +19,7 @@
 {{ else }}
   {{/* Positional parameter: auto-generate slug from text */}}
   {{ $text = .Get 0 }}
-  {{ $slug = $text | lower | replaceRE "\\s+" "_" | replaceRE "[^a-z0-9_]" "" }}
+  {{ $slug = $text | strings.TrimSpace | replaceRE "\\s+" "_" }}
 {{ end }}
 
 <a href="https://en.wikipedia.org/wiki/{{ $slug }}"
