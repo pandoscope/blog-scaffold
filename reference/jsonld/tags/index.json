@@ -1,0 +1,89 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/tags/",
+    "@type": "CollectionPage",
+    "dateModified": "2025-01-17T00:00:00Z",
+    "description": "An example blog.",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/tags/information-theory/",
+            "@type": "WebPage",
+            "name": "Information-Theory",
+            "url": "https://example.org/tags/information-theory/"
+          },
+          "position": 1
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/tags/example/",
+            "@type": "WebPage",
+            "name": "Example",
+            "url": "https://example.org/tags/example/"
+          },
+          "position": 2
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/tags/citations/",
+            "@type": "WebPage",
+            "name": "Citations",
+            "url": "https://example.org/tags/citations/"
+          },
+          "position": 3
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/tags/mathematician/",
+            "@type": "WebPage",
+            "name": "Mathematician",
+            "url": "https://example.org/tags/mathematician/"
+          },
+          "position": 4
+        }
+      ],
+      "itemListOrder": "Descending",
+      "numberOfItems": 4
+    },
+    "name": "Topics",
+    "url": "https://example.org/tags/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/tags/",
+          "name": "Topics"
+        },
+        "name": "Topics",
+        "position": 2
+      }
+    ]
+  }
+]

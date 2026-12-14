@@ -1,0 +1,80 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://example.org/publications/example-thesis-2013--10.5555-example.12345678/"
+    },
+    "headline": "An Example Thesis",
+    "datePublished": "2013-03-01T00:00:00Z",
+    "dateModified": "2013-03-01T00:00:00Z",
+    "author": {
+      "@type": "Person",
+      "name": "Jane Example"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Jane Example",
+      "logo": {
+        "@type": "ImageObject",
+        "url": null
+      }
+    },
+    "description": "This placeholder abstract stands in for the abstract of a thesis. The DOI uses the 10.5555 test prefix and does not resolve."
+  },
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/publications/example-thesis-2013--10.5555-example.12345678/",
+    "@type": "WebPage",
+    "dateModified": "2013-03-01T00:00:00Z",
+    "datePublished": "2013-03-01T00:00:00Z",
+    "description": "This placeholder abstract stands in for the abstract of a thesis. The DOI uses the 10.5555 test prefix and does not resolve.",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "name": "An Example Thesis",
+    "primaryImageOfPage": {
+      "@type": "ImageObject",
+      "url": null
+    },
+    "url": "https://example.org/publications/example-thesis-2013--10.5555-example.12345678/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/publications/",
+          "name": "All Research & Publications"
+        },
+        "name": "All Research & Publications",
+        "position": 2
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/publications/example-thesis-2013--10.5555-example.12345678/",
+          "name": "An Example Thesis"
+        },
+        "name": "An Example Thesis",
+        "position": 3
+      }
+    ]
+  }
+]
