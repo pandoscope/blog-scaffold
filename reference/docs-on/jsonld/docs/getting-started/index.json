@@ -1,0 +1,54 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/docs/getting-started/",
+    "@type": "WebPage",
+    "description": "Turn the docs section on and find your way around it.",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "name": "Getting started",
+    "primaryImageOfPage": {
+      "@type": "ImageObject",
+      "url": null
+    },
+    "url": "https://example.org/docs/getting-started/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/",
+          "name": "Docs"
+        },
+        "name": "Docs",
+        "position": 2
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/getting-started/",
+          "name": "Getting started"
+        },
+        "name": "Getting started",
+        "position": 3
+      }
+    ]
+  }
+]

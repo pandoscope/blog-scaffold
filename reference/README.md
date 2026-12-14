@@ -15,6 +15,16 @@ CI builds `template/` on every pull request and fails when the build differs fro
   `jsonld/index.json` for `/`, `jsonld/posts/a/index.json` for `/posts/a/`, `jsonld/404.html.json` for `/404.html`.
 - `npm-scripts.json`: the files each npm script of `template/package.json` names, and whether each exists.
 - `defects.json`: the known defects the reference holds on purpose, each with its ticket and the evidence that shows it.
+- `docs.json`, in a build with docs pages: each page under `/docs/` with its title,
+  the links of its main menu, of its docs sidebar and of its content.
+- `llms.txt`, in a build that serves `/llms.txt`: the file as served.
+
+## Two builds
+
+The recorder builds `template/` twice.
+The first build keeps the docs switch, `docs.enable` of `template/config/_default/params.yaml`, as the site sets it,
+and is recorded at the top of this directory.
+The second build turns the switch on and is recorded in `docs-on/`, with the same files except `npm-scripts.json` and `defects.json`.
 
 `defects.json` is written by hand.
 The recorder writes every other file.

@@ -1,0 +1,88 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/tags/information-theory/",
+    "@type": "CollectionPage",
+    "dateModified": "2025-01-17T00:00:00Z",
+    "description": "An example blog.",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/posts/example-post-part-two--72icepdm5/",
+            "@type": "WebPage",
+            "name": "Example Post, Part Two",
+            "url": "https://example.org/posts/example-post-part-two--72icepdm5/"
+          },
+          "position": 1
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/",
+            "@type": "WebPage",
+            "name": "Example Post, Part One",
+            "url": "https://example.org/posts/example-post-part-one--72fzmb82r/"
+          },
+          "position": 2
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/articles/claude-shannon/",
+            "@type": "WebPage",
+            "name": "Claude Shannon",
+            "url": "https://example.org/articles/claude-shannon/"
+          },
+          "position": 3
+        }
+      ],
+      "itemListOrder": "Descending",
+      "numberOfItems": 3
+    },
+    "name": "Information Theory",
+    "url": "https://example.org/tags/information-theory/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/tags/",
+          "name": "Topics"
+        },
+        "name": "Topics",
+        "position": 2
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/tags/information-theory/",
+          "name": "Information Theory"
+        },
+        "name": "Information Theory",
+        "position": 3
+      }
+    ]
+  }
+]
