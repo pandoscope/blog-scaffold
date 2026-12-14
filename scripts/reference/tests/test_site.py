@@ -152,6 +152,11 @@ class ParametersTest(unittest.TestCase):
         self.assertEqual(yaml_value(self.params, "hugoblox.identity.type"), "person")
         self.assertEqual(yaml_value(self.params, "hugoblox.identity.description"), "An example blog.")
 
+    def test_keeps_the_organization_name_empty(self):
+        # The old marketing.seo.org_name was ''. An empty organization makes
+        # modules/blox fall back to hugoblox.identity.name for the publisher.
+        self.assertEqual(yaml_value(self.params, "hugoblox.identity.organization"), "")
+
     def test_ports_the_theme_colours(self):
         self.assertEqual(yaml_value(self.params, "hugoblox.theme.mode"), "dark")
         # primary-500 of the old theme, assets/css/themes/site_theme.css: 255 128 0

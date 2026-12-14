@@ -10,7 +10,7 @@ hugoblox:
   # Site identity, and the SEO settings that describe it
   identity:
     name: "Example Blog"
-    organization: "Jane Example"
+    organization: ''
     type: person
     description: 'An example blog.'
     social:

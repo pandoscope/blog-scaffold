@@ -15,7 +15,7 @@
     },
     "publisher": {
       "@type": "Organization",
-      "name": "Jane Example",
+      "name": "Example Blog",
       "logo": {
         "@type": "ImageObject",
         "url": null
