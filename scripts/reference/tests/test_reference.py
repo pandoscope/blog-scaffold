@@ -47,6 +47,11 @@ class CommittedReferenceTest(unittest.TestCase):
         self.assertIn("<cite class=inline-citation-number ", markup)
         self.assertIn("<section class=bibliography ", markup)
 
+    def test_records_the_style_blocks_of_the_citation_shortcodes(self):
+        markup = read_reference(REFERENCE)["citations.html"]
+        self.assertIn("\n<style>.inline-citation{", markup)
+        self.assertIn("\n<style>.bibliography{", markup)
+
     def test_records_jsonld_of_each_page_kind(self):
         recorded = read_reference(REFERENCE)
         kinds = {
