@@ -6,12 +6,12 @@
 
 {{/* Get citation style from site params, default to "apa" */}}
 {{- $citationStyle := .Site.Params.bibliography.style | default "apa" -}}
-{{- $showAccessDate := .Site.Params.bibliography.showAccessDate | default true -}}
-{{- $linkDOI := .Site.Params.bibliography.linkDOI | default true -}}
-{{- $linkISBN := .Site.Params.bibliography.linkISBN | default true -}}
-{{- $showPublisher := .Site.Params.bibliography.showPublisher | default true -}}
-{{- $showPages := .Site.Params.bibliography.showPages | default true -}}
-{{- $showVolume := .Site.Params.bibliography.showVolume | default true -}}
+{{- $showAccessDate := partial "citations/switch.html" "showAccessDate" -}}
+{{- $linkDOI := partial "citations/switch.html" "linkDOI" -}}
+{{- $linkISBN := partial "citations/switch.html" "linkISBN" -}}
+{{- $showPublisher := partial "citations/switch.html" "showPublisher" -}}
+{{- $showPages := partial "citations/switch.html" "showPages" -}}
+{{- $showVolume := partial "citations/switch.html" "showVolume" -}}
 
 <section class="bibliography" itemscope>
   <h2>References</h2>
@@ -129,16 +129,17 @@
           {{- end -}}
 
           {{/* Volume, Issue, Pages */}}
-          {{- if and $showVolume (or $entry.volume $entry.issue $entry.page) -}}
+          {{- $volume := "" -}}
+          {{- if $showVolume -}}{{- $volume = $entry.volume -}}{{- end -}}
+          {{- $pages := "" -}}
+          {{- if $showPages -}}{{- $pages = $entry.page -}}{{- end -}}
+          {{- if or $volume $pages -}}
             <span class="publication-info">
-              {{- if $entry.volume -}}
-                {{- if $entry.issue -}}
-                  <em> {{ $entry.volume }} </em>({{ $entry.issue }}){{- if $entry.page -}}, {{ $entry.page }}{{- end -}}
-                {{- else -}}
-                  <em> {{ $entry.volume }} </em>{{- if $entry.page -}}, {{ $entry.page }}{{- end -}}
-                {{- end -}}
-              {{- else if $entry.page -}}
-                {{ $entry.page }}
+              {{- with $volume -}}
+                <em> {{ . }} </em>{{- with $entry.issue -}}({{ . }}){{- end -}}
+              {{- end -}}
+              {{- with $pages -}}
+                {{- if $volume -}}, {{ end -}}{{ . }}
               {{- end -}}{{- if not (or $entry.DOI $entry.URL) -}}.{{- end -}}
             </span>
           {{- end -}}
