@@ -1,0 +1,36 @@
+# blog-scaffold
+
+Scaffold for a Hugo blog with semantic citations and self-healing links. A Copier template, not a GitHub template repository.
+
+## Glossary
+
+Terms this repository uses, defined in [`docs/glossary/`](docs/glossary/).
+The shared set arrives with every
+[template stamp](docs/glossary/template-stamp.md) and is pruned to what
+this repository links; the first entry is this project's own term.
+
+- [blog-scaffold](docs/glossary/blog-scaffold.md)
+- [Agent session](docs/glossary/agent-session.md)
+- [Decision-memory](docs/glossary/decision-memory.md)
+- [Decision record](docs/glossary/decision-record.md)
+- [Disposition file](docs/glossary/disposition-file.md)
+- [Evidence-memory](docs/glossary/evidence-memory.md)
+- [Grilling](docs/glossary/grilling.md)
+- [Large language model](docs/glossary/large-language-model.md)
+- [LLM agent](docs/glossary/llm-agent.md)
+- [LLM harness](docs/glossary/llm-harness.md)
+- [Memory repo](docs/glossary/memory-repo.md)
+- [Org](docs/glossary/org.md)
+- [Org genome](docs/glossary/org-genome.md)
+- [Pando](docs/glossary/pando.md)
+- [Pando driver](docs/glossary/pando-driver.md)
+- [Pando worker](docs/glossary/pando-worker.md)
+- [Pandoscope](docs/glossary/pandoscope.md)
+- [Pandoscope template](docs/glossary/pandoscope-template.md)
+- [Pandoscope tool](docs/glossary/pandoscope-tool.md)
+- [Preference set](docs/glossary/preference-set.md)
+- [Principal](docs/glossary/principal.md)
+- [Record contract](docs/glossary/record-contract.md)
+- [Reinset](docs/glossary/reinset.md)
+- [Session-memory](docs/glossary/session-memory.md)
+- [Template stamp](docs/glossary/template-stamp.md)

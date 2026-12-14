@@ -1,0 +1,968 @@
+<!--
+  GENERATED FILE - do not edit.
+  Source: template.src.html + page.ts + view-model.ts + answers.ts.
+  Rebuild: make grilling-template (runs build.ts in this directory).
+-->
+<title>Grilling</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --card: #ffffff;
+    --fg: #1f2328;
+    --muted: #6a6f76;
+    --border: #e0ddd6;
+    --accent: #7752c4;
+    --accent-soft: #efe9fb;
+    --accent2: #0d8a74;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #191a1d;
+      --card: #222329;
+      --fg: #e8e6e1;
+      --muted: #9a9fa8;
+      --border: #34363d;
+      --accent: #a487e8;
+      --accent-soft: #2d2540;
+      --accent2: #3fbfa4;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #191a1d;
+    --card: #222329;
+    --fg: #e8e6e1;
+    --muted: #9a9fa8;
+    --border: #34363d;
+    --accent: #a487e8;
+    --accent-soft: #2d2540;
+    --accent2: #3fbfa4;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 13px/1.45 system-ui, sans-serif;
+    margin: 0;
+    padding: 0.9rem 0.9rem;
+  }
+  #app {
+    max-width: 46rem;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .session-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .session-title {
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .question-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .nav-position {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  button {
+    font: inherit;
+    color: var(--fg);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.2rem 0.7rem;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  button:not(:disabled):hover {
+    border-color: var(--accent);
+  }
+  .question-header .question-seq {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .question-header .question-text {
+    margin: 0.15rem 0 0;
+    font-size: 1.15rem;
+    line-height: 1.3;
+  }
+  .section-heading {
+    margin: 0 0 0.2rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .context,
+  .option {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.45rem 0.7rem;
+  }
+  .context-text {
+    margin: 0;
+  }
+  .options {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .option-head {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .option-number {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 6px;
+    font-weight: 700;
+    padding: 0 0.5rem;
+  }
+  .option-label {
+    font-weight: 650;
+    margin-top: 0.2rem;
+  }
+  .option-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .option-badge {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 999px;
+    padding: 0 0.45em;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .option-if {
+    margin: 0.15rem 0 0;
+    font-style: italic;
+    color: var(--muted);
+  }
+  .option-entails {
+    margin: 0.15rem 0 0;
+  }
+  .option-why-not {
+    margin: 0.15rem 0 0;
+    color: var(--muted);
+  }
+  .option {
+    cursor: pointer;
+    position: relative;
+  }
+  .option:has(.option-mark) {
+    padding-right: 3.1rem;
+  }
+  .option:hover {
+    border-color: var(--accent);
+  }
+  .option.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .option-entails code,
+  .why-reason-text code {
+    font-family: ui-monospace, monospace;
+    font-size: 0.9em;
+    background: var(--accent-soft);
+    border-radius: 4px;
+    padding: 0 0.25em;
+  }
+  .free-text-input,
+  .correction-input,
+  .amend-input,
+  .export-box {
+    font: inherit;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.35rem 0.55rem;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 0.5rem;
+  }
+  .free-text-input,
+  .export-box {
+    min-height: 3.2rem;
+    resize: vertical;
+  }
+  .export-box {
+    font-family: ui-monospace, monospace;
+    font-size: 0.85rem;
+  }
+  .option-mark {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.55rem;
+    line-height: 0;
+    cursor: help;
+  }
+  .score-donut-text {
+    fill: var(--fg);
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .option-proposed {
+    margin: 0.15rem 0 0;
+    color: var(--accent);
+    font-size: 0.9rem;
+    font-style: italic;
+  }
+  .option-entails sup a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .lineage-rule-marker,
+  .lineage-rule-weight {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .lineage-rule:target {
+    background: var(--accent-soft);
+    border-radius: 6px;
+  }
+  .disconfirm-toggle {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    margin-left: 0.6rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .why-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.45rem 0.7rem;
+  }
+  .why-reason {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0.25rem 0;
+    cursor: pointer;
+  }
+  .question-controls {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .skip-button,
+  .copy-button,
+  .copy-all-button {
+    color: var(--muted);
+  }
+  .copy-all-button {
+    font-size: 0.85rem;
+  }
+  .copy-button {
+    color: var(--accent);
+    font-weight: 650;
+  }
+  .copy-note {
+    margin: 0.4rem 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .session-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 0.5rem;
+  }
+  .near-tie {
+    margin: 0;
+    padding: 0.35rem 0.7rem;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+  }
+  .lineage,
+  .agenda {
+    border-top: 1px solid var(--border);
+    padding-top: 0.5rem;
+  }
+  .agenda-topics {
+    margin: 0;
+    padding-left: 1.4rem;
+    color: var(--muted);
+  }
+  .why-block .section-heading + .section-heading,
+  .why-block * + .section-heading {
+    margin-top: 0.5rem;
+  }
+  .lineage-cold {
+    margin: 0 0 0.4rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .lineage-rules {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .lineage-rule-name {
+    font-weight: 650;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  a.lineage-rule-name:hover {
+    text-decoration: underline;
+  }
+  .lineage-rule-disposition {
+    color: var(--muted);
+  }
+  .answer-hint {
+    margin: 0;
+    color: var(--muted);
+    font-style: italic;
+    border-top: 1px solid var(--border);
+    padding-top: 0.5rem;
+  }
+</style>
+<script type="application/json" id="decision-context">__DECISION_CONTEXT_JSON__</script>
+<div id="app"></div>
+<script>
+  (() => {
+"use strict";
+function lexicographicWeights(n) {
+    const raw = Array.from({ length: n }, (_, i) => 2 ** -(i + 1));
+    const total = raw.reduce((a, b) => a + b, 0);
+    return raw.map((w) => w / total);
+}
+function buildViewModel(session) {
+    return {
+        title: `Grilling S${session.session}`,
+        questions: session.questions.map((q) => buildQuestion(q, session.session, session.preferences ?? [], session.preferenceDocs ?? {})),
+        agenda: session.agenda ?? [],
+        answerHint: 'Reply in chat with the answer id ("S1Q2A1" or just "1"), or "N, but actually because …" ("N, BAB …") to accept an option while overriding its stated reason. In the artifact page: click your answers, then use "Copy new answers" and paste the result into chat; "Copy whole session" copies every answer.',
+    };
+}
+function buildQuestion(q, session, preferences, preferenceDocs) {
+    const id = `S${session}Q${q.seq}`;
+    const weights = lexicographicWeights(preferences.length);
+    const topWeight = weights[0] ?? 1;
+    const matchedNames = [...new Set(q.options.flatMap((o) => o.matches ?? []))].sort((a, b) => preferences.indexOf(a) - preferences.indexOf(b));
+    const footnotes = matchedNames.map((name, i) => {
+        const rank = preferences.indexOf(name) + 1;
+        return {
+            marker: i + 1,
+            anchorId: `${id}-pref-${i + 1}`,
+            name,
+            rank,
+            weightPct: Math.round(weights[rank - 1] * 100),
+            disposition: q.lineage.rulesConsidered.find((r) => r.name === name)?.disposition,
+            url: preferenceDocs[name],
+        };
+    });
+    const raw = q.options.map((o) => (o.matches ?? []).reduce((sum, name) => sum + weights[preferences.indexOf(name)], 0) +
+        (o.agentScore ?? 0) * topWeight);
+    const noneRaw = (q.noneScore ?? 0) * topWeight;
+    const total = raw.reduce((a, b) => a + b, 0) + noneRaw;
+    const options = q.options.map((option, i) => ({
+        number: i + 1,
+        id: `A${i + 1}`,
+        label: option.label,
+        badges: badgesFor(option.kind, q.lineage.cold, option.matches?.length ?? 0),
+        ifClause: option.ifClause,
+        entails: option.entails,
+        footnotes: (option.matches ?? [])
+            .map((name) => {
+            const note = footnotes.find((f) => f.name === name);
+            return { marker: note.marker, anchorId: note.anchorId };
+        })
+            .sort((a, b) => a.marker - b.marker),
+        score: total > 0 && raw[i] > 0
+            ? {
+                pct: Math.round((raw[i] / total) * 100),
+                breakdown: [
+                    ...(option.matches ?? []).map((name) => ({
+                        label: name,
+                        pct: Math.round((weights[preferences.indexOf(name)] / total) * 100),
+                        ofOptionPct: Math.round((weights[preferences.indexOf(name)] / raw[i]) * 100),
+                        source: "preference",
+                    })),
+                    ...(option.agentScore
+                        ? [
+                            {
+                                label: "my judgment",
+                                pct: Math.round(((option.agentScore * topWeight) / total) * 100),
+                                ofOptionPct: Math.round(((option.agentScore * topWeight) / raw[i]) * 100),
+                                source: "agent",
+                            },
+                        ]
+                        : []),
+                ],
+            }
+            : undefined,
+        proposedPreferences: option.proposedPreferences ?? [],
+        whyNotRecommended: option.whyNotRecommended,
+    }));
+    options.push({
+        number: options.length + 1,
+        id: `A${options.length + 1}`,
+        label: "Something else…",
+        badges: ["free text"],
+        entails: "custom choice or custom rejection reasoning",
+        footnotes: [],
+        score: noneRaw > 0
+            ? {
+                pct: Math.round((noneRaw / total) * 100),
+                breakdown: [
+                    { label: "my judgment", pct: Math.round((noneRaw / total) * 100), ofOptionPct: 100, source: "agent" },
+                ],
+            }
+            : undefined,
+        proposedPreferences: [],
+        freeText: true,
+    });
+    return {
+        id,
+        question: q.question,
+        context: q.context,
+        options,
+        nearTieNote: q.nearTie
+            ? `Near tie: options ${q.nearTie.slots.join("/")} roughly equivalent — differ on ${q.nearTie.differsOn}.`
+            : undefined,
+        lineage: {
+            coldNote: q.lineage.cold ? "Cold: no active preference rule applies." : undefined,
+            footnotes,
+            rules: q.lineage.rulesConsidered
+                .filter((rule) => !matchedNames.includes(rule.name))
+                .map((rule) => ({ name: rule.name, disposition: rule.disposition })),
+        },
+        candidateReasons: q.options.flatMap((option, i) => (option.ifClause ? [{ slot: `A${i + 1}`, reason: option.ifClause }] : [])),
+        answered: q.answer ? buildAnswered(q.answer, id, options) : undefined,
+    };
+}
+function buildAnswered(answer, id, options) {
+    const disconfirmed = (answer.disconfirmedPreferences ?? []).map((name) => `Disconfirmed: ${name}`);
+    if (answer.chosen === undefined) {
+        return { line: `${id}: skipped`, rejected: [], disconfirmed };
+    }
+    const chosen = options[answer.chosen - 1];
+    const ruling = chosen.freeText && answer.freeText ? answer.freeText : chosen.label;
+    const amendment = answer.amendment ? ` — amended: ${answer.amendment}` : "";
+    const because = answer.chosenBecause ? ` — because ${answer.chosenBecause}` : "";
+    const correction = answer.correction ? ` — but actually because ${answer.correction}` : "";
+    return {
+        line: `${id}${chosen.id}: ${ruling}${amendment}${because}${correction}`,
+        rejected: (answer.rejectionReasons ?? []).map((reason) => `Rejected: ${reason}`),
+        disconfirmed,
+    };
+}
+function badgesFor(kind, cold, matchCount) {
+    const tags = [];
+    if (matchCount > 0)
+        tags.push(`matches ${matchCount}`);
+    if (kind === "pick" || kind === "usual-and-pick")
+        tags.push("my pick");
+    if (kind === "pick" && cold)
+        tags.push("cold");
+    if (kind === "wildcard")
+        tags.push("wildcard");
+    if (tags.length === 0)
+        tags.push("alternative");
+    return tags;
+}
+
+function reasonPrompts(q, chosen) {
+    const chosenId = `A${chosen}`;
+    return {
+        chosenBecause: q.candidateReasons.find((candidate) => candidate.slot === chosenId),
+        whyNot: q.candidateReasons.filter((candidate) => candidate.slot !== chosenId),
+    };
+}
+function exportAnswer(q, state) {
+    const disconfirmed = state.disconfirmedPreferences?.length ? { disconfirmedPreferences: state.disconfirmedPreferences } : {};
+    if (state.skipped)
+        return { ...disconfirmed, skipped: true };
+    if (state.chosen === undefined)
+        return undefined;
+    const prompts = reasonPrompts(q, state.chosen);
+    const listedChosen = !q.options[state.chosen - 1].freeText;
+    const whyNot = new Set(prompts.whyNot.map((candidate) => candidate.reason));
+    if (prompts.chosenBecause)
+        whyNot.delete(prompts.chosenBecause.reason);
+    const rejectionReasons = (state.rejectionReasons ?? []).filter((reason) => whyNot.has(reason));
+    const confirmed = state.chosenBecause !== undefined && state.chosenBecause === prompts.chosenBecause?.reason;
+    return {
+        answer: `A${state.chosen}`,
+        ...(state.freeText && { freeText: state.freeText }),
+        ...(confirmed && { chosenBecause: state.chosenBecause }),
+        ...(listedChosen && state.amendment && { amendment: state.amendment }),
+        ...(rejectionReasons.length && { rejectionReasons }),
+        ...(state.correction && { correction: state.correction }),
+        ...disconfirmed,
+    };
+}
+function answersSince(current, copied) {
+    const changed = {};
+    for (const [id, answer] of Object.entries(current)) {
+        if (JSON.stringify(answer) !== JSON.stringify(copied[id]))
+            changed[id] = answer;
+    }
+    for (const id of Object.keys(copied)) {
+        if (!(id in current))
+            changed[id] = {};
+    }
+    return changed;
+}
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined)
+        node.textContent = text;
+    return node;
+}
+function scoreDonut(score) {
+    const NS = "http://www.w3.org/2000/svg";
+    const size = 34;
+    const c = size / 2;
+    const r = 14;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+    svg.setAttribute("class", "score-donut");
+    const colorFor = (source) => source === "preference" ? "var(--accent)" : "var(--accent2)";
+    const shares = score.breakdown.filter((b) => b.ofOptionPct > 0);
+    if (shares.length === 1) {
+        const ring = document.createElementNS(NS, "circle");
+        ring.setAttribute("cx", String(c));
+        ring.setAttribute("cy", String(c));
+        ring.setAttribute("r", String(r));
+        ring.setAttribute("fill", "none");
+        ring.setAttribute("stroke", colorFor(shares[0].source));
+        ring.setAttribute("stroke-width", "3.5");
+        svg.append(ring);
+    }
+    else {
+        const totalShare = shares.reduce((sum, b) => sum + b.ofOptionPct, 0);
+        const gap = 0.16;
+        const available = 2 * Math.PI - gap * shares.length;
+        let angle = -Math.PI / 2;
+        for (const share of shares) {
+            const sweep = (share.ofOptionPct / totalShare) * available;
+            const x0 = c + r * Math.cos(angle);
+            const y0 = c + r * Math.sin(angle);
+            const x1 = c + r * Math.cos(angle + sweep);
+            const y1 = c + r * Math.sin(angle + sweep);
+            const path = document.createElementNS(NS, "path");
+            path.setAttribute("d", `M ${x0} ${y0} A ${r} ${r} 0 ${sweep > Math.PI ? 1 : 0} 1 ${x1} ${y1}`);
+            path.setAttribute("fill", "none");
+            path.setAttribute("stroke", colorFor(share.source));
+            path.setAttribute("stroke-width", "3.5");
+            svg.append(path);
+            angle += sweep + gap;
+        }
+    }
+    const text = document.createElementNS(NS, "text");
+    text.setAttribute("x", String(c));
+    text.setAttribute("y", String(c));
+    text.setAttribute("class", "score-donut-text");
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("dominant-baseline", "central");
+    text.textContent = `${score.pct}`;
+    svg.append(text);
+    return svg;
+}
+function writeMarker() {
+    const NS = "http://www.w3.org/2000/svg";
+    const size = 34;
+    const c = size / 2;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+    svg.setAttribute("class", "write-marker");
+    const ring = document.createElementNS(NS, "circle");
+    ring.setAttribute("cx", String(c));
+    ring.setAttribute("cy", String(c));
+    ring.setAttribute("r", "14");
+    ring.setAttribute("fill", "none");
+    ring.setAttribute("stroke", "var(--accent-soft)");
+    ring.setAttribute("stroke-width", "3.5");
+    ring.setAttribute("stroke-dasharray", "1 4");
+    ring.setAttribute("stroke-linecap", "round");
+    svg.append(ring);
+    const plus = document.createElementNS(NS, "text");
+    plus.setAttribute("x", String(c));
+    plus.setAttribute("y", String(c));
+    plus.setAttribute("class", "score-donut-text");
+    plus.setAttribute("text-anchor", "middle");
+    plus.setAttribute("dominant-baseline", "central");
+    plus.textContent = "+";
+    svg.append(plus);
+    return svg;
+}
+function appendWithInlineCode(parent, text) {
+    text.split("`").forEach((part, i) => {
+        if (i % 2 === 0) {
+            parent.append(document.createTextNode(part));
+        }
+        else {
+            const code = document.createElement("code");
+            code.textContent = part;
+            parent.append(code);
+        }
+    });
+}
+class GrillingPage {
+    constructor(session, root) {
+        this.current = 0;
+        this.session = session;
+        this.vm = buildViewModel(session);
+        this.root = root;
+        this.answers = new Map(session.questions.flatMap((q) => (q.answer ? [[q.seq, { ...q.answer }]] : [])));
+        const firstOpen = session.questions.findIndex((q) => !q.answer);
+        this.current = firstOpen === -1 ? session.questions.length - 1 : firstOpen;
+        this.copied = this.exportAll();
+        this.render();
+    }
+    answerAt(index) {
+        const seq = this.session.questions[index].seq;
+        let state = this.answers.get(seq);
+        if (!state) {
+            state = {};
+            this.answers.set(seq, state);
+        }
+        return state;
+    }
+    render() {
+        this.root.replaceChildren();
+        this.renderHeader();
+        this.renderQuestion(this.vm.questions[this.current], this.answerAt(this.current));
+        this.renderAgenda();
+        this.renderFooter();
+    }
+    renderHeader() {
+        const header = el("header", "session-header");
+        header.append(el("span", "session-title", this.vm.title));
+        const nav = el("nav", "question-nav");
+        const prev = el("button", "nav-button", "‹ Previous");
+        prev.onclick = () => this.goto(this.current - 1);
+        if (this.current === 0)
+            prev.setAttribute("disabled", "");
+        const next = el("button", "nav-button", "Next ›");
+        next.onclick = () => this.goto(this.current + 1);
+        if (this.current === this.vm.questions.length - 1)
+            next.setAttribute("disabled", "");
+        nav.append(prev, el("span", "nav-position", `${this.current + 1} / ${this.vm.questions.length}`), next);
+        header.append(nav);
+        this.root.append(header);
+    }
+    goto(index) {
+        this.current = Math.min(Math.max(index, 0), this.vm.questions.length - 1);
+        this.render();
+    }
+    renderQuestion(q, state) {
+        const header = el("div", "question-header");
+        header.append(el("span", "question-seq", q.id + (state.skipped ? " — skipped" : "")));
+        header.append(el("h1", "question-text", q.question));
+        this.root.append(header);
+        if (q.context) {
+            const context = el("section", "context");
+            context.append(el("h2", "section-heading", "Context"));
+            context.append(el("p", "context-text", q.context));
+            this.root.append(context);
+        }
+        const list = el("ol", "options");
+        for (const option of q.options) {
+            const item = el("li", "option" + (state.chosen === option.number ? " selected" : ""));
+            item.onclick = () => {
+                delete state.chosenBecause;
+                delete state.amendment;
+                if (state.chosen === option.number) {
+                    delete state.chosen;
+                }
+                else {
+                    state.chosen = option.number;
+                    delete state.skipped;
+                }
+                this.render();
+            };
+            const head = el("div", "option-head");
+            head.append(el("span", "option-number", option.id));
+            if (option.badges.length) {
+                const tags = el("div", "option-tags");
+                for (const badge of option.badges)
+                    tags.append(el("span", "option-badge", badge));
+                head.append(tags);
+            }
+            item.append(head);
+            item.append(el("div", "option-label", option.label));
+            if (option.score) {
+                const chip = el("span", "option-mark", "");
+                chip.title = option.score.breakdown.map((b) => `${b.label}: ${b.pct}% of total`).join("\n");
+                chip.append(scoreDonut(option.score));
+                item.append(chip);
+            }
+            else if (option.freeText) {
+                const chip = el("span", "option-mark", "");
+                chip.title = "Write your own answer";
+                chip.append(writeMarker());
+                item.append(chip);
+            }
+            if (option.ifClause)
+                item.append(el("p", "option-if", `if ${option.ifClause}`));
+            const entails = el("p", "option-entails");
+            appendWithInlineCode(entails, option.entails);
+            for (const note of option.footnotes) {
+                const sup = document.createElement("sup");
+                const link = document.createElement("a");
+                link.href = `#${note.anchorId}`;
+                link.textContent = `[${note.marker}]`;
+                link.onclick = (e) => e.stopPropagation();
+                sup.append(link);
+                entails.append(" ", sup);
+            }
+            item.append(entails);
+            for (const proposed of option.proposedPreferences) {
+                item.append(el("p", "option-proposed", `proposed preference: ${proposed}`));
+            }
+            if (option.whyNotRecommended) {
+                item.append(el("p", "option-why-not", `why not recommended: ${option.whyNotRecommended}`));
+            }
+            if (option.freeText && state.chosen === option.number) {
+                const input = document.createElement("textarea");
+                input.className = "free-text-input";
+                input.placeholder = "Your choice or reasoning …";
+                input.value = state.freeText ?? "";
+                input.onclick = (e) => e.stopPropagation();
+                input.oninput = () => {
+                    state.freeText = input.value || undefined;
+                };
+                item.append(input);
+            }
+            list.append(item);
+        }
+        this.root.append(list);
+        if (state.chosen !== undefined)
+            this.renderWhyBlock(q, state, state.chosen);
+        const controls = el("div", "question-controls");
+        const skip = el("button", "skip-button", state.skipped ? "Skipped — undo" : "Skip this question");
+        skip.onclick = () => {
+            if (state.skipped) {
+                delete state.skipped;
+                this.render();
+            }
+            else {
+                state.skipped = true;
+                delete state.chosen;
+                this.goto(this.current + 1);
+            }
+        };
+        controls.append(skip);
+        this.root.append(controls);
+        if (q.nearTieNote)
+            this.root.append(el("p", "near-tie", q.nearTieNote));
+        const lineage = el("section", "lineage");
+        lineage.append(el("h2", "section-heading", "Lineage"));
+        if (q.lineage.coldNote)
+            lineage.append(el("p", "lineage-cold", q.lineage.coldNote));
+        const rules = el("ul", "lineage-rules");
+        for (const note of q.lineage.footnotes) {
+            const item = el("li", "lineage-rule");
+            item.id = note.anchorId;
+            item.append(el("span", "lineage-rule-marker", `[${note.marker}] `));
+            if (note.url) {
+                const link = document.createElement("a");
+                link.className = "lineage-rule-name";
+                link.href = note.url;
+                link.target = "_blank";
+                link.rel = "noopener";
+                link.textContent = note.name;
+                item.append(link);
+            }
+            else {
+                item.append(el("span", "lineage-rule-name", note.name));
+            }
+            item.append(el("span", "lineage-rule-weight", ` (rank ${note.rank}, weight ${note.weightPct}%)`));
+            if (note.disposition)
+                item.append(el("span", "lineage-rule-disposition", ` — ${note.disposition}`));
+            item.append(this.disconfirmToggle(note.name, state));
+            rules.append(item);
+        }
+        for (const rule of q.lineage.rules) {
+            const item = el("li", "lineage-rule");
+            item.append(el("span", "lineage-rule-name", rule.name));
+            item.append(el("span", "lineage-rule-disposition", ` — ${rule.disposition}`));
+            item.append(this.disconfirmToggle(rule.name, state));
+            rules.append(item);
+        }
+        lineage.append(rules);
+        this.root.append(lineage);
+    }
+    disconfirmToggle(name, state) {
+        const label = el("label", "disconfirm-toggle");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = (state.disconfirmedPreferences ?? []).includes(name);
+        box.onchange = () => {
+            const names = new Set(state.disconfirmedPreferences ?? []);
+            if (box.checked) {
+                names.add(name);
+            }
+            else {
+                names.delete(name);
+            }
+            state.disconfirmedPreferences = names.size ? [...names] : undefined;
+        };
+        label.append(box, el("span", "disconfirm-text", "not relevant here"));
+        return label;
+    }
+    renderWhyBlock(q, state, chosen) {
+        const block = el("section", "why-block");
+        const prompts = reasonPrompts(q, chosen);
+        const option = q.options[chosen - 1];
+        if (!option.freeText) {
+            block.append(el("h2", "section-heading", `Why ${option.id}?`));
+            const because = prompts.chosenBecause;
+            if (because) {
+                block.append(this.reasonBox(because.reason, state.chosenBecause === because.reason, (checked) => {
+                    state.chosenBecause = checked ? because.reason : undefined;
+                }));
+            }
+            block.append(this.textField("correction-input", "but actually because … (overrides the stated reason)", state.correction, (text) => {
+                state.correction = text;
+            }));
+            block.append(this.textField("amend-input", `amend: ${option.id}, but … (changes what it entails)`, state.amendment, (text) => {
+                state.amendment = text;
+            }));
+        }
+        if (prompts.whyNot.length) {
+            block.append(el("h2", "section-heading", "Why not the others? (check all that apply)"));
+            for (const candidate of prompts.whyNot) {
+                const checked = (state.rejectionReasons ?? []).includes(candidate.reason);
+                block.append(this.reasonBox(`${candidate.slot}: ${candidate.reason}`, checked, (isChecked) => {
+                    const reasons = new Set(state.rejectionReasons ?? []);
+                    if (isChecked) {
+                        reasons.add(candidate.reason);
+                    }
+                    else {
+                        reasons.delete(candidate.reason);
+                    }
+                    state.rejectionReasons = reasons.size ? [...reasons] : undefined;
+                }));
+            }
+        }
+        if (block.childElementCount)
+            this.root.append(block);
+    }
+    reasonBox(text, checked, onToggle) {
+        const label = el("label", "why-reason");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = checked;
+        box.onchange = () => onToggle(box.checked);
+        label.append(box, el("span", "why-reason-text", text));
+        return label;
+    }
+    textField(className, placeholder, value, onInput) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = className;
+        input.placeholder = placeholder;
+        input.value = value ?? "";
+        input.oninput = () => onInput(input.value || undefined);
+        return input;
+    }
+    renderAgenda() {
+        if (!this.vm.agenda.length)
+            return;
+        const agenda = el("section", "agenda");
+        agenda.append(el("h2", "section-heading", "Still to come"));
+        const list = el("ol", "agenda-topics");
+        for (const topic of this.vm.agenda)
+            list.append(el("li", "agenda-topic", topic));
+        agenda.append(list);
+        this.root.append(agenda);
+    }
+    renderFooter() {
+        const footer = el("footer", "session-footer");
+        const copyNew = el("button", "copy-button", "Copy new answers");
+        const copyAll = el("button", "copy-all-button", "Copy whole session");
+        const exportBox = document.createElement("textarea");
+        exportBox.className = "export-box";
+        exportBox.readOnly = true;
+        exportBox.hidden = true;
+        const note = el("p", "copy-note", "");
+        note.hidden = true;
+        const copy = (answers) => {
+            const json = JSON.stringify({ session: this.session.session, answers }, null, 2);
+            exportBox.value = json;
+            exportBox.hidden = false;
+            this.copied = this.exportAll();
+            navigator.clipboard.writeText(json).then(() => {
+                note.textContent = "Copied — paste into chat (and decision memory).";
+                note.hidden = false;
+            }, () => {
+                note.textContent = "Clipboard blocked here — copy from the box below.";
+                note.hidden = false;
+                exportBox.select();
+            });
+        };
+        copyNew.onclick = () => {
+            const fresh = answersSince(this.exportAll(), this.copied);
+            if (Object.keys(fresh).length === 0) {
+                note.textContent = "Nothing new or changed since the last copy — \"Copy whole session\" copies every answer.";
+                note.hidden = false;
+                exportBox.hidden = true;
+                return;
+            }
+            copy(fresh);
+        };
+        copyAll.onclick = () => copy(this.exportAll());
+        footer.append(copyNew, " ", copyAll, note, exportBox);
+        footer.append(el("p", "answer-hint", this.vm.answerHint));
+        this.root.append(footer);
+    }
+    exportAll() {
+        const answers = {};
+        this.vm.questions.forEach((q, i) => {
+            const state = this.answers.get(this.session.questions[i].seq);
+            const exported = state && exportAnswer(q, state);
+            if (exported)
+                answers[q.id] = exported;
+        });
+        return answers;
+    }
+}
+const dataTag = document.getElementById("decision-context");
+const rootNode = document.getElementById("app");
+if (!dataTag || !rootNode) {
+    throw new Error(`template is missing required nodes: decision-context=${!!dataTag}, app=${!!rootNode}`);
+}
+new GrillingPage(JSON.parse(dataTag.textContent ?? ""), rootNode);
+
+})();
+</script>

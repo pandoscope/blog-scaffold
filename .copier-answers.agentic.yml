@@ -1,0 +1,19 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v5.6.0
+_src_path: https://github.com/pandoscope/agentic-engineering-template
+agentic_actions_runner: ubuntu-latest
+agentic_disambiguate_roots: ''
+agentic_forge: github
+agentic_language: en
+agentic_max_file_tokens: 10000
+agentic_merge_approval_gate: true
+agentic_merge_approvers: pando-genet
+agentic_precommit: prek
+agentic_project_description: Scaffold for a Hugo blog with semantic citations and
+    self-healing links. A Copier template, not a GitHub template repository.
+agentic_project_kind: code
+agentic_project_name: blog-scaffold
+agentic_project_slug: blog-scaffold
+agentic_repo_owner: pandoscope
+agentic_subtemplate: template
+agentic_tracker_cli: ghx
