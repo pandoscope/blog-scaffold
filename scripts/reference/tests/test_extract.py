@@ -61,18 +61,22 @@ class ExtractTest(unittest.TestCase):
         self.assertNotIn("/tags/", citation_markup(self.site))
         self.assertNotIn("<!-- / -->", citation_markup(self.site))
 
-    def test_jsonld_parses_every_block_of_every_page(self):
+    def test_jsonld_records_one_file_per_page(self):
         self.assertEqual(
-            json.loads(jsonld(self.site)),
+            {name: json.loads(content) for name, content in jsonld(self.site).items()},
             {
-                "/": [{"@type": "WebSite"}, [{"@type": "Person"}]],
-                "/posts/two--id/": [{"@type": "BlogPosting", "name": "Two"}],
-                "/tags/": [],
+                "jsonld/index.json": [{"@type": "WebSite"}, [{"@type": "Person"}]],
+                "jsonld/posts/two--id/index.json": [{"@type": "BlogPosting", "name": "Two"}],
+                "jsonld/tags/index.json": [],
             },
         )
 
+    def test_jsonld_names_the_file_of_a_page_that_is_a_file(self):
+        (self.site / "404.html").write_text('<script type=application/ld+json>{"@type":"WebPage"}</script>')
+        self.assertEqual(json.loads(jsonld(self.site)["jsonld/404.html.json"]), [{"@type": "WebPage"}])
+
     def test_jsonld_skips_alias_pages(self):
-        self.assertNotIn("/posts/two/", json.loads(jsonld(self.site)))
+        self.assertNotIn("jsonld/posts/two/index.json", jsonld(self.site))
 
     def test_jsonld_fails_on_invalid_block_naming_the_url(self):
         (self.site / "tags" / "index.html").write_text("<script type=application/ld+json>{oops</script>")
@@ -97,7 +101,16 @@ class ExtractTest(unittest.TestCase):
     def test_record_holds_each_part(self):
         self.assertEqual(
             sorted(record(self.site, self.template)),
-            ["aliases.json", "citations.html", "jsonld.json", "npm-scripts.json", "purls.json", "urls.txt"],
+            [
+                "aliases.json",
+                "citations.html",
+                "jsonld/index.json",
+                "jsonld/posts/two--id/index.json",
+                "jsonld/tags/index.json",
+                "npm-scripts.json",
+                "purls.json",
+                "urls.txt",
+            ],
         )
 
 

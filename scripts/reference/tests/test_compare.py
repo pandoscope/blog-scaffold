@@ -29,6 +29,16 @@ class WriteReadTest(unittest.TestCase):
         self.assertEqual((self.ref / "defects.json").read_text(), "[]\n")
         self.assertEqual((self.ref / "README.md").read_text(), "# Reference\n")
 
+    def test_round_trip_keeps_files_in_subdirectories(self):
+        write_reference(self.ref, {"urls.txt": "/\n", "jsonld/posts/a/index.json": "[]\n"})
+        self.assertEqual(read_reference(self.ref), {"jsonld/posts/a/index.json": "[]\n", "urls.txt": "/\n"})
+
+    def test_write_removes_files_and_directories_no_longer_recorded(self):
+        write_reference(self.ref, {"jsonld/index.json": "[]\n", "jsonld/posts/a/index.json": "[]\n"})
+        write_reference(self.ref, {"jsonld/index.json": "[]\n"})
+        self.assertFalse((self.ref / "jsonld" / "posts").exists())
+        self.assertTrue((self.ref / "jsonld" / "index.json").is_file())
+
     def test_write_removes_files_no_longer_recorded(self):
         write_reference(self.ref, {"urls.txt": "/\n", "old.json": "{}\n"})
         write_reference(self.ref, {"urls.txt": "/\n"})

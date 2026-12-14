@@ -48,18 +48,27 @@ class CommittedReferenceTest(unittest.TestCase):
         self.assertIn("<section class=bibliography ", markup)
 
     def test_records_jsonld_of_each_page_kind(self):
-        pages = json.loads(read_reference(REFERENCE)["jsonld.json"])
+        recorded = read_reference(REFERENCE)
         kinds = {
-            "/": "WebSite",
-            "/posts/example-post-part-two--72icepdm5/": "BlogPosting",
-            "/articles/claude-shannon/": "Article",
-            "/projects/example-project--72fx4cdww/": "SoftwareApplication",
+            "jsonld/index.json": "WebSite",
+            "jsonld/posts/example-post-part-two--72icepdm5/index.json": "BlogPosting",
+            "jsonld/articles/claude-shannon/index.json": "Article",
+            "jsonld/projects/example-project--72fx4cdww/index.json": "SoftwareApplication",
         }
-        for url, kind in kinds.items():
-            types = [block.get("@type") for block in pages[url] if isinstance(block, dict)]
-            self.assertIn(kind, types, url)
-        self.assertIn("/publications/example-thesis-2013--10.5555-example.12345678/", pages)
-        self.assertIn("/tags/", pages)
+        for name, kind in kinds.items():
+            types = [block.get("@type") for block in json.loads(recorded[name]) if isinstance(block, dict)]
+            self.assertIn(kind, types, name)
+        self.assertIn("jsonld/publications/example-thesis-2013--10.5555-example.12345678/index.json", recorded)
+        self.assertIn("jsonld/tags/index.json", recorded)
+
+    def test_every_recorded_file_stays_under_the_token_cap(self):
+        # The cap of the file-length hook: about bytes / 4 tokens, at most 10000.
+        over = {
+            path.relative_to(REFERENCE).as_posix(): len(path.read_bytes()) // 4
+            for path in REFERENCE.rglob("*")
+            if path.is_file() and len(path.read_bytes()) // 4 > 10000
+        }
+        self.assertEqual(over, {})
 
 
 class FontsTest(unittest.TestCase):

@@ -45,10 +45,20 @@ class RecordCommandTest(unittest.TestCase):
     def test_record_writes_each_part(self):
         code, _ = self.run_main()
         self.assertEqual(code, 0)
-        names = sorted(p.name for p in self.ref.iterdir())
+        names = sorted(path.relative_to(self.ref).as_posix() for path in self.ref.rglob("*") if path.is_file())
         self.assertEqual(
             names,
-            ["aliases.json", "citations.html", "defects.json", "jsonld.json", "npm-scripts.json", "purls.json", "urls.txt"],
+            [
+                "aliases.json",
+                "citations.html",
+                "defects.json",
+                "jsonld/index.json",
+                "jsonld/posts/two--id/index.json",
+                "jsonld/tags/index.json",
+                "npm-scripts.json",
+                "purls.json",
+                "urls.txt",
+            ],
         )
 
     def test_check_passes_when_build_matches(self):
