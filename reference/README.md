@@ -1,0 +1,32 @@
+# Reference output of template/
+
+What a build of `template/` produces,
+recorded as the before state that every later change is compared against.
+CI builds `template/` on every pull request and fails when the build differs from this directory.
+
+## Files
+
+- `urls.txt`: every URL the site serves.
+- `purls.json`: the persistent IDs the build lists.
+- `aliases.json`: each alias page, mapped to the URL it redirects to.
+- `citations.html`: the inline citations and the bibliography of each page that has any.
+- `jsonld.json`: the JSON-LD of every page that is not an alias page.
+- `npm-scripts.json`: the files each npm script of `template/package.json` names, and whether each exists.
+- `defects.json`: the known defects the reference holds on purpose, each with its ticket and the evidence that shows it.
+
+`defects.json` is written by hand.
+The recorder writes every other file.
+
+## Updating the reference
+
+A change to `template/` that changes the build records the new reference in the same pull request:
+
+```bash
+scripts/reference/install-hugo.sh ~/.local/hugo-pinned
+HUGO=~/.local/hugo-pinned/hugo python3 scripts/reference/record.py
+```
+
+The recorder needs the extended edition of the Hugo version that `template/netlify.toml` pins, and Go for the Hugo modules.
+
+A change that fixes a known defect also removes its entry from `defects.json`:
+the recorder fails while an entry's evidence no longer shows in the build.

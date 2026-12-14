@@ -1,0 +1,12 @@
+{
+  "build": {},
+  "generate-ids": {
+    "scripts/generate-ids.ts": true
+  },
+  "test": {
+    "scripts/generate-ids.test.ts": false
+  },
+  "validate-build": {
+    "scripts/validate-build.ts": true
+  }
+}
