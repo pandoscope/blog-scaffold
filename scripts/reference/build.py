@@ -150,8 +150,15 @@ def build_site(template_dir: Path, hugo: str, out_dir: Path, npm: str, env: dict
         install_packages(Path(work), npm)
         command = [hugo, *BUILD_FLAGS, "--destination", str(out_dir)]
         # Without stdin, an npm prompt that Hugo's Tailwind call raises fails instead of hanging.
-        result = subprocess.run(command, cwd=work, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        result = subprocess.run(
+            command,
+            cwd=work,
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+            env={**os.environ, **(env or {})},
+        )
     if result.returncode != 0:
         raise HugoError(
-            f"Hugo build failed: command={command} exit={result.returncode}\n{result.stdout}{result.stderr}"
+            f"Hugo build failed: command={command} env={env} exit={result.returncode}\n{result.stdout}{result.stderr}"
         )

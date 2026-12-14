@@ -9,12 +9,17 @@ from pathlib import Path
 
 from build import build_site, check_hugo, find_hugo, find_npm, pinned_hugo_version
 from compare import DEFECTS, check_defects, diff_records, read_reference, write_reference
-from extract import record
+from extract import build_record, record
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / "template"
 REFERENCE = ROOT / "reference"
 RECORD_COMMAND = "python3 scripts/reference/record.py"
+
+# The second build turns on the docs section: params.docs.enable of template/config/_default/params.yaml,
+# which Hugo reads from this variable. Its record lives in reference/docs-on/ (#8).
+DOCS_ON_PREFIX = "docs-on/"
+DOCS_ON = {"HUGO_PARAMS_DOCS_ENABLE": "true"}
 
 
 def _parse(argv: list[str]) -> argparse.Namespace:
@@ -32,6 +37,7 @@ def main(argv: list[str], template_dir: Path = TEMPLATE, ref_dir: Path = REFEREN
     Usage:
         record.py [--hugo PATH] [--npm PATH]          build and write the record to reference/
         record.py --check [--hugo PATH] [--npm PATH]  build and compare with reference/
+        Each builds twice: as the site sets the docs switch, and with it on, into reference/docs-on/.
         record.py --pinned-hugo-version  print the pinned Hugo version
     Returns:
         0 when the record was written, or the build matches the reference;
@@ -51,6 +57,9 @@ def main(argv: list[str], template_dir: Path = TEMPLATE, ref_dir: Path = REFEREN
         site_dir = Path(tmp) / "public"
         build_site(template_dir, hugo, site_dir, npm)
         built = record(site_dir, template_dir)
+        docs_dir = Path(tmp) / "public-docs-on"
+        build_site(template_dir, hugo, docs_dir, npm, env=DOCS_ON)
+        built.update({DOCS_ON_PREFIX + name: content for name, content in build_record(docs_dir).items()})
 
     failed = False
     if args.check:
