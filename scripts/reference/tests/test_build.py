@@ -175,6 +175,15 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual(self.log()["args"], ["--gc", "--minify", "--destination", str(self.out)])
         self.assertEqual((self.out / "purls.json").read_text(), support.PURLS)
 
+    def test_runs_hugo_without_the_docs_switch_by_default(self):
+        build_site(self.template, self.hugo, self.out, self.npm)
+        self.assertIsNone(self.log()["docs"])
+
+    def test_passes_the_given_variables_to_hugo(self):
+        build_site(self.template, self.hugo, self.out, self.npm, env={"HUGO_PARAMS_DOCS_ENABLE": "true"})
+        self.assertEqual(self.log()["docs"], "true")
+        self.assertNotIn("HUGO_PARAMS_DOCS_ENABLE", os.environ)
+
     def test_builds_a_copy_without_ignored_files(self):
         build_site(self.template, self.hugo, self.out, self.npm)
         log = self.log()

@@ -52,6 +52,13 @@ class RecordCommandTest(unittest.TestCase):
                 "aliases.json",
                 "citations.html",
                 "defects.json",
+                "docs-on/aliases.json",
+                "docs-on/citations.html",
+                "docs-on/jsonld/index.json",
+                "docs-on/jsonld/posts/two--id/index.json",
+                "docs-on/jsonld/tags/index.json",
+                "docs-on/purls.json",
+                "docs-on/urls.txt",
                 "jsonld/index.json",
                 "jsonld/posts/two--id/index.json",
                 "jsonld/tags/index.json",
@@ -60,6 +67,42 @@ class RecordCommandTest(unittest.TestCase):
                 "urls.txt",
             ],
         )
+
+    def test_records_a_second_build_with_the_docs_switch_on(self):
+        docs_site = self.tmp / "docs-site"
+        support.write_docs_site(docs_site)
+        os.environ["FAKE_HUGO_DOCS_SITE"] = str(docs_site)
+        code, _ = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertIn("/docs/install/\n", (self.ref / "docs-on" / "urls.txt").read_text())
+        self.assertIn("/docs/install/", json.loads((self.ref / "docs-on" / "docs.json").read_text()))
+        self.assertEqual((self.ref / "docs-on" / "llms.txt").read_text(), support.LLMS)
+
+    def test_records_the_first_build_with_the_docs_switch_as_the_site_sets_it(self):
+        docs_site = self.tmp / "docs-site"
+        support.write_docs_site(docs_site)
+        os.environ["FAKE_HUGO_DOCS_SITE"] = str(docs_site)
+        self.run_main()
+        self.assertNotIn("/docs/", (self.ref / "urls.txt").read_text())
+        self.assertFalse((self.ref / "docs.json").exists())
+        self.assertFalse((self.ref / "llms.txt").exists())
+
+    def test_records_the_npm_scripts_once(self):
+        self.run_main()
+        self.assertTrue((self.ref / "npm-scripts.json").is_file())
+        self.assertFalse((self.ref / "docs-on" / "npm-scripts.json").exists())
+
+    def test_check_fails_when_the_build_with_docs_differs(self):
+        docs_site = self.tmp / "docs-site"
+        support.write_docs_site(docs_site)
+        os.environ["FAKE_HUGO_DOCS_SITE"] = str(docs_site)
+        self.run_main()
+        (docs_site / "docs" / "new").mkdir()
+        (docs_site / "docs" / "new" / "index.html").write_text("<html></html>")
+        code, out = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("+++ build/docs-on/urls.txt", out)
+        self.assertIn("+/docs/new/", out)
 
     def test_check_passes_when_build_matches(self):
         self.run_main()
