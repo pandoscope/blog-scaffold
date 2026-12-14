@@ -29,7 +29,7 @@
           "item": {
             "@id": "https://example.org/tags/information-theory/",
             "@type": "WebPage",
-            "name": "Information-Theory",
+            "name": "Information Theory",
             "url": "https://example.org/tags/information-theory/"
           },
           "position": 2

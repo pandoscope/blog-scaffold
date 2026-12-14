@@ -49,7 +49,7 @@
       "itemListOrder": "Descending",
       "numberOfItems": 3
     },
-    "name": "Information-Theory",
+    "name": "Information Theory",
     "url": "https://example.org/tags/information-theory/"
   },
   {
@@ -78,9 +78,9 @@
         "@type": "ListItem",
         "item": {
           "@id": "https://example.org/tags/information-theory/",
-          "name": "Information-Theory"
+          "name": "Information Theory"
         },
-        "name": "Information-Theory",
+        "name": "Information Theory",
         "position": 3
       }
     ]
