@@ -1,0 +1,103 @@
+"""The committed reference of template/ and the CI job that guards it."""
+
+import json
+import re
+import unittest
+
+import support
+from compare import check_defects, read_reference
+
+REFERENCE = support.ROOT / "reference"
+WORKFLOW = support.ROOT / ".github" / "workflows" / "reference.yml"
+
+
+def defects():
+    return json.loads((REFERENCE / "defects.json").read_text())
+
+
+def defect_about(text):
+    matches = [entry for entry in defects() if text in entry["defect"]]
+    if len(matches) != 1:
+        raise AssertionError(f"expected one defect about {text!r} in defects.json, found {len(matches)}")
+    return matches[0]
+
+
+class CommittedReferenceTest(unittest.TestCase):
+    def test_records_urls(self):
+        urls = read_reference(REFERENCE)["urls.txt"].splitlines()
+        self.assertIn("/", urls)
+        self.assertIn("/posts/example-post-part-two--72icepdm5/", urls)
+        self.assertIn("/purls.json", urls)
+
+    def test_records_purls(self):
+        ids = [entry["id"] for entry in json.loads(read_reference(REFERENCE)["purls.json"])]
+        self.assertIn("72icepdm5", ids)
+
+    def test_records_alias_pages(self):
+        aliases = json.loads(read_reference(REFERENCE)["aliases.json"])
+        self.assertEqual(
+            aliases["/posts/example-post-part-two/"],
+            "https://example.org/posts/example-post-part-two--72icepdm5/",
+        )
+
+    def test_records_citation_and_bibliography_markup(self):
+        markup = read_reference(REFERENCE)["citations.html"]
+        self.assertIn("<!-- /posts/example-post-part-two--72icepdm5/ -->", markup)
+        self.assertIn("<cite class=inline-citation ", markup)
+        self.assertIn("<cite class=inline-citation-number ", markup)
+        self.assertIn("<section class=bibliography ", markup)
+
+    def test_records_jsonld_of_each_page_kind(self):
+        pages = json.loads(read_reference(REFERENCE)["jsonld.json"])
+        kinds = {
+            "/": "WebSite",
+            "/posts/example-post-part-two--72icepdm5/": "BlogPosting",
+            "/articles/claude-shannon/": "Article",
+            "/projects/example-project--72fx4cdww/": "SoftwareApplication",
+        }
+        for url, kind in kinds.items():
+            self.assertEqual(pages[url][0]["@type"], kind, url)
+        self.assertIn("/publications/example-thesis-2013--10.5555-example.12345678/", pages)
+        self.assertIn("/tags/", pages)
+
+
+class KnownDefectsTest(unittest.TestCase):
+    def test_every_defect_shows_in_the_reference(self):
+        self.assertEqual(check_defects(defects(), read_reference(REFERENCE)), [])
+
+    def test_every_defect_names_its_ticket(self):
+        for entry in defects():
+            self.assertEqual(entry["ticket"], "pandoscope/blog-scaffold#1", entry["defect"])
+
+    def test_marks_the_broken_reference_date(self):
+        evidence = defect_about("empty month name")["evidence"]
+        self.assertIn(
+            {"file": "citations.html", "contains": 'datetime="2014-%!d(float64=02)-%!d(float64=25)">(2014, 25).'},
+            evidence,
+        )
+
+    def test_marks_the_project_missing_from_purls(self):
+        evidence = defect_about("missing from purls.json")["evidence"]
+        self.assertIn({"file": "urls.txt", "contains": "/projects/example-project--72fx4cdww/"}, evidence)
+        self.assertIn({"file": "purls.json", "lacks": "72fx4cdww"}, evidence)
+
+    def test_marks_the_missing_test_file(self):
+        evidence = defect_about("test file that does not exist")["evidence"]
+        self.assertIn({"file": "npm-scripts.json", "contains": '"scripts/generate-ids.test.ts": false'}, evidence)
+
+
+class ContinuousIntegrationTest(unittest.TestCase):
+    def test_pull_requests_run_the_check(self):
+        workflow = WORKFLOW.read_text()
+        self.assertRegex(workflow, re.compile(r"^on:\n(  .*\n)*  pull_request:", re.M))
+        self.assertIn("python3 scripts/reference/record.py --check", workflow)
+
+    def test_ci_runs_these_tests(self):
+        self.assertIn("python3 -m unittest discover -s scripts/reference/tests", WORKFLOW.read_text())
+
+    def test_ci_installs_the_pinned_hugo(self):
+        self.assertIn("scripts/reference/install-hugo.sh", WORKFLOW.read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()

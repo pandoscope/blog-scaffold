@@ -1,0 +1,99 @@
+"""The command line: record the reference, or check a build against it."""
+
+import contextlib
+import io
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import support
+from build import HugoError
+from record import main
+
+DEFECTS = [
+    {
+        "ticket": "pandoscope/blog-scaffold#1",
+        "defect": "package.json names a test file that does not exist.",
+        "evidence": [{"file": "npm-scripts.json", "contains": '"scripts/missing.test.ts": false'}],
+    }
+]
+
+
+class RecordCommandTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.template = self.tmp / "template"
+        support.write_template(self.template)
+        subprocess.run(["git", "init", "-q", str(self.template)], check=True)
+        self.site = self.tmp / "site"
+        support.write_site(self.site)
+        self.hugo = support.fake_hugo(self.tmp, self.site)
+        self.ref = self.tmp / "reference"
+        self.ref.mkdir()
+        (self.ref / "defects.json").write_text(json.dumps(DEFECTS))
+
+    def run_main(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = main([*args, "--hugo", self.hugo], self.template, self.ref)
+        return code, out.getvalue()
+
+    def test_record_writes_each_part(self):
+        code, _ = self.run_main()
+        self.assertEqual(code, 0)
+        names = sorted(p.name for p in self.ref.iterdir())
+        self.assertEqual(
+            names,
+            ["aliases.json", "citations.html", "defects.json", "jsonld.json", "npm-scripts.json", "purls.json", "urls.txt"],
+        )
+
+    def test_check_passes_when_build_matches(self):
+        self.run_main()
+        code, _ = self.run_main("--check")
+        self.assertEqual(code, 0)
+
+    def test_check_fails_when_build_differs(self):
+        self.run_main()
+        (self.site / "posts" / "new").mkdir()
+        (self.site / "posts" / "new" / "index.html").write_text("<html></html>")
+        code, out = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("+/posts/new/", out)
+        self.assertIn("record.py", out)
+
+    def test_check_fails_without_a_recorded_reference(self):
+        code, out = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("+++ build/urls.txt", out)
+
+    def test_record_fails_when_a_defect_no_longer_shows(self):
+        (self.template / "scripts" / "missing.test.ts").write_text("export {};\n")
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("package.json names a test file", out)
+        self.assertIn("defects.json", out)
+
+    def test_check_fails_when_a_defect_no_longer_shows(self):
+        self.run_main()
+        (self.ref / "defects.json").write_text(json.dumps([{**DEFECTS[0], "evidence": [{"file": "urls.txt", "contains": "/gone/"}]}]))
+        code, out = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("/gone/", out)
+
+    def test_wrong_hugo_version_fails(self):
+        os.environ["FAKE_HUGO_VERSION"] = support.PINNED.replace("0.136.5", "0.150.0")
+        with self.assertRaisesRegex(HugoError, "0.150.0"):
+            self.run_main("--check")
+
+    def test_prints_pinned_hugo_version(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(["--pinned-hugo-version"], self.template, self.ref)
+        self.assertEqual((code, out.getvalue()), (0, "0.136.5\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()
