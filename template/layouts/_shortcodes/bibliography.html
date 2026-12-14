@@ -146,7 +146,7 @@
           {{/* Publisher */}}
           {{- if and $showPublisher $entry.publisher (ne $entry.type "webpage") (ne $entry.type "post-weblog") -}}
             <span class="publisher" itemprop="publisher">
-              {{ $entry.publisher }}{{- if $entry.publisherPlace -}}, {{ $entry.publisherPlace }}{{- end -}}{{- if not (or $entry.DOI $entry.URL) -}}.{{- end -}}
+              {{ $entry.publisher }}{{- with index $entry "publisher-place" -}}, {{ . }}{{- end -}}{{- if not (or $entry.DOI $entry.URL) -}}.{{- end -}}
             </span>
           {{- end -}}
 
