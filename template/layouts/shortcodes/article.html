@@ -1,0 +1,35 @@
+{{/*
+  Articles Link Shortcode - Flexible Usage
+
+  Full syntax:    {{< article slug="neural-networks" text="neural networks" >}}
+  Short syntax:   {{< article "neural networks" >}}
+
+  In short syntax, slug is auto-generated from text (spaces -> hyphens, lowercase)
+*/}}
+
+{{ $slug := "" }}
+{{ $text := "" }}
+
+{{/* Determine if using named parameters or positional */}}
+{{ if .Get "slug" }}
+  {{/* Named parameters: slug and text explicitly provided */}}
+  {{ $slug = .Get "slug" }}
+  {{ $text = .Get "text" | default $slug }}
+{{ else }}
+  {{/* Positional parameter: auto-generate slug from text */}}
+  {{ $text = .Get 0 }}
+  {{ $slug = $text | lower | replaceRE "\\s+" "-" | replaceRE "[^a-z0-9-]" "" }}
+{{ end }}
+
+{{/* Look for the article page */}}
+{{ $articlePage := site.GetPage (printf "/articles/%s" $slug) }}
+
+{{ if $articlePage }}
+  {{/* Link to your articles */}}
+  <a href="{{ $articlePage.RelPermalink }}"
+     class="article-link internal"
+     title="{{ $articlePage.Params.summary | default (printf "Learn about %s" $text) }}"
+     data-internal="true">{{ $text }}</a>
+{{ else }}
+  {{ errorf "Article not found: %s" $slug }}
+{{ end }}

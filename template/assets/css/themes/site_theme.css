@@ -1,0 +1,126 @@
+/* Hugo Blox color theme: Site Theme */
+:root {
+    --color-primary-50: 255 247 237;   /* hsl(29, 95%, 94%) */
+    --color-primary-100: 255 237 213;  /* hsl(29, 90%, 90%) */
+    --color-primary-200: 255 214 165;  /* hsl(29, 85%, 80%) */
+    --color-primary-300: 255 189 115;  /* hsl(29, 79%, 70%) */
+    --color-primary-400: 255 156 63;   /* hsl(29, 75%, 63%) */
+    --color-primary-500: 255 128 0;    /* hsl(29, 100%, 50%) */
+    --color-primary-600: 204 102 0;    /* hsl(29, 100%, 40%) */
+    --color-primary-700: 153 77 0;     /* hsl(29, 100%, 30%) */
+    --color-primary-800: 102 51 0;     /* hsl(29, 100%, 20%) */
+    --color-primary-900: 71 36 0;      /* hsl(29, 100%, 15%) */
+    --color-primary-950: 25 12 0;      /* hsl(29, 100%, 5%) */
+    font-family: 'GeistSans', 'GeistSans Fallback', 'Inter',sans-serif;
+}
+
+.blox-resume-biography-3 p {
+    color: #ffffff;
+}
+.blox-resume-biography-3 li {
+    color: #ffffff;
+}
+.blox-resume-biography-3 .section-subheading {
+    color: #ffffff;
+}
+
+
+@font-face {
+  font-family: 'GeistSans';
+  src: url('/fonts/Geist-Thin.woff2') format('woff2');
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GeistSans';
+  src: url('/fonts/Geist-ExtraLight.woff2') format('woff2');
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GeistSans';
+  src: url('/fonts/Geist-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GeistSans';
+  src: url('/fonts/Geist-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GeistSans';
+  src: url('/fonts/Geist-SemiBold.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GeistSans';
+  src: url('/fonts/GeistMono-Medium.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GeistSans';
+  src: url('/fonts/Geist-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GeistSans';
+  src: url('/fonts/Geist-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GeistSans';
+  src: url('/fonts/Geist-Black.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GeistMono';
+  src: url('/fonts/GeistMono/GeistMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GeistMono';
+  src: url('/fonts/GeistMono/GeistMono-Bold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+/* Adjust <h1> through <h4> sizes */
+h1 {
+  font-size: clamp(2rem, 2vw, 2.5rem) !important;
+}
+h2 {
+  font-size: clamp(1.25rem, 2vw, 1.5rem) !important;
+  margin-bottom: 1rem !important;
+}
+h3 {
+  font-size: clamp(1.25rem, 1.5vw, 1.23rem) !important;
+  font-weight: 500 !important;
+}
+h4 {
+  font-size: clamp(1rem, 1vw, 1.125rem) !important;
+}
+/* Apply a medium weight (500) to all **bold** text */
+strong {
+  font-weight: 500 !important;
+}

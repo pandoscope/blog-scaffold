@@ -1,0 +1,77 @@
+# SITE SETUP
+# Guide: https://docs.hugoblox.com/tutorial/
+# Documentation: https://docs.hugoblox.com/
+# This file is formatted using YAML syntax - learn more at https://learnxinyminutes.com/docs/yaml/
+
+# Appearance
+appearance:
+  mode: dark
+  color: site_theme
+
+# SEO
+marketing:
+  seo:
+    site_type: person
+    local_business_type: ''
+    org_name: ''
+    description: 'An example blog.'
+    twitter: ''
+  analytics:
+    google_analytics: ''
+    baidu_tongji: ''
+    plausible: ''
+    fathom: ''
+    pirsch: ''
+  verification:
+    google: ''
+    baidu: ''
+
+# Site header
+header:
+  navbar:
+    enable: true
+    logo:
+      text: "Example Blog"
+      filename: "logo.svg"
+    show_search: true
+    show_theme_chooser: true
+
+# Site footer
+footer:
+  copyright:
+    notice: |
+      © {year} Jane Example.
+      This work is licensed under {license}.
+    license:
+      enable: true
+      allow_derivatives: false
+      share_alike: true
+      allow_commercial: false
+
+# Localization
+locale:
+  date_format: 'Jan 2, 2006'
+  time_format: '15:04'
+
+# Site features
+features:
+  math:
+    enable: true
+  privacy_pack:
+    enable: true
+  repository:
+    url: 'https://github.com/example/example-blog/'
+    content_dir: content
+    branch: main
+  comment:
+    # Choose a provider: giscus, disqus, commento, or '' to disable commenting
+    provider: ''
+    giscus:
+      repo: ''
+      repo_id: ''
+      category: ''
+      category_id: ''
+      theme_light: noborder_light
+      theme_dark: noborder_gray
+      language_code: en
+      mapping: url

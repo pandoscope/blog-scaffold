@@ -1,0 +1,21 @@
+{{- $purls := slice -}}
+{{- range .Site.RegularPages -}}
+  {{- $section := .Section -}}
+  {{- $slug := .Params.slug -}}
+  {{- $purl := .Params.purl -}}
+  {{- if and $section $slug $purl -}}
+    {{- if reflect.IsMap $purl -}}
+      {{- $purlId := index $purl "id" -}}
+      {{- $purlSlug := index $purl "slug" -}}
+      {{- if and $purlId $purlSlug -}}
+        {{- $entry := dict
+            "section" $section
+            "id" $purlId
+            "slug" $slug
+            "originalSlug" $purlSlug -}}
+        {{- $purls = $purls | append $entry -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- jsonify $purls -}}

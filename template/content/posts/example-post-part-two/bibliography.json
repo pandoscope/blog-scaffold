@@ -1,0 +1,94 @@
+[
+	{
+		"id": "shannonMathematicalTheoryCommunication1948",
+		"type": "article-journal",
+		"container-title": "Bell System Technical Journal",
+		"DOI": "10.1002/j.1538-7305.1948.tb01338.x",
+		"issue": "3",
+		"language": "en",
+		"page": "379-423",
+		"title": "A Mathematical Theory of Communication",
+		"volume": "27",
+		"author": [
+			{
+				"family": "Shannon",
+				"given": "Claude E."
+			}
+		],
+		"issued": {
+			"date-parts": [
+				[
+					"1948",
+					7
+				]
+			]
+		}
+	},
+	{
+		"id": "turingComputingMachineryIntelligence1950",
+		"type": "article-journal",
+		"container-title": "Mind",
+		"DOI": "10.1093/mind/LIX.236.433",
+		"issue": "236",
+		"language": "en",
+		"page": "433-460",
+		"title": "Computing Machinery and Intelligence",
+		"volume": "LIX",
+		"author": [
+			{
+				"family": "Turing",
+				"given": "Alan M."
+			}
+		],
+		"issued": {
+			"date-parts": [
+				[
+					"1950",
+					10
+				]
+			]
+		}
+	},
+	{
+		"id": "cyganiakRDF11Concepts2014",
+		"type": "webpage",
+		"container-title": "W3C Recommendation",
+		"language": "en",
+		"publisher": "World Wide Web Consortium",
+		"publisher-place": "Cambridge, MA",
+		"title": "RDF 1.1 Concepts and Abstract Syntax",
+		"URL": "https://www.w3.org/TR/rdf11-concepts/",
+		"author": [
+			{
+				"family": "Cyganiak",
+				"given": "Richard"
+			},
+			{
+				"family": "Wood",
+				"given": "David"
+			},
+			{
+				"family": "Lanthaler",
+				"given": "Markus"
+			}
+		],
+		"accessed": {
+			"date-parts": [
+				[
+					"2025",
+					1,
+					6
+				]
+			]
+		},
+		"issued": {
+			"date-parts": [
+				[
+					"2014",
+					2,
+					25
+				]
+			]
+		}
+	}
+]

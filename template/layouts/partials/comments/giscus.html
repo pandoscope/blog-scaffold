@@ -1,0 +1,87 @@
+<script>
+</script>
+
+<script>
+  {{ if site.Params.features.comment.giscus }}
+    {{ $config := site.Params.features.comment.giscus }}
+
+    let themeLight = '{{ $config.theme_light | default "noborder_light" }}'
+    let themeDark = '{{ $config.theme_dark | default "noborder_gray" }}'
+
+    function getTheme(isDarkTheme) {
+      if (isDarkTheme === undefined) {
+        isDarkTheme = isDarkThemeEnabled();
+      }
+      return isDarkTheme ? themeDark : themeLight;
+    }
+
+    let giscusAttributes = {
+      src: "https://giscus.app/client.js",
+      "data-repo": "{{$config.repo}}",
+      "data-repo-id": "{{$config.repo_id}}",
+      "data-category": "{{$config.category}}",
+      "data-category-id": "{{$config.category_id}}",
+      "data-mapping": '{{ $config.mapping | default "pathname" }}',
+      "data-strict": "0",
+      "data-reactions-enabled": "1",
+      "data-emit-metadata": "0",
+      "data-input-position": "top",
+      "data-theme": getTheme(),
+      "data-lang": '{{ $config.language_code | default "en" }}',
+      "data-loading": "lazy",
+      crossorigin: "anonymous",
+      async: "",
+    };
+  {{ end }}
+
+  function isDarkThemeEnabled() {
+    const style = document.documentElement.getAttribute("style")
+    return style.indexOf("color-scheme: dark") !== -1;
+  }
+
+  let giscusScript = document.createElement("script");
+  Object.entries(giscusAttributes).forEach(([key, value]) =>
+    giscusScript.setAttribute(key, value),
+  );
+  document.querySelector("main").appendChild(giscusScript);
+
+  function changeGiscusTheme(isDarkTheme) {
+    const iframe = document.querySelector("iframe.giscus-frame");
+
+    const setGisSrc = (theme) => {
+      if (!iframe) {
+        return;
+      }
+
+      const iframeSrc = iframe.src;
+      const iframeUrl = new URL(iframeSrc);
+      const iframeSearchParams = iframeUrl.searchParams;
+      iframeSearchParams.set("theme", theme);
+
+      iframe.src = iframeUrl.toString();
+    };
+
+    const sendMessage = (message) => {
+      if (iframe?.contentWindow) {
+        iframe.contentWindow.postMessage(
+          { giscus: message },
+          "https://giscus.app",
+        );
+      }
+    };
+
+    const theme = getTheme(isDarkTheme);
+
+    // Giscus doesn't accept messages if it's not loaded
+    if (iframe?.classList.contains("giscus-frame--loading")) {
+      setGisSrc(theme);
+    } else {
+      sendMessage({ setConfig: { theme: theme } });
+    }
+  }
+
+  document.addEventListener('hbThemeChange', (e) => {
+    console.log('isDarkTheme? ' + e.detail.isDarkTheme());
+    changeGiscusTheme(e.detail.isDarkTheme());
+  });
+</script>

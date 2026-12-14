@@ -1,0 +1,34 @@
+{{ if .Page.Params.series }}
+  {{ $currentSeries := index .Page.Params.series 0 }}
+  {{ $seriesPages := where .Site.RegularPages "Params.series" "intersect" .Page.Params.series }}
+  {{ $seriesPages = $seriesPages.ByParam "series_weight" }}
+  {{ $currentWeight := .Page.Params.series_weight }}
+  {{ $totalParts := len $seriesPages }}
+
+  {{/* Find the series page to get the proper title */}}
+  {{ $seriesPage := .Site.GetPage (printf "/series/%s" $currentSeries) }}
+  {{ $seriesTitle := $currentSeries | title }}
+  {{ if $seriesPage }}
+    {{ $seriesTitle = $seriesPage.Title }}
+  {{ end }}
+
+  {{/* Style Option 1: Elegant Card with Border */}}
+  <div class="border border-gray-200 dark:border-gray-700 rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 border-l-4 border-blue-500 dark:border-blue-400 rounded-lg p-4 mb-6 shadow-sm">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div class="flex items-center space-x-3">
+        <div class="flex-shrink-0 text-primary-800 dark:text-primary-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="text-sm text-primary-600 dark:text-primary-300 font-medium">Post {{ $currentWeight }} of {{ $totalParts }} in the <a href="/series/{{ $currentSeries | urlize }}/" class="text-primary-600 dark:text-primary-300">{{ $seriesTitle }}</a> series</div>
+        </div>
+      </div>
+      <a href="/series/{{ $currentSeries | urlize }}/" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 text-sm font-medium">
+        View All →
+      </a>
+    </div>
+
+  </div>
+{{ end }}

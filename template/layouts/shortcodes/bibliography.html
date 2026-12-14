@@ -1,0 +1,271 @@
+{{/* Load bibliography data (page resource or site page) */}}
+{{- $bibData := slice -}}
+{{- with .Page.Resources.GetMatch "bibliography.json" }}
+  {{- $bibData = .Content | unmarshal -}}
+{{- end }}
+
+{{/* Get citation style from site params, default to "apa" */}}
+{{- $citationStyle := .Site.Params.bibliography.style | default "apa" -}}
+{{- $showAccessDate := .Site.Params.bibliography.showAccessDate | default true -}}
+{{- $linkDOI := .Site.Params.bibliography.linkDOI | default true -}}
+{{- $linkISBN := .Site.Params.bibliography.linkISBN | default true -}}
+{{- $showPublisher := .Site.Params.bibliography.showPublisher | default true -}}
+{{- $showPages := .Site.Params.bibliography.showPages | default true -}}
+{{- $showVolume := .Site.Params.bibliography.showVolume | default true -}}
+
+<section class="bibliography" itemscope>
+  <h2>References</h2>
+  <ol class="references" role="list">
+    {{/* Collect all cited references from scratch pad */}}
+    {{- $citedRefs := slice -}}
+    {{- range $bibData -}}
+      {{- $key := .id -}}
+      {{- $cite_num := $.Page.Scratch.Get (printf "%s" $key) -}}
+      {{- if $cite_num -}}
+        {{- $citedRefs = $citedRefs | append (dict "entry" . "number" $cite_num) -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{/* Sort cited references by citation number */}}
+    {{- $sortedRefs := sort $citedRefs "number" -}}
+
+    {{/* Display references in citation order */}}
+    {{- range $sortedRefs -}}
+      {{- $entry := .entry -}}
+      {{- $cite_num := .number -}}
+      <li class="reference" itemprop="citation" id="ref-{{ $entry.id }}" itemscope itemtype="https://schema.org/CreativeWork" role="listitem">
+        <cite class="ref-content">
+          <span class="ref-number" aria-label="Reference {{ $cite_num }}">{{ $cite_num }}.</span>
+
+          {{/* Authors/Editors */}}
+          <span class="authors" itemprop="author">
+            {{- $contributors := slice -}}
+            {{- $designation := "" -}}
+            {{- if $entry.author -}}
+              {{- $contributors = $entry.author -}}
+            {{- else if $entry.editor -}}
+              {{- $contributors = $entry.editor -}}
+              {{- $designation = " (Eds.)" -}}
+            {{- end -}}
+            {{- if $contributors -}}
+              {{- $contributorList := slice -}}
+              {{- range $contributors -}}
+                {{- if .family -}}
+                  {{- if eq $citationStyle "apa" -}}
+                    {{- if .given -}}
+                      {{- $givenParts := split .given " " -}}
+                      {{- $initials := slice -}}
+                      {{- range $givenParts -}}
+                        {{- $initial := substr . 0 1 | upper -}}
+                        {{- $initials = $initials | append (printf "%s." $initial) -}}
+                      {{- end -}}
+                      {{- $authorName := printf "%s, %s" .family (delimit $initials " ") -}}
+                      {{- $contributorList = $contributorList | append $authorName -}}
+                    {{- else -}}
+                      {{- $contributorList = $contributorList | append .family -}}
+                    {{- end -}}
+                  {{- else if eq $citationStyle "mla" -}}
+                    {{- if .given -}}
+                      {{- $authorName := printf "%s, %s" .family .given -}}
+                      {{- $contributorList = $contributorList | append $authorName -}}
+                    {{- else -}}
+                      {{- $contributorList = $contributorList | append .family -}}
+                    {{- end -}}
+                  {{- else -}}
+                    {{- $authorName := printf "%s %s" .given .family -}}
+                    {{- $contributorList = $contributorList | append $authorName -}}
+                  {{- end -}}
+                {{- else if .literal -}}
+                  {{- $contributorList = $contributorList | append .literal -}}
+                {{- end -}}
+              {{- end -}}
+              {{ delimit $contributorList ", " " & " }}{{- if $designation -}}{{ $designation }}{{- end -}}
+            {{- end -}}
+          </span>
+
+          {{/* Year/Date */}}
+            {{- $year := "" -}}
+            {{- $month := "" -}}
+            {{- $day := "" -}}
+            {{- with index $entry "issued" }}
+              {{- with index . "date-parts" }}
+                {{- with index . 0 }}
+                  {{- if gt (len .) 0 }}{{- $year = index . 0 -}}{{- end -}}
+                  {{- if gt (len .) 1 }}{{- $month = index . 1 -}}{{- end -}}
+                  {{- if gt (len .) 2 }}{{- $day = index . 2 -}}{{- end -}}
+                {{- end -}}
+              {{- end }}
+            {{- end }}
+            {{- if $year -}}
+              {{- if and (or (eq $entry.type "webpage") (eq $entry.type "post-weblog")) $month $day -}}
+                <time class="year" itemprop="datePublished" datetime="{{ $year }}-{{ printf "%02d" $month }}-{{ printf "%02d" $day }}">
+                  ({{ $year }}, {{ index $.Site.Data.months (printf "%d" $month) }} {{ $day }}).
+                </time>
+              {{- else -}}
+                <time class="year" itemprop="datePublished" datetime="{{ $year }}">
+                  ({{ $year }}).
+                </time>
+              {{- end -}}
+            {{- else -}}
+              <time class="year" itemprop="datePublished">
+                (n.d.).
+              </time>
+            {{- end -}}
+
+          {{/* Title */}}
+          <span class="title" itemprop="name">
+            {{- if or (eq $entry.type "book") (eq $entry.type "thesis") -}}
+              <em>{{ $entry.title }}</em>
+            {{- else if eq $citationStyle "mla" -}}
+              "{{ $entry.title }}."
+            {{- else -}}
+              {{ $entry.title }}
+            {{- end -}}
+            {{- if not (or (index $entry "container-title") $entry.publisher $entry.volume $entry.DOI $entry.URL) -}}.{{- end -}}
+          </span>
+
+          {{/* Container Title (Journal/Book/Website) */}}
+          {{- if (index $entry "container-title") -}}
+            <span class="container-title" itemprop="isPartOf" itemscope itemtype="https://schema.org/Periodical">
+              <span itemprop="name">
+                {{- if or (eq $entry.type "article-journal") (eq $entry.type "article-magazine") -}}
+                  <em>{{ index $entry "container-title" }}</em>
+                {{- else if or (eq $entry.type "webpage") (eq $entry.type "post-weblog") -}}
+                  <em>{{ index $entry "container-title" }}</em>
+                {{- else -}}
+                  {{ index $entry "container-title" }}
+                {{- end -}}
+              </span>{{- if not (or $entry.volume $entry.issue $entry.page $entry.publisher) -}}.{{- end -}}
+            </span>
+          {{- end -}}
+
+          {{/* Volume, Issue, Pages */}}
+          {{- if and $showVolume (or $entry.volume $entry.issue $entry.page) -}}
+            <span class="publication-info">
+              {{- if $entry.volume -}}
+                {{- if $entry.issue -}}
+                  <em> {{ $entry.volume }} </em>({{ $entry.issue }}){{- if $entry.page -}}, {{ $entry.page }}{{- end -}}
+                {{- else -}}
+                  <em> {{ $entry.volume }} </em>{{- if $entry.page -}}, {{ $entry.page }}{{- end -}}
+                {{- end -}}
+              {{- else if $entry.page -}}
+                {{ $entry.page }}
+              {{- end -}}{{- if not (or $entry.DOI $entry.URL) -}}.{{- end -}}
+            </span>
+          {{- end -}}
+
+          {{/* Publisher */}}
+          {{- if and $showPublisher $entry.publisher (ne $entry.type "webpage") (ne $entry.type "post-weblog") -}}
+            <span class="publisher" itemprop="publisher">
+              {{ $entry.publisher }}{{- if $entry.publisherPlace -}}, {{ $entry.publisherPlace }}{{- end -}}{{- if not (or $entry.DOI $entry.URL) -}}.{{- end -}}
+            </span>
+          {{- end -}}
+
+          {{/* DOI/ISBN/URL */}}
+          {{- if $entry.DOI -}}
+            <span class="DOI" itemprop="identifier" itemscope itemtype="https://schema.org/PropertyValue">
+              <meta itemprop="propertyID" content="DOI">
+              {{- if $linkDOI -}}
+                 <a href="https://doi.org/{{ $entry.DOI }}" target="_blank" rel="noopener" itemprop="value">https://doi.org/{{ $entry.DOI }}</a>
+              {{- else -}}
+                 https://doi.org/{{ $entry.DOI }}
+              {{- end -}}
+            </span>
+          {{- else if $entry.ISBN -}}
+            <span class="ISBN" itemprop="identifier" itemscope itemtype="https://schema.org/PropertyValue">
+              <meta itemprop="propertyID" content="ISBN">
+              {{- if and $linkISBN $entry.URL -}}
+                ISBN: <a href="{{ $entry.URL }}" target="_blank" rel="noopener" itemprop="value">{{ $entry.ISBN }}</a>
+              {{- else -}}
+                ISBN: {{ $entry.ISBN }}
+              {{- end -}}
+            </span>
+          {{- else if and $entry.URL (not (or (eq $entry.type "webpage") (eq $entry.type "post-weblog"))) -}}
+            <span class="URL">
+              <a href="{{ $entry.URL }}" target="_blank" rel="noopener" itemprop="url">{{ $entry.URL }}</a>
+            </span>
+          {{- end -}}
+
+          {{/* Accessed Date and URL for Web Pages */}}
+          {{- if and (or (eq $entry.type "webpage") (eq $entry.type "post-weblog") (eq $entry.type "entry-encyclopedia")) $entry.URL -}}
+            <span class="web-citation">
+              {{- if and $showAccessDate $entry.accessed -}}
+                {{- with index $entry "accessed" }}
+                  {{- with index . "date-parts" }}
+                    {{- with index . 0 }}
+                      {{- $year := index . 0 -}}
+                      {{- $month := index . 1 -}}
+                      {{- $day := index . 2 -}}
+                      <time class="accessed" datetime="{{ $year }}-{{ printf "%02d" $month }}-{{ printf "%02d" $day }}">
+                        Retrieved {{ index $.Site.Data.months (printf "%d" $month) }} {{ $day }}, {{ $year }}, from
+                      </time>
+                    {{- end -}}
+                  {{- end }}
+                {{- end }}
+              {{- end -}}
+              <a href="{{ $entry.URL }}" target="_blank" rel="noopener" itemprop="url">{{ $entry.URL }}</a>
+            </span>
+          {{- end -}}
+        </cite>
+      </li>
+    {{- end -}}
+  </ol>
+</section>
+
+<style>
+.bibliography {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 2px solid #e5e7eb;
+}
+
+.bibliography h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: #374151;
+}
+
+.references {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.reference {
+  margin-bottom: 1rem;
+  padding-left: 0;
+  line-height: 1.6;
+  font-size: 0.9rem;
+}
+
+.ref-content {
+  display: block;
+  font-style: normal;
+}
+
+.ref-number {
+  display: inline-block;
+  margin-right: 0.5em;
+  font-weight: 500;
+}
+
+.citation-link {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.citation-link:hover {
+  text-decoration: underline;
+}
+
+.citation-error {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.citation {
+  white-space: nowrap;
+}
+</style>
