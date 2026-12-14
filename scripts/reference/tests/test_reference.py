@@ -47,6 +47,13 @@ class CommittedReferenceTest(unittest.TestCase):
         self.assertIn("<cite class=inline-citation-number ", markup)
         self.assertIn("<section class=bibliography ", markup)
 
+    def test_records_the_dates_of_a_webpage(self):
+        # The month and day of a CSL date are floats once unmarshalled (#4).
+        markup = read_reference(REFERENCE)["citations.html"]
+        self.assertIn("datetime=2014-02-25>(2014, February 25).", markup)
+        self.assertIn("datetime=2025-01-06>\nRetrieved January 6, 2025, from", markup)
+        self.assertNotIn("%!d(", markup)
+
     def test_records_the_style_blocks_of_the_citation_shortcodes(self):
         markup = read_reference(REFERENCE)["citations.html"]
         self.assertIn("\n<style>.inline-citation{", markup)
@@ -100,13 +107,6 @@ class KnownDefectsTest(unittest.TestCase):
     def test_every_defect_names_its_ticket(self):
         for entry in defects():
             self.assertEqual(entry["ticket"], "pandoscope/blog-scaffold#1", entry["defect"])
-
-    def test_marks_the_broken_reference_date(self):
-        evidence = defect_about("empty month name")["evidence"]
-        self.assertIn(
-            {"file": "citations.html", "contains": 'datetime="2014-%!d(float64=02)-%!d(float64=25)">(2014, 25).'},
-            evidence,
-        )
 
     def test_marks_the_project_missing_from_purls(self):
         evidence = defect_about("missing from purls.json")["evidence"]
