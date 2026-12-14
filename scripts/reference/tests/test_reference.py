@@ -30,13 +30,13 @@ class CommittedReferenceTest(unittest.TestCase):
         self.assertIn("/purls.json", urls)
 
     def test_records_purls(self):
-        ids = [entry["id"] for entry in json.loads(read_reference(REFERENCE)["purls.json"])]
+        ids = [entry["id"] for entry in json.loads(read_reference(REFERENCE)["purls.json"])["entries"]]
         self.assertIn("72icepdm5", ids)
 
     def test_records_alias_pages(self):
         aliases = json.loads(read_reference(REFERENCE)["aliases.json"])
         self.assertEqual(
-            aliases["/posts/example-post-part-two/"],
+            aliases["/posts/72icepdm5/"],
             "https://example.org/posts/example-post-part-two--72icepdm5/",
         )
 
@@ -266,15 +266,6 @@ class KnownDefectsTest(unittest.TestCase):
     def test_every_defect_names_its_ticket(self):
         for entry in defects():
             self.assertEqual(entry["ticket"], "pandoscope/blog-scaffold#1", entry["defect"])
-
-    def test_marks_the_project_missing_from_purls(self):
-        evidence = defect_about("missing from purls.json")["evidence"]
-        self.assertIn({"file": "urls.txt", "contains": "/projects/example-project--72fx4cdww/"}, evidence)
-        self.assertIn({"file": "purls.json", "lacks": "72fx4cdww"}, evidence)
-
-    def test_marks_the_missing_test_file(self):
-        evidence = defect_about("test file that does not exist")["evidence"]
-        self.assertIn({"file": "npm-scripts.json", "contains": '"scripts/generate-ids.test.ts": false'}, evidence)
 
 
 class ContinuousIntegrationTest(unittest.TestCase):

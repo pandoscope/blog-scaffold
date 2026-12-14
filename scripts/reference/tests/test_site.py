@@ -142,6 +142,11 @@ class HugoConfigTest(unittest.TestCase):
         self.assertEqual(yaml_value(self.hugo, "outputFormats.purlmap.baseName"), "purls")
         self.assertEqual(yaml_value(self.hugo, "outputFormats.purlmap.mediaType"), "application/json")
 
+    def test_writes_the_map_and_the_netlify_rules_at_the_publish_root(self):
+        # With the language in a subdirectory, Hugo writes a home output under /en/, where Netlify reads no _redirects (#5).
+        self.assertEqual(yaml_value(self.hugo, "outputFormats.purlmap.root"), "true")
+        self.assertEqual(yaml_value(self.hugo, "outputFormats.redirects.root"), "true")
+
     def test_cascade_uses_target(self):
         self.assertNotIn("_target:", self.hugo)
 

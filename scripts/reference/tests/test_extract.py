@@ -14,6 +14,7 @@ from extract import (
     npm_script_files,
     purls,
     record,
+    redirects,
     url_list,
 )
 
@@ -29,7 +30,7 @@ class ExtractTest(unittest.TestCase):
     def test_url_list_names_every_file_and_directory_pages(self):
         self.assertEqual(
             url_list(self.site),
-            "/\n/css/site.css\n/posts/two--id/\n/posts/two/\n/purls.json\n/tags/\n",
+            "/\n/_redirects\n/css/site.css\n/posts/two--id/\n/posts/two/\n/purls.json\n/tags/\n",
         )
 
     def test_purls_is_indented(self):
@@ -40,6 +41,14 @@ class ExtractTest(unittest.TestCase):
         (self.site / "purls.json").unlink()
         with self.assertRaisesRegex(ExtractError, "purls.json"):
             purls(self.site)
+
+    def test_redirects_is_the_netlify_rules_as_built(self):
+        self.assertEqual(redirects(self.site), support.REDIRECTS)
+
+    def test_missing_redirects_fails(self):
+        (self.site / "_redirects").unlink()
+        with self.assertRaisesRegex(ExtractError, "_redirects"):
+            redirects(self.site)
 
     def test_alias_pages_map_alias_to_target(self):
         self.assertEqual(
@@ -130,6 +139,7 @@ class ExtractTest(unittest.TestCase):
                 "jsonld/tags/index.json",
                 "npm-scripts.json",
                 "purls.json",
+                "redirects.txt",
                 "urls.txt",
             ],
         )
