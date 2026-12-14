@@ -1,0 +1,143 @@
+"""The link render hook of template/ resolves relative Markdown links (#8)."""
+
+import unittest
+
+from hugo_fixture import build_fixture, page
+
+START = page(
+    "Start",
+    """\
+## Overview
+
+- [file](guide/install.md)
+- [heading](guide/install.md#run-it)
+- [index](guide/_index.md)
+- [readme](guide/README.md)
+- [slash](guide/)
+- [noslash](guide)
+- [query](guide/install.md?tab=a#run-it)
+- [titled](guide/install.md "Install it")
+- [external](https://example.com/x)
+- [feed](index.xml)
+- [same](#overview)
+- [mail](mailto:someone@example.org)
+- [rooted](/docs/)
+""",
+)
+
+GUIDE = page("Guide", "[up](../start.md#overview) and [own](./)")
+
+INSTALL = page("Install", "## Run it\n\n[back](../start.md) and [self](install.md#run-it)")
+
+CONTENT = {
+    "docs/start.md": START,
+    "docs/guide/_index.md": GUIDE,
+    "docs/guide/install.md": INSTALL,
+    "posts/a/index.md": page("A", "[bundle](../b/index.md) and [folder](../b/)"),
+    "posts/b/index.md": page("B", "b"),
+}
+
+
+def build_with_start(body: str):
+    """Build CONTENT with docs/start.md replaced by `body`; return Hugo's completed process."""
+    result, _ = build_fixture({**CONTENT, "docs/start.md": page("Start", f"## Overview\n\n{body}")})
+    return result
+
+
+class ResolvedLinksTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        result, out = build_fixture(CONTENT)
+        if result.returncode != 0:
+            raise AssertionError(f"The fixture failed to build:\n{result.stdout}{result.stderr}")
+        cls.out = out
+
+    def html(self, url):
+        return (self.out / url.strip("/") / "index.html").read_text()
+
+    def test_resolves_a_link_to_a_file(self):
+        self.assertIn('<a href="/docs/guide/install/">file</a>', self.html("/docs/start/"))
+
+    def test_resolves_a_link_to_a_heading_in_a_file(self):
+        self.assertIn('<a href="/docs/guide/install/#run-it">heading</a>', self.html("/docs/start/"))
+        self.assertIn('<a href="/docs/start/#overview">up</a>', self.html("/docs/guide/"))
+
+    def test_resolves_a_link_to_a_heading_in_its_own_file(self):
+        self.assertIn('<a href="/docs/guide/install/#run-it">self</a>', self.html("/docs/guide/install/"))
+
+    def test_resolves_a_link_to_a_folder_index(self):
+        self.assertIn('<a href="/docs/guide/">index</a>', self.html("/docs/start/"))
+
+    def test_resolves_a_link_to_a_readme_as_its_folder(self):
+        self.assertIn('<a href="/docs/guide/">readme</a>', self.html("/docs/start/"))
+
+    def test_resolves_a_link_to_a_folder_with_a_slash(self):
+        self.assertIn('<a href="/docs/guide/">slash</a>', self.html("/docs/start/"))
+
+    def test_resolves_a_link_to_a_folder_without_a_slash(self):
+        self.assertIn('<a href="/docs/guide/">noslash</a>', self.html("/docs/start/"))
+
+    def test_resolves_a_link_to_the_own_folder(self):
+        self.assertIn('<a href="/docs/guide/">own</a>', self.html("/docs/guide/"))
+
+    def test_resolves_a_link_from_the_folder_index_upwards(self):
+        self.assertIn('<a href="/docs/start/">back</a>', self.html("/docs/guide/install/"))
+
+    def test_resolves_a_link_to_a_page_bundle(self):
+        html = self.html("/posts/a/")
+        self.assertIn('<a href="/posts/b/">bundle</a>', html)
+        self.assertIn('<a href="/posts/b/">folder</a>', html)
+
+    def test_keeps_the_query(self):
+        self.assertIn('<a href="/docs/guide/install/?tab=a#run-it">query</a>', self.html("/docs/start/"))
+
+    def test_keeps_the_title(self):
+        self.assertIn('<a href="/docs/guide/install/" title="Install it">titled</a>', self.html("/docs/start/"))
+
+    def test_renders_an_external_link_as_the_theme_does(self):
+        # modules/blox v0.12.0, layouts/_markup/render-link.html: a link starting with "http" opens in a new tab.
+        self.assertIn('<a href="https://example.com/x" target="_blank" rel="noopener">external</a>', self.html("/docs/start/"))
+
+    def test_keeps_a_link_to_a_file_that_is_no_markdown(self):
+        self.assertIn('<a href="index.xml">feed</a>', self.html("/docs/start/"))
+
+    def test_keeps_a_link_to_a_heading_of_the_same_page(self):
+        self.assertIn('<a href="#overview">same</a>', self.html("/docs/start/"))
+
+    def test_keeps_a_link_with_a_scheme(self):
+        self.assertIn('<a href="mailto:someone@example.org">mail</a>', self.html("/docs/start/"))
+
+    def test_keeps_a_link_from_the_site_root(self):
+        self.assertIn('<a href="/docs/">rooted</a>', self.html("/docs/start/"))
+
+
+class BrokenLinksTest(unittest.TestCase):
+    def assert_fails_naming(self, body, *names):
+        result = build_with_start(body)
+        output = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, output)
+        for name in names:
+            self.assertIn(name, output)
+
+    def test_a_link_to_a_missing_file_fails_the_build(self):
+        self.assert_fails_naming("[x](guide/missing.md)", "content/docs/start.md", '"guide/missing.md"')
+
+    def test_a_link_to_a_missing_folder_fails_the_build(self):
+        self.assert_fails_naming("[x](nowhere/)", "content/docs/start.md", '"nowhere/"')
+
+    def test_a_link_to_a_missing_heading_fails_the_build(self):
+        self.assert_fails_naming(
+            "[x](guide/install.md#nope)", "content/docs/start.md", '"guide/install.md#nope"', "docs/guide/install.md"
+        )
+
+    def test_a_link_to_a_missing_heading_of_its_own_file_fails_the_build(self):
+        self.assert_fails_naming("[x](start.md#nope)", "content/docs/start.md", '"start.md#nope"')
+
+    def test_a_link_that_leaves_the_content_tree_fails_the_build(self):
+        self.assert_fails_naming(
+            "[x](../../outside.md)", "content/docs/start.md", '"../../outside.md"', "leaves the content tree"
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

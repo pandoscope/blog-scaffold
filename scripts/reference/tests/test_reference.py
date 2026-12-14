@@ -212,6 +212,15 @@ class ContinuousIntegrationTest(unittest.TestCase):
     def test_ci_runs_these_tests(self):
         self.assertIn("python3 -m unittest discover -s scripts/reference/tests", WORKFLOW.read_text())
 
+    def test_ci_runs_these_tests_with_the_pinned_hugo(self):
+        # The tests of the link hook build a fixture site with the pinned Hugo (#8).
+        workflow = WORKFLOW.read_text()
+        install = workflow.index("scripts/reference/install-hugo.sh")
+        tests = workflow.index("python3 -m unittest discover -s scripts/reference/tests")
+        self.assertLess(install, tests)
+        step = workflow[workflow.rindex("- name:", 0, tests) : tests]
+        self.assertIn("HUGO: ${{ runner.temp }}/hugo/hugo", step)
+
     def test_ci_installs_the_pinned_hugo(self):
         self.assertIn("scripts/reference/install-hugo.sh", WORKFLOW.read_text())
 
