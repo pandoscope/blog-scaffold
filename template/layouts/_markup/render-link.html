@@ -1,0 +1,6 @@
+{{- /*
+  Link render hook; overrides layouts/_markup/render-link.html of modules/blox v0.12.0.
+  An external link opens in a new tab, as in the theme.
+*/ -}}
+<a href="{{ .Destination | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if strings.HasPrefix .Destination "http" }} target="_blank" rel="noopener"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- /**/ -}}

@@ -130,7 +130,7 @@ def _copy_unignored(template_dir: Path, work_dir: Path) -> None:
         shutil.copy2(source, target)
 
 
-def build_site(template_dir: Path, hugo: str, out_dir: Path, npm: str) -> None:
+def build_site(template_dir: Path, hugo: str, out_dir: Path, npm: str, env: dict[str, str] | None = None) -> None:
     """Build a copy of `template_dir` into `out_dir` with the production flags.
 
     Params:
@@ -138,6 +138,7 @@ def build_site(template_dir: Path, hugo: str, out_dir: Path, npm: str) -> None:
         hugo: the Hugo binary, already checked by check_hugo.
         out_dir: the destination, created by Hugo.
         npm: the npm binary that installs the copy's packages before Hugo runs.
+        env: variables set for Hugo on top of this process's environment, e.g. a site parameter.
     Errors:
         HugoError with npm's output when the install fails,
         or with Hugo's output when the build exits non-zero.
