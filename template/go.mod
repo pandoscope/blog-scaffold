@@ -1,10 +1,10 @@
-module github.com/HugoBlox/hugo-blox-builder/starters/blog
+module github.com/HugoBlox/kit/templates/blog
 
 go 1.19
 
+// DECISION:SCOPE — The tagged releases, not upstream main: modules/blox v0.12.0 as #3 names it,
+// and the Netlify integration's tag v1.3.0. Upstream's blog template pins pseudo-versions of main.
 require (
-	github.com/HugoBlox/hugo-blox-builder/modules/blox-plugin-netlify v1.1.2-0.20250301201144-44e75541f7be
-	github.com/HugoBlox/hugo-blox-builder/modules/blox-tailwind v0.3.2
+	github.com/HugoBlox/kit/modules/blox v0.12.0
+	github.com/HugoBlox/kit/modules/integrations/netlify v1.3.0
 )
-
-require github.com/HugoBlox/hugo-blox-builder/modules/blox-analytics v0.1.3 // indirect

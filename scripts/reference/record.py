@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from build import build_site, check_hugo, find_hugo, pinned_hugo_version
+from build import build_site, check_hugo, find_hugo, find_npm, pinned_hugo_version
 from compare import DEFECTS, check_defects, diff_records, read_reference, write_reference
 from extract import record
 
@@ -21,6 +21,7 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare a build with reference/ instead of writing it")
     parser.add_argument("--hugo", help="the Hugo binary (default: $HUGO, else hugo on PATH)")
+    parser.add_argument("--npm", help="the npm binary (default: $NPM, else npm on PATH)")
     parser.add_argument("--pinned-hugo-version", action="store_true", help="print the pinned Hugo version and exit")
     return parser.parse_args(argv)
 
@@ -29,8 +30,8 @@ def main(argv: list[str], template_dir: Path = TEMPLATE, ref_dir: Path = REFEREN
     """Run the command line.
 
     Usage:
-        record.py [--hugo PATH]          build and write the record to reference/
-        record.py --check [--hugo PATH]  build and compare with reference/
+        record.py [--hugo PATH] [--npm PATH]          build and write the record to reference/
+        record.py --check [--hugo PATH] [--npm PATH]  build and compare with reference/
         record.py --pinned-hugo-version  print the pinned Hugo version
     Returns:
         0 when the record was written, or the build matches the reference;
@@ -45,9 +46,10 @@ def main(argv: list[str], template_dir: Path = TEMPLATE, ref_dir: Path = REFEREN
         return 0
     hugo = find_hugo(args.hugo)
     check_hugo(hugo, version)
+    npm = find_npm(args.npm)
     with tempfile.TemporaryDirectory() as tmp:
         site_dir = Path(tmp) / "public"
-        build_site(template_dir, hugo, site_dir)
+        build_site(template_dir, hugo, site_dir, npm)
         built = record(site_dir, template_dir)
 
     failed = False

@@ -1,0 +1,54 @@
+# The site's author profile, in the author schema of Hugo Blox.
+# A post names this author with `authors: [admin]`.
+schema: hugoblox/author/v1
+slug: admin
+is_owner: true
+name:
+  display: Jane Example
+  given: Jane
+  family: Example
+role: Example Author
+bio: Jane Example is a placeholder author. Replace this text with a short biography.
+links:
+  - icon: rss
+    url: ./posts/index.xml
+    label: Subscribe to the blog via RSS feed
+
+interests:
+  - Example Topic One
+  - Example Topic Two
+
+education:
+  - degree: Example Degree
+    institution: Example University
+    end: 2013-03-01
+    summary: |
+      Placeholder education entry.
+
+experience:
+  - role: Example Position
+    org: Example Organisation
+    url: https://example.org
+    start: 2020-01-01
+    summary: |
+      - Placeholder work entry
+
+skills:
+  - name: Technical Skills
+    items:
+      - label: Example Skill
+        description: Placeholder skill with a custom icon
+        level: 4
+        icon: custom/hexagon-nodes
+      - label: Another Skill
+        description: Placeholder skill with a custom icon
+        level: 3
+        icon: custom/brain
+      - label: Third Skill
+        description: Placeholder skill with a custom icon
+        level: 2
+        icon: custom/file-code
+
+languages:
+  - name: English
+    level: 5

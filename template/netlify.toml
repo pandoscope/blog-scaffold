@@ -3,7 +3,9 @@
   publish = "public"
 
 [build.environment]
-  HUGO_VERSION = "0.136.5"
+  # DECISION:SCOPE — The newest patch of the Hugo line that modules/blox v0.12.0 declares (0.158 to 0.159),
+  # not the newest Hugo. Alternative: 0.159.1, the version upstream's blog template pins.
+  HUGO_VERSION = "0.159.2"
   GO_VERSION = "1.21.5"
   NODE_VERSION = "21.1.0"
   HUGO_ENABLEGITINFO = "true"

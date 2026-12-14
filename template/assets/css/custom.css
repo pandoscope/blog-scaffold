@@ -1,0 +1,33 @@
+/* The site's own rules on top of Hugo Blox; modules/blox loads this file when it exists.
+   The site's colour lives in config/_default/params.yaml under hugoblox.theme. */
+
+.blox-resume-biography-3 p {
+    color: #ffffff;
+}
+.blox-resume-biography-3 li {
+    color: #ffffff;
+}
+.blox-resume-biography-3 .section-subheading {
+    color: #ffffff;
+}
+
+/* Adjust <h1> through <h4> sizes */
+h1 {
+  font-size: clamp(2rem, 2vw, 2.5rem) !important;
+}
+h2 {
+  font-size: clamp(1.25rem, 2vw, 1.5rem) !important;
+  margin-bottom: 1rem !important;
+}
+h3 {
+  font-size: clamp(1.25rem, 1.5vw, 1.23rem) !important;
+  font-weight: 500 !important;
+}
+h4 {
+  font-size: clamp(1rem, 1vw, 1.125rem) !important;
+}
+
+/* Apply a medium weight (500) to all **bold** text */
+strong {
+  font-weight: 500 !important;
+}
