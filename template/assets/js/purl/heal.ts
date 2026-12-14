@@ -2,7 +2,10 @@
  * The browser adapter: the 404 page sends a stale URL on to the page it names.
  */
 
-import type { Resolution } from './resolve';
+import { createResolver, type PurlEntry, type Resolution } from './resolve';
+
+/** The id of the element that holds the map on the 404 page; layouts/_partials/hooks/head-end/purl-heal.html writes it. */
+const MAP_ID = 'purl-map';
 
 /** The parts of window.location the adapter reads. */
 export interface RequestLocation {
@@ -20,7 +23,11 @@ export interface RequestLocation {
  *   null when it resolves to a canonical path, which would send the browser in a loop, or to nothing.
  */
 export function healTarget(location: RequestLocation, resolve: (path: string) => Resolution): string | null {
-  throw new Error(`healTarget is not implemented: pathname=${location.pathname} resolve=${typeof resolve}`);
+  const resolution = resolve(location.pathname);
+  if (resolution.kind !== 'redirect') {
+    return null;
+  }
+  return `${resolution.location}${location.search}${location.hash}`;
 }
 
 /** The element of the 404 page that holds the map, and the page's location. */
@@ -37,5 +44,16 @@ export interface HealPage {
  * @throws Error when the page has no `#purl-map` element or its text is not the map.
  */
 export function healPage(page: HealPage, location: RequestLocation & { replace(url: string): void }): void {
-  throw new Error(`healPage is not implemented: page=${typeof page} pathname=${location.pathname}`);
+  const element = page.getElementById(MAP_ID);
+  if (!element || !element.textContent) {
+    throw new Error(`The 404 page has no #${MAP_ID} element with the map of persistent URLs: pathname=${location.pathname}`);
+  }
+  const map = JSON.parse(element.textContent) as { entries?: PurlEntry[] };
+  if (!Array.isArray(map.entries)) {
+    throw new Error(`The #${MAP_ID} element holds no entries list: ${element.textContent.slice(0, 200)}`);
+  }
+  const target = healTarget(location, createResolver(map.entries));
+  if (target) {
+    location.replace(target);
+  }
 }
