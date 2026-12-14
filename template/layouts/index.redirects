@@ -1,0 +1,27 @@
+# Netlify redirects
+# Automatically generated: each alias, the 301 of each persistent ID, and the rewrite of each parent path to the resolver function
+# Documentation: https://docs.netlify.com/routing/redirects/
+{{- /*
+  Replaces the template of the Netlify module, which writes an alias without the base path.
+  Rules apply in order. An ID's 301 is forced (301!), so it wins over the ID's static page;
+  a rewrite (200) is not, so an existing file wins over the function.
+*/ -}}
+{{- $basePath := "" | relURL -}}
+{{- $rules := slice -}}
+{{- range $site := hugo.Sites -}}
+  {{- range $page := where $site.Pages ".Aliases" "!=" nil -}}
+    {{- range $page.Aliases -}}
+      {{- $rules = $rules | append (printf "%s%s %s 301" $basePath (strings.TrimPrefix "/" .) $page.RelPermalink) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $map := partialCached "purl/map.html" . "map" -}}
+{{- range $map.entries -}}
+  {{- $rules = $rules | append (printf "%s%s/ %s 301!" (partial "purl/parent.html" .path) .id .path) -}}
+{{- end -}}
+{{- range $map.entries -}}
+  {{- $rules = $rules | append (printf "%s* /.netlify/functions/purl-resolver 200" (partial "purl/parent.html" .path)) -}}
+{{- end -}}
+{{- range uniq $rules }}
+{{ . }}
+{{- end }}

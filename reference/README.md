@@ -8,7 +8,9 @@ CI builds `template/` on every pull request and fails when the build differs fro
 
 - `urls.txt`: every URL the site serves.
 - `purls.json`: the persistent IDs the build lists.
-- `aliases.json`: each alias page, mapped to the URL it redirects to.
+- `redirects.txt`: the build's `_redirects`, the rules Netlify applies.
+- `aliases.json`: each alias page, mapped to the URL it redirects to;
+  the static redirect page of each persistent ID is one.
 - `citations.html`: the inline citations and the bibliography of each page that has any,
   with the `<style>` blocks that style them, in the order of the page.
 - `jsonld/`: the JSON-LD of every page that is not an alias page, one file per page under the page's path:

@@ -41,6 +41,10 @@ jobs:
         with:
           node-version: ${{ steps.pins.outputs.node }}
 
+      - name: Run the tests of template/
+        working-directory: template
+        run: npm ci --no-audit --no-fund && npm test
+
       - name: Install the pinned Hugo
         run: scripts/reference/install-hugo.sh "$RUNNER_TEMP/hugo"
 
@@ -49,6 +53,16 @@ jobs:
         env:
           HUGO: ${{ runner.temp }}/hugo/hugo
         run: python3 -m unittest discover -s scripts/reference/tests
+
+      # The reference build has neither a base path nor a language prefix (#5);
+      # this build has both, and the validation checks its self-healing links.
+      - name: Validate a build of template/ under a base path, with the language in a subdirectory
+        working-directory: template
+        env:
+          HUGO_DEFAULTCONTENTLANGUAGEINSUBDIR: true
+        run: |
+          "$RUNNER_TEMP/hugo/hugo" --gc --minify --baseURL https://example.org/blog/
+          npm run validate-build
 
       - name: Build template/ and compare with reference/
         env:

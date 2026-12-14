@@ -1,17 +1,1 @@
-[
-  {
-    "ticket": "pandoscope/blog-scaffold#1",
-    "defect": "A project gets a persistent ID but is missing from purls.json.",
-    "evidence": [
-      {"file": "urls.txt", "contains": "/projects/example-project--72fx4cdww/"},
-      {"file": "purls.json", "lacks": "72fx4cdww"}
-    ]
-  },
-  {
-    "ticket": "pandoscope/blog-scaffold#1",
-    "defect": "package.json names a test file that does not exist.",
-    "evidence": [
-      {"file": "npm-scripts.json", "contains": "\"scripts/generate-ids.test.ts\": false"}
-    ]
-  }
-]
+[]

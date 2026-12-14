@@ -1,0 +1,7 @@
+{{- /*
+  The parent path of a page path: "/posts/a--b/" gives "/posts/", "/blog/en/posts/a/" gives "/blog/en/posts/".
+  Context: the path, a string that starts and ends with "/".
+  Returns: a string that starts and ends with "/".
+*/ -}}
+{{- $parent := path.Dir (strings.TrimSuffix "/" .) -}}
+{{- return printf "%s/" (strings.TrimSuffix "/" $parent) -}}

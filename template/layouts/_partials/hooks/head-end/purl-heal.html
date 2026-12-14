@@ -1,0 +1,10 @@
+{{- /*
+  The 404 page sends a stale URL on to the page it names, on any static host:
+  the map, then assets/js/purl/heal-page.ts, bundled with the shared resolver.
+*/ -}}
+{{- if eq .Kind "404" -}}
+  {{- $map := partialCached "purl/map.html" . "map" -}}
+  <script type="application/json" id="purl-map">{{ $map | jsonify | safeJS }}</script>
+  {{- $script := resources.Get "js/purl/heal-page.ts" | js.Build (dict "minify" true "format" "iife" "target" "es2018") }}
+  <script>{{ $script.Content | safeJS }}</script>
+{{- end -}}

@@ -11,8 +11,6 @@ params:
     id: 72fx4cdww
 draft: false
 project: example-project
-aliases:
-  - ./example-project
 slug: example-project--72fx4cdww
 ---
 

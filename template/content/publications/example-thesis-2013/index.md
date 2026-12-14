@@ -18,8 +18,6 @@ params:
   purl:
     slug: example-thesis-2013
     id: 10.5555-example.12345678
-aliases:
-  - ./example-thesis-2013
 external_link: https://doi.org/10.5555/example.12345678
 slug: example-thesis-2013--10.5555-example.12345678
 ---

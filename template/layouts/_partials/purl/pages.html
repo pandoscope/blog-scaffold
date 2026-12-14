@@ -1,0 +1,15 @@
+{{- /*
+  The pages with a persistent ID, of every language: params.purl holds an id and a slug.
+  Sections count too, so a project page (a section) gets healed like a post.
+  Returns: a slice of pages.
+*/ -}}
+{{- $pages := slice -}}
+{{- range $site := hugo.Sites -}}
+  {{- range $page := $site.Pages -}}
+    {{- $purl := $page.Params.purl -}}
+    {{- if and (reflect.IsMap $purl) (index $purl "id") (index $purl "slug") -}}
+      {{- $pages = $pages | append $page -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $pages -}}

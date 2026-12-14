@@ -3,9 +3,7 @@
   "generate-ids": {
     "scripts/generate-ids.ts": true
   },
-  "test": {
-    "scripts/generate-ids.test.ts": false
-  },
+  "test": {},
   "validate-build": {
     "scripts/validate-build.ts": true
   }

@@ -1,20 +1,33 @@
-[
-  {
-    "id": "72icepdm5",
-    "originalSlug": "example-post-part-two",
-    "section": "posts",
-    "slug": "example-post-part-two--72icepdm5"
-  },
-  {
-    "id": "72fzmb82r",
-    "originalSlug": "example-post-part-one",
-    "section": "posts",
-    "slug": "example-post-part-one--72fzmb82r"
-  },
-  {
-    "id": "10.5555-example.12345678",
-    "originalSlug": "example-thesis-2013",
-    "section": "publications",
-    "slug": "example-thesis-2013--10.5555-example.12345678"
-  }
-]
+{
+  "basePath": "/",
+  "entries": [
+    {
+      "id": "72icepdm5",
+      "originalSlug": "example-post-part-two",
+      "path": "/posts/example-post-part-two--72icepdm5/",
+      "section": "posts",
+      "slug": "example-post-part-two--72icepdm5"
+    },
+    {
+      "id": "72fzmb82r",
+      "originalSlug": "example-post-part-one",
+      "path": "/posts/example-post-part-one--72fzmb82r/",
+      "section": "posts",
+      "slug": "example-post-part-one--72fzmb82r"
+    },
+    {
+      "id": "72fx4cdww",
+      "originalSlug": "example-project",
+      "path": "/projects/example-project--72fx4cdww/",
+      "section": "projects",
+      "slug": "example-project--72fx4cdww"
+    },
+    {
+      "id": "10.5555-example.12345678",
+      "originalSlug": "example-thesis-2013",
+      "path": "/publications/example-thesis-2013--10.5555-example.12345678/",
+      "section": "publications",
+      "slug": "example-thesis-2013--10.5555-example.12345678"
+    }
+  ]
+}
