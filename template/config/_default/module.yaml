@@ -5,25 +5,28 @@
 ############################
 
 imports:
-  - path: github.com/HugoBlox/hugo-blox-builder/modules/blox-plugin-netlify
-  - path: github.com/HugoBlox/hugo-blox-builder/modules/blox-tailwind
+  - path: github.com/HugoBlox/kit/modules/integrations/netlify
+  - path: github.com/HugoBlox/kit/modules/blox
 
 # Install any Hugo Blox within the `hugo-blox/blox/` folder
 mounts:
   - source: hugo-blox/blox/community
-    target: layouts/partials/blox/community/
-    includeFiles: '**.html'
+    target: layouts/_partials/blox/community/
+    files:
+      - '**.html'
   - source: hugo-blox/blox/all-access
-    target: layouts/partials/blox/
-    includeFiles: '**.html'
+    target: layouts/_partials/blox/
+    files:
+      - '**.html'
   - source: hugo-blox/blox
     target: assets/dist/community/blox/
-    includeFiles: '**.css'
+    files:
+      - '**.css'
   - source: layouts
     target: layouts
   # A Hugo template with a .json name fails the repository's JSON check,
   # so the file lives outside layouts/ under another name.
-  - source: mounts/index.purlmap.json.tmpl
-    target: layouts/index.purlmap.json
+  - source: mounts/home.purlmap.json.tmpl
+    target: layouts/home.purlmap.json
   - source: assets
     target: assets

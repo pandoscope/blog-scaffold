@@ -55,7 +55,7 @@ content/posts/my-post/
 ├── bibliography.json     # CSL JSON bibliography
 └── featured.jpg          # Optional featured image
 
-layouts/shortcodes/        # Citation system (already included)
+layouts/_shortcodes/       # Citation system (already included)
 ├── citation.html             # Numbered citation shortcode
 └── bibliography.html     # Bibliography generation with styling
 ```

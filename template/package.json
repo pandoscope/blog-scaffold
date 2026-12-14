@@ -10,10 +10,13 @@
   },
   "dependencies": {
     "@netlify/functions": "^4.1.15",
+    "@tailwindcss/cli": "^4.3.5",
+    "@tailwindcss/typography": "^0.5.20",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.1.0",
     "base-x": "^5.0.1",
     "js-yaml": "^4.1.0",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3",
     "ulid": "^3.0.1"

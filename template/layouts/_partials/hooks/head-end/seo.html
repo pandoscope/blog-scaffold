@@ -1,6 +1,6 @@
 {{/*
     Hugo Blox SEO Enhancement Module
-    Path: /layouts/partials/hooks/head-end/seo.html
+    Path: /layouts/_partials/hooks/head-end/seo.html
 
     This module adds missing SEO elements that Hugo Blox doesn't provide:
     - BlogPosting/Article JSON-LD schema
@@ -67,13 +67,16 @@
     {{ if reflect.IsSlice . }}
       {{ $authorKey := index . 0 }}
       {{ if eq $authorKey "admin" }}
-        {{/* Load from Hugo Blox author page */}}
-        {{ $authorPage := $.Site.GetPage (printf "/authors/%s" $authorKey) }}
-        {{ if $authorPage }}
-          {{ $authorName = $authorPage.Title }}
-          {{ $authorUrl = $authorPage.Params.website | default $.Site.BaseURL }}
-          {{/* Build sameAs from profiles */}}
-          {{ with $authorPage.Params.profiles }}
+        {{/* Load from the Hugo Blox author data, data/authors/<key>.yaml.
+             DECISION:SCOPE — The author moved from content/authors/ to data/authors/ with modules/blox v0.11,
+             so this reads the same name and links from there and the JSON-LD stays as before (#3).
+             #6 replaces this lookup. */}}
+        {{ $authorData := index hugo.Data.authors $authorKey }}
+        {{ if $authorData }}
+          {{ $authorName = $authorData.name.display }}
+          {{ $authorUrl = $authorData.website | default $.Site.BaseURL }}
+          {{/* Build sameAs from links */}}
+          {{ with $authorData.links }}
             {{ range . }}
               {{ if .url }}
                 {{/* Skip mailto links if configured (default: true) */}}
@@ -85,7 +88,7 @@
             {{ end }}
           {{ end }}
         {{ else }}
-          {{ $authorName = $.Site.Params.author | default $.Site.Author.name | default "Admin" }}
+          {{ $authorName = $.Site.Params.author | default "Admin" }}
           {{ $authorUrl = $.Site.BaseURL }}
         {{ end }}
       {{ else }}
@@ -105,7 +108,7 @@
       {{ $authorUrl = $.Site.BaseURL }}
     {{ end }}
   {{ else }}
-    {{ $authorName = $.Site.Params.author | default $.Site.Author.name | default "" }}
+    {{ $authorName = $.Site.Params.author | default "" }}
     {{ $authorUrl = $.Site.BaseURL }}
   {{ end }}
 

@@ -15,7 +15,7 @@ This implementation provides permanent, self-healing URLs for Hugo posts and pro
 
 1. **ID Generation Script** (`scripts/generate-ids.ts`)
 2. **Hugo Configuration** (output formats in `config/_default/hugo.yaml`)
-3. **Hugo Template** (`mounts/index.purlmap.json.tmpl`, mounted as `layouts/index.purlmap.json`)
+3. **Hugo Template** (`mounts/home.purlmap.json.tmpl`, mounted as `layouts/home.purlmap.json`)
 4. **Netlify Function** (`netlify/functions/purl-resolver.ts`)
 5. **Netlify Configuration** (`netlify.toml`)
 

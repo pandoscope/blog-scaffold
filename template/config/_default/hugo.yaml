@@ -12,7 +12,7 @@ baseURL: 'https://example.org/' # Website URL
 
 cascade:
   # Blog post options
-  - _target:
+  - target:
       path: /posts/**
       kind: page
     pager: true
@@ -101,15 +101,3 @@ outputFormats:
     mediaType: "application/json"
     baseName: "purls"
     isPlainText: true
-params:
-  seo:
-    publisherType: "Person"  # or "Organization"
-    default_image: "media/sharing.png"
-    jsonld:
-      article: true
-      faq: true
-      howto: true
-    jsonld_blog_posting_types: [post, posts, blog]
-    jsonld_article_types: [article, articles]
-    jsonld_news_article_types: [news, updates]
-    exclude_email_from_sameas: true  # Default: true

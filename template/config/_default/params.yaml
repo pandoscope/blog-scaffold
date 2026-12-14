@@ -1,70 +1,66 @@
 # SITE SETUP
+# Schema: hugoblox.com/schema/v2
 # Guide: https://docs.hugoblox.com/tutorial/
 # Documentation: https://docs.hugoblox.com/
 # This file is formatted using YAML syntax - learn more at https://learnxinyminutes.com/docs/yaml/
 
-# Appearance
-appearance:
-  mode: dark
-  color: site_theme
+hugoblox:
+  schema: "2.0"
 
-# SEO
-marketing:
-  seo:
-    site_type: person
-    local_business_type: ''
-    org_name: ''
+  # Site identity, and the SEO settings that describe it
+  identity:
+    name: "Example Blog"
+    organization: "Jane Example"
+    type: person
     description: 'An example blog.'
-    twitter: ''
-  analytics:
-    google_analytics: ''
-    baidu_tongji: ''
-    plausible: ''
-    fathom: ''
-    pirsch: ''
-  verification:
-    google: ''
-    baidu: ''
+    social:
+      twitter: ''
 
-# Site header
-header:
-  navbar:
+  # Appearance: the site's own colour, on Tailwind's palette scale.
+  # DECISION:SCOPE — No typography pack: the module's default, Inter and JetBrains Mono,
+  # which it bundles, so no page requests a third-party font host (docs/fonts.md).
+  # The old theme's Geist files and their @font-face rules are gone; the font becomes a choice in #7.
+  # Alternative: bundle Geist in assets/dist/font/ and name it in typography.families.
+  theme:
+    mode: dark
+    pack: "default"
+    colors:
+      primary: "#ff8000"
+
+  # Site header
+  header:
     enable: true
-    logo:
-      text: "Example Blog"
-      filename: "logo.svg"
-    show_search: true
-    show_theme_chooser: true
+    style: navbar
+    search: true
+    theme_toggle: true
 
-# Site footer
-footer:
+  # Site footer
   copyright:
     notice: |
       © {year} Jane Example.
       This work is licensed under {license}.
     license:
-      enable: true
+      type: cc
       allow_derivatives: false
       share_alike: true
       allow_commercial: false
 
-# Localization
-locale:
-  date_format: 'Jan 2, 2006'
-  time_format: '15:04'
+  # Localization
+  locale:
+    date_format: 'Jan 2, 2006'
+    time_format: '15:04'
 
-# Site features
-features:
-  math:
+  # Site features
+  content:
+    math:
+      enable: true
+
+  search:
     enable: true
-  privacy_pack:
-    enable: true
-  repository:
-    url: 'https://github.com/example/example-blog/'
-    content_dir: content
-    branch: main
-  comment:
-    # Choose a provider: giscus, disqus, commento, or '' to disable commenting
+
+  comments:
+    # Choose a provider: giscus, disqus, or '' to disable commenting
+    enable: false
     provider: ''
     giscus:
       repo: ''
@@ -75,3 +71,41 @@ features:
       theme_dark: noborder_gray
       language_code: en
       mapping: url
+
+  analytics:
+    google:
+      measurement_id: ''
+    plausible:
+      domain: ''
+    fathom:
+      site_id: ''
+    pirsch:
+      site_id: ''
+    baidu:
+      site_id: ''
+
+  verification:
+    google: ''
+    baidu: ''
+
+  repository:
+    enable: true
+    url: 'https://github.com/example/example-blog/'
+    content_dir: content
+    branch: main
+
+  privacy:
+    enable: true
+
+# The custom SEO partial, layouts/_partials/hooks/head-end/seo.html
+seo:
+  publisherType: "Person"  # or "Organization"
+  default_image: "media/sharing.png"
+  jsonld:
+    article: true
+    faq: true
+    howto: true
+  jsonld_blog_posting_types: [post, posts, blog]
+  jsonld_article_types: [article, articles]
+  jsonld_news_article_types: [news, updates]
+  exclude_email_from_sameas: true  # Default: true
