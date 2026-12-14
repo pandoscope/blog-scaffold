@@ -145,7 +145,7 @@ class ParametersTest(unittest.TestCase):
         self.params = (CONFIG / "params.yaml").read_text()
 
     def test_theme_parameters_live_under_hugoblox(self):
-        self.assertEqual(top_level_keys(self.params), ["hugoblox", "seo"])
+        self.assertEqual(top_level_keys(self.params), ["hugoblox"])
         self.assertEqual(yaml_value(self.params, "hugoblox.schema"), "2.0")
 
     def test_ports_the_site_identity(self):
@@ -169,9 +169,6 @@ class ParametersTest(unittest.TestCase):
     def test_ports_the_locale(self):
         self.assertEqual(yaml_value(self.params, "hugoblox.locale.date_format"), "Jan 2, 2006")
         self.assertEqual(yaml_value(self.params, "hugoblox.locale.time_format"), "15:04")
-
-    def test_keeps_the_seo_parameters_of_the_custom_layer(self):
-        self.assertEqual(yaml_value(self.params, "seo.publisherType"), "Person")
 
     def test_no_old_theme_stylesheet(self):
         self.assertFalse((TEMPLATE / "assets" / "css" / "themes").exists())
@@ -214,6 +211,14 @@ class CustomLayerTest(unittest.TestCase):
         self.assertIn("site.Params.hugoblox.comments.giscus", giscus)
         self.assertNotIn("site.Params.features", giscus)
 
+    def test_comments_partial_follows_the_theme_toggle_of_the_site(self):
+        # Why the override stays (#6): the giscus partial of modules/blox v0.12.0 sets one theme,
+        # `theme` or preferred_color_scheme, which follows the reader's system and not the site's toggle.
+        giscus = (LAYOUTS / "_partials" / "comments" / "giscus.html").read_text()
+        self.assertIn("document.addEventListener('hbThemeChange'", giscus)
+        self.assertIn("$config.theme_light", giscus)
+        self.assertIn("$config.theme_dark", giscus)
+
     def test_no_old_layout_directories(self):
         for old in ("partials", "shortcodes"):
             self.assertFalse((LAYOUTS / old).exists(), old)
@@ -228,6 +233,86 @@ class CustomLayerTest(unittest.TestCase):
         module = (CONFIG / "module.yaml").read_text()
         self.assertIn("  - source: mounts/home.purlmap.json.tmpl\n    target: layouts/home.purlmap.json\n", module)
         self.assertTrue((TEMPLATE / "mounts" / "home.purlmap.json.tmpl").is_file())
+
+
+SEO = LAYOUTS / "_partials" / "hooks" / "head-end" / "seo.html"
+
+
+def declared_variables(text: str) -> list[str]:
+    """Return each `$name` a Go template declares with `:=`, once per declaration, in order."""
+    return re.findall(r"(\$\w+)\s*:=", text)
+
+
+def unread_variables(text: str) -> list[str]:
+    """Return the declared variables no template action reads, sorted.
+
+    An action that assigns a variable does not count as reading it,
+    so `{{ $a = merge $a $b }}` reads $b and not $a.
+    """
+    actions = re.findall(r"\{\{(.*?)\}\}", text, re.S)
+    unread = []
+    for name in sorted(set(declared_variables(text))):
+        assigns = re.compile(re.escape(name) + r"\s*:?=")
+        mentions = re.compile(re.escape(name) + r"\b")
+        if not any(mentions.search(action) and not assigns.search(action) for action in actions):
+            unread.append(name)
+    return unread
+
+
+class DeclaredVariablesTest(unittest.TestCase):
+    def test_lists_each_declaration(self):
+        text = "{{ $a := 1 }}{{ $b := 2 }}{{- $a := 3 -}}{{ $a = 4 }}{{ $c }}"
+        self.assertEqual(declared_variables(text), ["$a", "$b", "$a"])
+
+    def test_returns_nothing_for_a_template_without_declarations(self):
+        self.assertEqual(declared_variables("{{ .Title }}"), [])
+
+
+class UnreadVariablesTest(unittest.TestCase):
+    def test_returns_a_variable_only_assigned(self):
+        text = "{{ $a := dict }}{{ $b := 1 }}{{ $a = merge $a (dict \"b\" $b) }}"
+        self.assertEqual(unread_variables(text), ["$a"])
+
+    def test_counts_a_read_in_another_action(self):
+        text = "{{ $a := 1 }}{{ with $a }}{{ . }}{{ end }}"
+        self.assertEqual(unread_variables(text), [])
+
+    def test_does_not_mistake_a_longer_name_for_a_read(self):
+        text = "{{ $a := 1 }}{{ $ab := 2 }}{{ $ab }}"
+        self.assertEqual(unread_variables(text), ["$a"])
+
+    def test_returns_nothing_for_a_template_without_declarations(self):
+        self.assertEqual(unread_variables("{{ .Title }}"), [])
+
+
+class SeoPartialTest(unittest.TestCase):
+    """seo.html adds to the JSON-LD of modules/blox only what it lacks (#6)."""
+
+    def setUp(self):
+        self.seo = SEO.read_text()
+
+    def test_emits_one_jsonld_block(self):
+        self.assertEqual(self.seo.count("application/ld+json"), 1)
+
+    def test_reads_the_persistent_id_and_the_entities(self):
+        self.assertIn(".Params.purl.id", self.seo)
+        self.assertIn(".Params.entities", self.seo)
+
+    def test_reads_no_author(self):
+        # Hugo removed .Site.Author; the old author pages lived under content/authors/.
+        for removed in ("Site.Author", "Params.author", "authors"):
+            self.assertNotIn(removed, self.seo)
+
+    def test_decides_nothing_on_the_page_type(self):
+        self.assertNotIn(".Type", self.seo)
+
+    def test_declares_each_variable_once(self):
+        names = declared_variables(self.seo)
+        twice = sorted({name for name in names if names.count(name) > 1})
+        self.assertEqual(twice, [])
+
+    def test_reads_each_variable_it_declares(self):
+        self.assertEqual(unread_variables(self.seo), [])
 
 
 class FontsTest(unittest.TestCase):

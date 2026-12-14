@@ -51,9 +51,10 @@ class CommittedReferenceTest(unittest.TestCase):
         recorded = read_reference(REFERENCE)
         kinds = {
             "jsonld/index.json": "WebSite",
-            "jsonld/posts/example-post-part-two--72icepdm5/index.json": "BlogPosting",
-            "jsonld/articles/claude-shannon/index.json": "Article",
-            "jsonld/projects/example-project--72fx4cdww/index.json": "SoftwareApplication",
+            "jsonld/posts/example-post-part-two--72icepdm5/index.json": "WebPage",
+            "jsonld/articles/claude-shannon/index.json": "CollectionPage",
+            "jsonld/projects/example-project--72fx4cdww/index.json": "CollectionPage",
+            "jsonld/publications/example-thesis-2013--10.5555-example.12345678/index.json": "Article",
         }
         for name, kind in kinds.items():
             types = [block.get("@type") for block in json.loads(recorded[name]) if isinstance(block, dict)]
@@ -75,6 +76,75 @@ class CommittedReferenceTest(unittest.TestCase):
             if path.is_file() and len(path.read_bytes()) // 4 > 10000
         }
         self.assertEqual(over, {})
+
+
+SITE = "https://example.org"
+
+
+def jsonld_blocks(name):
+    """Return the JSON-LD blocks recorded for one page, a block holding a list read as its items."""
+    blocks = []
+    for block in json.loads(read_reference(REFERENCE)[name]):
+        blocks.extend(block if isinstance(block, list) else [block])
+    return blocks
+
+
+def block_with_id(name, node_id):
+    matches = [block for block in jsonld_blocks(name) if block.get("@id") == node_id]
+    if len(matches) != 1:
+        raise AssertionError(f"expected one block with @id {node_id!r} in {name}, found {len(matches)}")
+    return matches[0]
+
+
+class StructuredDataTest(unittest.TestCase):
+    """modules/blox gives each page its JSON-LD; seo.html adds only what it lacks (#6)."""
+
+    def test_no_page_has_two_blocks_of_one_type(self):
+        doubled = {}
+        for name in read_reference(REFERENCE):
+            if not name.startswith("jsonld/"):
+                continue
+            types = [block.get("@type") for block in jsonld_blocks(name) if "@type" in block]
+            repeated = sorted({kind for kind in types if types.count(kind) > 1})
+            if repeated:
+                doubled[name] = repeated
+        self.assertEqual(doubled, {})
+
+    def test_a_persistent_id_names_the_content_of_its_page(self):
+        pages = {
+            "posts/example-post-part-two--72icepdm5/": "72icepdm5",
+            "projects/example-project--72fx4cdww/": "72fx4cdww",
+            "publications/example-thesis-2013--10.5555-example.12345678/": "10.5555-example.12345678",
+        }
+        for path, purl in pages.items():
+            page = f"{SITE}/{path}"
+            block = block_with_id(f"jsonld/{path}index.json", f"{page}#{purl}")
+            self.assertEqual(block["mainEntityOfPage"], {"@id": page}, path)
+
+    def test_entities_become_mentions(self):
+        page = f"{SITE}/posts/example-post-part-one--72fzmb82r/"
+        block = block_with_id("jsonld/posts/example-post-part-one--72fzmb82r/index.json", f"{page}#72fzmb82r")
+        self.assertEqual(
+            block["mentions"],
+            [
+                {"@type": "Thing", "name": "Claude Shannon", "sameAs": "https://en.wikipedia.org/wiki/Claude_Shannon"},
+                {
+                    "@type": "Thing",
+                    "name": "Information theory",
+                    "sameAs": "https://en.wikipedia.org/wiki/Information_theory",
+                },
+            ],
+        )
+
+    def test_the_added_block_carries_only_the_id_and_the_mentions(self):
+        page = f"{SITE}/posts/example-post-part-one--72fzmb82r/"
+        block = block_with_id("jsonld/posts/example-post-part-one--72fzmb82r/index.json", f"{page}#72fzmb82r")
+        self.assertEqual(sorted(block), ["@context", "@id", "mainEntityOfPage", "mentions"])
+
+    def test_a_page_without_a_persistent_id_or_entities_gets_no_added_block(self):
+        for name in ("jsonld/index.json", "jsonld/posts/index.json", "jsonld/articles/claude-shannon/index.json"):
+            added = [block for block in jsonld_blocks(name) if "mainEntityOfPage" in block and "@type" not in block]
+            self.assertEqual(added, [], name)
 
 
 class FontsTest(unittest.TestCase):
