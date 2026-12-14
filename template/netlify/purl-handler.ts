@@ -5,8 +5,8 @@
  * netlify/functions/purl-resolver.ts binds it to the map of the same build.
  */
 
-import type { Handler } from '@netlify/functions';
-import type { PurlEntry } from '../assets/js/purl/resolve';
+import type { Handler, HandlerResponse } from '@netlify/functions';
+import { createResolver, type PurlEntry } from '../assets/js/purl/resolve';
 
 /**
  * Build the function handler for a map.
@@ -19,5 +19,27 @@ import type { PurlEntry } from '../assets/js/purl/resolve';
  * @throws Error from createResolver when the entries are malformed.
  */
 export function createHandler(entries: PurlEntry[]): Handler {
-  throw new Error(`createHandler is not implemented: entries=${entries.length}`);
+  const resolve = createResolver(entries);
+  return async (event): Promise<HandlerResponse> => {
+    const resolution = resolve(event.path);
+    if (resolution.kind === 'redirect') {
+      const query = event.rawQuery ? `?${event.rawQuery}` : '';
+      return {
+        statusCode: 301,
+        headers: { Location: `${resolution.location}${query}`, 'Cache-Control': 'public, max-age=3600' },
+      };
+    }
+    if (resolution.kind === 'canonical') {
+      return {
+        statusCode: 404,
+        headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-cache' },
+        body: `Not found: ${event.path} is the canonical path of id=${resolution.entry.id}, and the deploy has no file for it`,
+      };
+    }
+    return {
+      statusCode: 404,
+      headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-cache' },
+      body: 'Not found',
+    };
+  };
 }
