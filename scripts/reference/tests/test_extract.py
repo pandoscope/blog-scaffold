@@ -1,0 +1,105 @@
+"""Extract the recorded parts of a built site."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import support
+from extract import (
+    ExtractError,
+    alias_pages,
+    citation_markup,
+    jsonld,
+    npm_script_files,
+    purls,
+    record,
+    url_list,
+)
+
+
+class ExtractTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.site = self.tmp / "site"
+        support.write_site(self.site)
+        self.template = self.tmp / "template"
+        support.write_template(self.template)
+
+    def test_url_list_names_every_file_and_directory_pages(self):
+        self.assertEqual(
+            url_list(self.site),
+            "/\n/css/site.css\n/posts/two--id/\n/posts/two/\n/purls.json\n/tags/\n",
+        )
+
+    def test_purls_is_indented(self):
+        self.assertEqual(json.loads(purls(self.site)), json.loads(support.PURLS))
+        self.assertIn('\n  {\n    "id": "id"', purls(self.site))
+
+    def test_missing_purls_fails(self):
+        (self.site / "purls.json").unlink()
+        with self.assertRaisesRegex(ExtractError, "purls.json"):
+            purls(self.site)
+
+    def test_alias_pages_map_alias_to_target(self):
+        self.assertEqual(
+            json.loads(alias_pages(self.site)),
+            {"/posts/two/": "https://example.org/posts/two--id/"},
+        )
+
+    def test_citation_markup_records_inline_citations_and_bibliography(self):
+        markup = citation_markup(self.site)
+        lines = markup.split("\n<cite")
+        self.assertTrue(markup.startswith("<!-- /posts/two--id/ -->\n<cite class=inline-citation itemscope>"))
+        self.assertEqual(len(lines), 3)
+        self.assertIn("<cite class=inline-citation-number itemscope>", markup)
+        self.assertIn("\n<section class=bibliography itemscope><h2>References</h2>", markup)
+        self.assertTrue(markup.endswith("</ol></section>\n"))
+        self.assertNotIn("<style>", markup)
+
+    def test_citation_markup_skips_pages_without_citations(self):
+        self.assertNotIn("/tags/", citation_markup(self.site))
+        self.assertNotIn("<!-- / -->", citation_markup(self.site))
+
+    def test_jsonld_parses_every_block_of_every_page(self):
+        self.assertEqual(
+            json.loads(jsonld(self.site)),
+            {
+                "/": [{"@type": "WebSite"}, [{"@type": "Person"}]],
+                "/posts/two--id/": [{"@type": "BlogPosting", "name": "Two"}],
+                "/tags/": [],
+            },
+        )
+
+    def test_jsonld_skips_alias_pages(self):
+        self.assertNotIn("/posts/two/", json.loads(jsonld(self.site)))
+
+    def test_jsonld_fails_on_invalid_block_naming_the_url(self):
+        (self.site / "tags" / "index.html").write_text("<script type=application/ld+json>{oops</script>")
+        with self.assertRaisesRegex(ExtractError, "/tags/"):
+            jsonld(self.site)
+
+    def test_npm_script_files_flags_missing_files(self):
+        self.assertEqual(
+            json.loads(npm_script_files(self.template)),
+            {
+                "build": {},
+                "ids": {"scripts/ids.ts": True},
+                "test": {"scripts/missing.test.ts": False},
+            },
+        )
+
+    def test_missing_package_json_fails(self):
+        (self.template / "package.json").unlink()
+        with self.assertRaisesRegex(ExtractError, "package.json"):
+            npm_script_files(self.template)
+
+    def test_record_holds_each_part(self):
+        self.assertEqual(
+            sorted(record(self.site, self.template)),
+            ["aliases.json", "citations.html", "jsonld.json", "npm-scripts.json", "purls.json", "urls.txt"],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

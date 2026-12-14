@@ -1,0 +1,106 @@
+"""Shared fixtures: a small built site and a fake Hugo binary."""
+
+import os
+import sys
+import textwrap
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+ROOT = HERE.parents[2]
+
+POST = textwrap.dedent(
+    """\
+    <!doctype html><html><head><script type=application/ld+json>{"@type":"BlogPosting","name":"Two"}</script>
+    </head><body><p>See <cite class=inline-citation itemscope><a href=x>a paper</a>
+    <sup class=cite-num><a href=#ref-a>1</a></sup></cite> and
+    <cite class=inline-citation-number itemscope><sup class=cite-num><a href=#ref-b>2</a></sup></cite>.</p>
+    <section class=bibliography itemscope><h2>References</h2><ol><li id=ref-a><cite class=ref-content>A</cite></li>
+    <li id=ref-b><cite class=ref-content>B</cite></li></ol></section><style>.x{}</style></body></html>
+    """
+)
+
+HOME = (
+    "<!doctype html><html><head>"
+    '<script type="application/ld+json">{"@type":"WebSite"}</script>'
+    '<script type=application/ld+json>[{"@type":"Person"}]</script>'
+    "</head><body>home</body></html>"
+)
+
+TAGS = "<!doctype html><html><head></head><body>tags</body></html>"
+
+ALIAS = (
+    "<!doctype html><html lang=en-us><head><title>https://example.org/posts/two--id/</title>"
+    '<meta http-equiv=refresh content="0; url=https://example.org/posts/two--id/"></head></html>'
+)
+
+PURLS = '[{"id":"id","section":"posts","slug":"two--id"}]'
+
+
+def write_site(site: Path) -> None:
+    """Write a small built site to `site`."""
+    files = {
+        "index.html": HOME,
+        "posts/two--id/index.html": POST,
+        "posts/two/index.html": ALIAS,
+        "tags/index.html": TAGS,
+        "purls.json": PURLS,
+        "css/site.css": "body{}",
+    }
+    for name, content in files.items():
+        path = site / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+
+def write_template(template: Path, hugo_version: str = "0.136.5") -> None:
+    """Write a minimal site source with netlify.toml and package.json."""
+    template.mkdir(parents=True, exist_ok=True)
+    (template / "netlify.toml").write_text(
+        f'[build]\n  command = "hugo"\n\n[build.environment]\n  HUGO_VERSION = "{hugo_version}"\n'
+    )
+    (template / "package.json").write_text(
+        '{"scripts": {"test": "tsx --test scripts/missing.test.ts",'
+        ' "ids": "tsx scripts/ids.ts", "build": "hugo --gc --minify"}}'
+    )
+    (template / "scripts").mkdir(exist_ok=True)
+    (template / "scripts" / "ids.ts").write_text("export {};\n")
+    (template / "content.md").write_text("# content\n")
+
+
+FAKE_HUGO = '''\
+#!/usr/bin/env python3
+"""Fake Hugo: prints $FAKE_HUGO_VERSION, or copies $FAKE_HUGO_SITE to --destination."""
+import json, os, shutil, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+if args == ["version"]:
+    print(os.environ["FAKE_HUGO_VERSION"])
+    sys.exit(0)
+Path(os.environ["FAKE_HUGO_LOG"]).write_text(json.dumps({"args": args, "cwd": os.getcwd(),
+    "files": sorted(str(p.relative_to(os.getcwd())) for p in Path.cwd().rglob("*") if p.is_file())}))
+if os.environ.get("FAKE_HUGO_FAIL"):
+    print("Error: template broke", file=sys.stderr)
+    sys.exit(1)
+dest = args[args.index("--destination") + 1]
+shutil.copytree(os.environ["FAKE_HUGO_SITE"], dest)
+'''
+
+PINNED = "hugo v0.136.5-46cccb021bc6425455f4eec093f5cc4a32f1d12c+extended linux/amd64 BuildDate=2024-10-24T12:26:27Z VendorInfo=gohugoio"
+
+
+def fake_hugo(tmp: Path, site: Path, version: str = PINNED) -> str:
+    """Install a fake Hugo in `tmp` that builds `site`; return its path.
+
+    The fake reads its settings from the environment, which this sets.
+    """
+    hugo = tmp / "hugo"
+    hugo.write_text(FAKE_HUGO)
+    hugo.chmod(0o755)
+    os.environ["FAKE_HUGO_VERSION"] = version
+    os.environ["FAKE_HUGO_SITE"] = str(site)
+    os.environ["FAKE_HUGO_LOG"] = str(tmp / "hugo-log.json")
+    os.environ.pop("FAKE_HUGO_FAIL", None)
+    return str(hugo)

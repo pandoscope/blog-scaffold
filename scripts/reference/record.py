@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Record the reference output of template/, or check a build against it."""
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+from build import build_site, check_hugo, find_hugo, pinned_hugo_version
+from compare import DEFECTS, check_defects, diff_records, read_reference, write_reference
+from extract import record
+
+ROOT = Path(__file__).resolve().parents[2]
+TEMPLATE = ROOT / "template"
+REFERENCE = ROOT / "reference"
+RECORD_COMMAND = "python3 scripts/reference/record.py"
+
+
+def _parse(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="compare a build with reference/ instead of writing it")
+    parser.add_argument("--hugo", help="the Hugo binary (default: $HUGO, else hugo on PATH)")
+    parser.add_argument("--pinned-hugo-version", action="store_true", help="print the pinned Hugo version and exit")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str], template_dir: Path = TEMPLATE, ref_dir: Path = REFERENCE) -> int:
+    """Run the command line.
+
+    Usage:
+        record.py [--hugo PATH]          build and write the record to reference/
+        record.py --check [--hugo PATH]  build and compare with reference/
+        record.py --pinned-hugo-version  print the pinned Hugo version
+    Returns:
+        0 when the record was written, or the build matches the reference;
+        1 when the build differs or a defect no longer shows as defects.json says.
+    Errors:
+        HugoError and ExtractError propagate with their detail.
+    """
+    args = _parse(argv)
+    version = pinned_hugo_version(template_dir)
+    if args.pinned_hugo_version:
+        print(version)
+        return 0
+    hugo = find_hugo(args.hugo)
+    check_hugo(hugo, version)
+    with tempfile.TemporaryDirectory() as tmp:
+        site_dir = Path(tmp) / "public"
+        build_site(template_dir, hugo, site_dir)
+        built = record(site_dir, template_dir)
+
+    failed = False
+    if args.check:
+        diff = diff_records(read_reference(ref_dir), built)
+        if diff:
+            sys.stdout.writelines(diff)
+            print(f"\nThe build of template/ differs from reference/. If the change is intended, run {RECORD_COMMAND} and commit reference/.")
+            failed = True
+    else:
+        write_reference(ref_dir, built)
+        print(f"Recorded the build of template/ with Hugo v{version} in {ref_dir}")
+
+    problems = check_defects(json.loads((ref_dir / DEFECTS).read_text()), built)
+    for problem in problems:
+        print(problem)
+    if problems:
+        print(f"\nA known defect no longer shows in the build. If it is fixed, remove its entry from reference/{DEFECTS}.")
+        failed = True
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

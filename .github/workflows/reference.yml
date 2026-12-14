@@ -1,0 +1,46 @@
+# The reference output of template/ (#2): a build that differs from
+# reference/ fails, unless the same pull request records the new
+# reference with scripts/reference/record.py.
+name: Reference output
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reference-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference:
+    name: "build matches reference/"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Run the recorder's tests
+        run: python3 -m unittest discover -s scripts/reference/tests
+
+      # Hugo modules need Go; the version is the one Netlify builds with.
+      - name: Read the pinned Go version
+        id: pins
+        run: |
+          go_version="$(python3 -c 'import tomllib; print(tomllib.load(open("template/netlify.toml", "rb"))["build"]["environment"]["GO_VERSION"])')"
+          echo "go=$go_version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: ${{ steps.pins.outputs.go }}
+          cache: false
+
+      - name: Install the pinned Hugo
+        run: scripts/reference/install-hugo.sh "$RUNNER_TEMP/hugo"
+
+      - name: Build template/ and compare with reference/
+        env:
+          HUGO: ${{ runner.temp }}/hugo/hugo
+        run: python3 scripts/reference/record.py --check
