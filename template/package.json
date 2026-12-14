@@ -4,7 +4,7 @@
   "description": "Custom ID generation and PURL resolution for Hugo static site",
   "scripts": {
     "generate-ids": "tsx scripts/generate-ids.ts",
-    "test": "tsx --test scripts/generate-ids.test.ts",
+    "test": "tsx --test 'tests/*.test.ts'",
     "validate-build": "tsx scripts/validate-build.ts",
     "build": "hugo --gc --minify && npm run validate-build"
   },
@@ -16,10 +16,12 @@
     "@types/node": "^24.1.0",
     "base-x": "^5.0.1",
     "js-yaml": "^4.1.0",
+    "smol-toml": "^1.9.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3",
-    "ulid": "^3.0.1"
+    "ulid": "^3.0.1",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=18.0.0"

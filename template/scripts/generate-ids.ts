@@ -12,6 +12,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import baseX from 'base-x';
 import yaml from 'js-yaml';
+import { randomInt } from 'crypto';
 
 // NanoID alphabet for encoding IDs (lowercase only to avoid case-sensitivity issues)
 const ALPHABET = '023456789abcdefghijkmnopqrstuvwxyz';
@@ -92,6 +93,18 @@ function generateCustomId(publicationDate: Date): Buffer {
   }
 
   return buffer;
+}
+
+/**
+ * Generate a persistent ID for a page without a DOI.
+ *
+ * @param publicationDate - the page's date; its day since the epoch fills the upper 19 of the ID's 48 bits.
+ * @param random - returns a whole number in [0, max); the lower 29 bits. Defaults to crypto's randomInt.
+ * @returns the 48 bits encoded in ALPHABET, lowercase.
+ * @throws Error naming the date when it is before the epoch or past the 19-bit range of days.
+ */
+export function generateId(publicationDate: Date, random: (max: number) => number = randomInt): string {
+  throw new Error(`generateId is not implemented: date=${publicationDate.toISOString()} random=${typeof random}`);
 }
 
 interface ProcessStats {

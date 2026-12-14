@@ -228,6 +228,18 @@ async function findMarkdownFilesWithPurls(dir: string): Promise<string[]> {
 }
 
 /**
+ * Check a build of the site for the self-healing links.
+ *
+ * @param publicDir - the build, Hugo's publish directory.
+ * @param contentDir - the content the build was made from.
+ * @returns one message per problem found, each naming the file or entry and the values involved; empty when the build is sound.
+ * @throws Error when purls.json is missing or is not JSON.
+ */
+export async function findBuildErrors(publicDir: string, contentDir: string): Promise<string[]> {
+  throw new Error(`findBuildErrors is not implemented: publicDir=${publicDir} contentDir=${contentDir}`);
+}
+
+/**
  * Main validation function
  */
 async function validateBuild(): Promise<void> {
