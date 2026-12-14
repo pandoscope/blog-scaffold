@@ -5,8 +5,11 @@ import re
 from pathlib import Path
 
 ALIAS_TARGET = re.compile(r"""<meta http-equiv=["']?refresh["']? content=["']0; url=([^"']+)["']""")
-INLINE_CITATION = re.compile(r"""<cite class=["']?inline-citation(?:-number)?["'\s>].*?</cite>""", re.S)
-BIBLIOGRAPHY = re.compile(r"""<section class=["']?bibliography["'\s>].*?</section>""", re.S)
+INLINE_CITATION = r"""<cite class=["']?inline-citation(?:-number)?["'\s>].*?</cite>"""
+BIBLIOGRAPHY = r"""<section class=["']?bibliography["'\s>].*?</section>"""
+# A <style> block that styles a class of the citation or bibliography shortcode.
+CITATION_STYLE = r"""<style\b[^>]*>(?:(?!</style>).)*?\.(?:inline-citation|bibliography)\b(?:(?!</style>).)*</style>"""
+CITATION_FRAGMENT = re.compile(f"{INLINE_CITATION}|{BIBLIOGRAPHY}|{CITATION_STYLE}", re.S)
 JSONLD = re.compile(r"""<script type=["']?application/ld\+json["']?>(.*?)</script>""", re.S)
 PATH_TOKEN = re.compile(r"^[\w.-]+(/[\w.-]+)+$")
 
@@ -70,14 +73,15 @@ def alias_pages(site_dir: Path) -> str:
 
 
 def citation_markup(site_dir: Path) -> str:
-    """Return the inline citations and bibliography of each page that has any.
+    """Return the inline citations, bibliography and their style blocks of each page that has any.
 
     Each page starts with an HTML comment naming its URL,
-    followed by its inline citations and its bibliography section, one per line.
+    followed by its inline citations, its bibliography section
+    and the <style> blocks that style them, one per line in the order of the page.
     """
     blocks = []
     for url, html in _pages(site_dir):
-        fragments = INLINE_CITATION.findall(html) + BIBLIOGRAPHY.findall(html)
+        fragments = CITATION_FRAGMENT.findall(html)
         if fragments:
             blocks.append("\n".join([f"<!-- {url} -->", *fragments]) + "\n")
     return "".join(blocks)
