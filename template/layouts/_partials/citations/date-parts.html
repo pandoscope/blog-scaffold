@@ -1,0 +1,44 @@
+{{/*
+  The parts of a CSL date variable, as numbers, for the bibliography shortcode.
+
+  Context: a dict with
+    "date": the CSL date, e.g. {"date-parts": [[2014, 2, 25]]}, or nil;
+    "id": the id of the bibliography entry, for the error message;
+    "field": the name of the date, e.g. "issued", for the error message.
+  Returns: a dict with
+    "year", "month", "day": each an int, 0 when the date lacks the part;
+    "monthName": the month's name, e.g. "February", empty without a month;
+    "datetime": the date for a datetime attribute, "2014", "2014-02" or "2014-02-25", empty without a year.
+  Errors: a month outside 1 to 12, or a day outside 1 to 31, fails the build naming the entry.
+*/}}
+{{- $parts := dict "year" 0 "month" 0 "day" 0 -}}
+{{- $names := slice "year" "month" "day" -}}
+{{- with .date -}}
+  {{- with index . "date-parts" -}}
+    {{- range first 1 . -}}
+      {{- range $i, $part := first 3 . -}}
+        {{/* Unmarshalled JSON numbers are floats, and CSL allows strings such as "02": float reads both. */}}
+        {{- $parts = merge $parts (dict (index $names $i) (int (float $part))) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if or (lt $parts.month 0) (gt $parts.month 12) -}}
+  {{- errorf "citations: the %s date of entry %q has month=%d, outside 1 to 12" .field .id $parts.month -}}
+{{- end -}}
+{{- if or (lt $parts.day 0) (gt $parts.day 31) -}}
+  {{- errorf "citations: the %s date of entry %q has day=%d, outside 1 to 31" .field .id $parts.day -}}
+{{- end -}}
+{{- $monthName := "" -}}
+{{- $datetime := "" -}}
+{{- if $parts.year -}}
+  {{- $datetime = printf "%04d" $parts.year -}}
+  {{- if $parts.month -}}
+    {{- $monthName = time.Format "January" (time.AsTime (printf "2000-%02d-01" $parts.month)) -}}
+    {{- $datetime = printf "%s-%02d" $datetime $parts.month -}}
+    {{- if $parts.day -}}
+      {{- $datetime = printf "%s-%02d" $datetime $parts.day -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return merge $parts (dict "monthName" $monthName "datetime" $datetime) -}}

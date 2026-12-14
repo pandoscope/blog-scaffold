@@ -84,26 +84,15 @@
           </span>
 
           {{/* Year/Date */}}
-            {{- $year := "" -}}
-            {{- $month := "" -}}
-            {{- $day := "" -}}
-            {{- with index $entry "issued" }}
-              {{- with index . "date-parts" }}
-                {{- with index . 0 }}
-                  {{- if gt (len .) 0 }}{{- $year = index . 0 -}}{{- end -}}
-                  {{- if gt (len .) 1 }}{{- $month = index . 1 -}}{{- end -}}
-                  {{- if gt (len .) 2 }}{{- $day = index . 2 -}}{{- end -}}
-                {{- end -}}
-              {{- end }}
-            {{- end }}
-            {{- if $year -}}
-              {{- if and (or (eq $entry.type "webpage") (eq $entry.type "post-weblog")) $month $day -}}
-                <time class="year" itemprop="datePublished" datetime="{{ $year }}-{{ printf "%02d" $month }}-{{ printf "%02d" $day }}">
-                  ({{ $year }}, {{ index $.Site.Data.months (printf "%d" $month) }} {{ $day }}).
+            {{- $issued := partial "citations/date-parts.html" (dict "date" (index $entry "issued") "id" $entry.id "field" "issued") -}}
+            {{- if $issued.year -}}
+              {{- if and (or (eq $entry.type "webpage") (eq $entry.type "post-weblog")) $issued.month $issued.day -}}
+                <time class="year" itemprop="datePublished" datetime="{{ $issued.datetime }}">
+                  ({{ $issued.year }}, {{ $issued.monthName }} {{ $issued.day }}).
                 </time>
               {{- else -}}
-                <time class="year" itemprop="datePublished" datetime="{{ $year }}">
-                  ({{ $year }}).
+                <time class="year" itemprop="datePublished" datetime="{{ $issued.year }}">
+                  ({{ $issued.year }}).
                 </time>
               {{- end -}}
             {{- else -}}
@@ -189,18 +178,14 @@
           {{/* Accessed Date and URL for Web Pages */}}
           {{- if and (or (eq $entry.type "webpage") (eq $entry.type "post-weblog") (eq $entry.type "entry-encyclopedia")) $entry.URL -}}
             <span class="web-citation">
-              {{- if and $showAccessDate $entry.accessed -}}
+              {{- if $showAccessDate -}}
                 {{- with index $entry "accessed" }}
-                  {{- with index . "date-parts" }}
-                    {{- with index . 0 }}
-                      {{- $year := index . 0 -}}
-                      {{- $month := index . 1 -}}
-                      {{- $day := index . 2 -}}
-                      <time class="accessed" datetime="{{ $year }}-{{ printf "%02d" $month }}-{{ printf "%02d" $day }}">
-                        Retrieved {{ index $.Site.Data.months (printf "%d" $month) }} {{ $day }}, {{ $year }}, from
+                  {{- $accessed := partial "citations/date-parts.html" (dict "date" . "id" $entry.id "field" "accessed") -}}
+                  {{- if $accessed.year -}}
+                      <time class="accessed" datetime="{{ $accessed.datetime }}">
+                        Retrieved {{ with $accessed.monthName }}{{ . }} {{ end }}{{ with $accessed.day }}{{ . }}, {{ end }}{{ $accessed.year }}, from
                       </time>
-                    {{- end -}}
-                  {{- end }}
+                  {{- end -}}
                 {{- end }}
               {{- end -}}
               <a href="{{ $entry.URL }}" target="_blank" rel="noopener" itemprop="url">{{ $entry.URL }}</a>
