@@ -14,7 +14,7 @@ BUILD_FLAGS = ["--gc", "--minify"]
 
 
 class HugoError(Exception):
-    """Hugo is missing, is not the pinned version, or the build failed."""
+    """Hugo or npm is missing, Hugo is not the pinned version, or the build failed."""
 
 
 def pinned_hugo_version(template_dir: Path) -> str:
@@ -57,6 +57,33 @@ def find_hugo(explicit: str | None) -> str:
     return found
 
 
+def find_npm(explicit: str | None) -> str:
+    """Return the npm binary that installs the site's packages.
+
+    Params:
+        explicit: a path given on the command line, or None.
+    Returns:
+        `explicit`, else $NPM, else the `npm` found on PATH.
+    Errors:
+        HugoError when none of them names an executable.
+    """
+    raise NotImplementedError
+
+
+def install_packages(work_dir: Path, npm: str) -> None:
+    """Install the npm packages of `work_dir`'s package-lock.json into its node_modules/.
+
+    Hugo Blox builds its CSS with the Tailwind CLI, which package.json lists.
+
+    Params:
+        work_dir: the copy of the site that Hugo builds.
+        npm: the npm binary, from find_npm.
+    Errors:
+        HugoError with npm's output when `npm ci` exits non-zero.
+    """
+    raise NotImplementedError
+
+
 def check_hugo(hugo: str, version: str) -> None:
     """Require `hugo` to be the extended edition of `version`.
 
@@ -90,15 +117,17 @@ def _copy_unignored(template_dir: Path, work_dir: Path) -> None:
         shutil.copy2(source, target)
 
 
-def build_site(template_dir: Path, hugo: str, out_dir: Path) -> None:
+def build_site(template_dir: Path, hugo: str, out_dir: Path, npm: str | None = None) -> None:
     """Build a copy of `template_dir` into `out_dir` with the production flags.
 
     Params:
         template_dir: the site's root; files git ignores are not copied.
         hugo: the Hugo binary, already checked by check_hugo.
         out_dir: the destination, created by Hugo.
+        npm: the npm binary that installs the copy's packages before Hugo runs.
     Errors:
-        HugoError with Hugo's output when the build exits non-zero.
+        HugoError with npm's output when the install fails,
+        or with Hugo's output when the build exits non-zero.
     """
     # A copy keeps Hugo's caches (resources/, go.sum) out of the checkout,
     # and stale ones out of the build.
