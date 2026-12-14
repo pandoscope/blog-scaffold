@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from build import build_site, check_hugo, find_hugo, pinned_hugo_version
+from build import build_site, check_hugo, find_hugo, find_npm, pinned_hugo_version
 from compare import DEFECTS, check_defects, diff_records, read_reference, write_reference
 from extract import record
 
@@ -46,9 +46,10 @@ def main(argv: list[str], template_dir: Path = TEMPLATE, ref_dir: Path = REFEREN
         return 0
     hugo = find_hugo(args.hugo)
     check_hugo(hugo, version)
+    npm = find_npm(args.npm)
     with tempfile.TemporaryDirectory() as tmp:
         site_dir = Path(tmp) / "public"
-        build_site(template_dir, hugo, site_dir, args.npm)
+        build_site(template_dir, hugo, site_dir, npm)
         built = record(site_dir, template_dir)
 
     failed = False

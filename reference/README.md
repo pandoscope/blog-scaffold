@@ -27,6 +27,8 @@ HUGO=~/.local/hugo-pinned/hugo python3 scripts/reference/record.py
 ```
 
 The recorder needs the extended edition of the Hugo version that `template/netlify.toml` pins, and Go for the Hugo modules.
+It installs the npm packages of `template/package-lock.json` into its copy of the site before Hugo runs,
+so it also needs npm (`--npm`, `$NPM` or the `npm` on `PATH`).
 
 A change that fixes a known defect also removes its entry from `defects.json`:
 the recorder fails while an entry's evidence no longer shows in the build.

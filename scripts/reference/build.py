@@ -67,7 +67,14 @@ def find_npm(explicit: str | None) -> str:
     Errors:
         HugoError when none of them names an executable.
     """
-    raise NotImplementedError
+    candidate = explicit or os.environ.get("NPM") or "npm"
+    found = shutil.which(candidate)
+    if found is None:
+        raise HugoError(
+            f"npm not found: npm={candidate!r} (from --npm, $NPM or PATH). "
+            "modules/blox builds its CSS with the Tailwind CLI that template/package.json lists; install Node.js"
+        )
+    return found
 
 
 def install_packages(work_dir: Path, npm: str) -> None:
@@ -81,7 +88,13 @@ def install_packages(work_dir: Path, npm: str) -> None:
     Errors:
         HugoError with npm's output when `npm ci` exits non-zero.
     """
-    raise NotImplementedError
+    command = [npm, "ci", "--no-audit", "--no-fund"]
+    result = subprocess.run(command, cwd=work_dir, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if result.returncode != 0:
+        raise HugoError(
+            f"npm install failed in work_dir={work_dir}: command={command} exit={result.returncode}\n"
+            f"{result.stdout}{result.stderr}"
+        )
 
 
 def check_hugo(hugo: str, version: str) -> None:
@@ -117,7 +130,7 @@ def _copy_unignored(template_dir: Path, work_dir: Path) -> None:
         shutil.copy2(source, target)
 
 
-def build_site(template_dir: Path, hugo: str, out_dir: Path, npm: str | None = None) -> None:
+def build_site(template_dir: Path, hugo: str, out_dir: Path, npm: str) -> None:
     """Build a copy of `template_dir` into `out_dir` with the production flags.
 
     Params:
@@ -133,8 +146,10 @@ def build_site(template_dir: Path, hugo: str, out_dir: Path, npm: str | None = N
     # and stale ones out of the build.
     with tempfile.TemporaryDirectory() as work:
         _copy_unignored(template_dir, Path(work))
+        install_packages(Path(work), npm)
         command = [hugo, *BUILD_FLAGS, "--destination", str(out_dir)]
-        result = subprocess.run(command, cwd=work, capture_output=True, text=True)
+        # Without stdin, an npm prompt that Hugo's Tailwind call raises fails instead of hanging.
+        result = subprocess.run(command, cwd=work, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if result.returncode != 0:
         raise HugoError(
             f"Hugo build failed: command={command} exit={result.returncode}\n{result.stdout}{result.stderr}"

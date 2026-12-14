@@ -25,17 +25,24 @@ jobs:
       - name: Run the recorder's tests
         run: python3 -m unittest discover -s scripts/reference/tests
 
-      # Hugo modules need Go; the version is the one Netlify builds with.
-      - name: Read the pinned Go version
+      # Hugo modules need Go, and modules/blox builds its CSS with the
+      # Tailwind CLI from npm; the versions are the ones Netlify builds with.
+      - name: Read the pinned Go and Node versions
         id: pins
         run: |
           go_version="$(python3 -c 'import tomllib; print(tomllib.load(open("template/netlify.toml", "rb"))["build"]["environment"]["GO_VERSION"])')"
           echo "go=$go_version" >> "$GITHUB_OUTPUT"
+          node_version="$(python3 -c 'import tomllib; print(tomllib.load(open("template/netlify.toml", "rb"))["build"]["environment"]["NODE_VERSION"])')"
+          echo "node=$node_version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version: ${{ steps.pins.outputs.go }}
           cache: false
+
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
 
       - name: Install the pinned Hugo
         run: scripts/reference/install-hugo.sh "$RUNNER_TEMP/hugo"
