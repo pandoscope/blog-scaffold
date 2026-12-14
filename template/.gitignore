@@ -1,0 +1,11 @@
+/.hugo_build.lock
+/go.sum
+/hugo_stats.json
+/public/
+/resources/
+.DS_Store
+/node_modules
+
+# Local Netlify folder
+.netlify
+*.png

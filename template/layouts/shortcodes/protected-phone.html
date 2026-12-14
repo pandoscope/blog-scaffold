@@ -1,0 +1,20 @@
+{{ $lang := .Get "lang" | default "en" }}
+{{ if eq $lang "de" }}
+  Telefon:
+{{ else }}
+  Phone:
+{{ end }}
+<a onclick="telcall(this, '00+', '000', '0000000')" href="#" class="protected-phone"><span style="unicode-bidi: bidi-override; direction: rtl">0000000 000 00+</span></a>
+
+<script>
+    function telcall(tel, p1, p2, p3) {
+      var ca;
+      // reverse all characters of each parameter
+      p1 = p1.split("").reverse().join("");
+      p2 = p2.split("").reverse().join("");
+      p3 = p3.split("").reverse().join("");
+      ca = "tel:" + p1 + p2 + p3;
+      tel.href = ca;
+      return 1;
+    }
+  </script>

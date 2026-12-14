@@ -1,0 +1,29 @@
+{{/*
+  Articles Link Shortcode - Flexible Usage
+
+  Full syntax:    {{< wiki slug="neural-networks" text="neural networks" >}}
+  Short syntax:   {{< wiki "neural networks" >}}
+
+  In short syntax, slug is auto-generated from text (spaces -> hyphens, lowercase)
+*/}}
+
+{{ $slug := "" }}
+{{ $text := "" }}
+
+{{/* Determine if using named parameters or positional */}}
+{{ if .Get "slug" }}
+  {{/* Named parameters: slug and text explicitly provided */}}
+  {{ $slug = .Get "slug" }}
+  {{ $text = .Get "text" | default $slug }}
+{{ else }}
+  {{/* Positional parameter: auto-generate slug from text */}}
+  {{ $text = .Get 0 }}
+  {{ $slug = $text | lower | replaceRE "\\s+" "_" | replaceRE "[^a-z0-9_]" "" }}
+{{ end }}
+
+<a href="https://en.wikipedia.org/wiki/{{ $slug }}"
+    class="article-link external"
+    rel="noopener"
+    target="_blank"
+    title="Learn about {{ $text }} on Wikipedia"
+    data-slug="{{ $slug }}">{{ $text }}</a>

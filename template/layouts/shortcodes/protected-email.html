@@ -1,0 +1,12 @@
+{{ $lang := .Get "lang" | default "en" }}
+{{ if eq $lang "de" }}
+  E-Mail:
+{{ else }}
+  Email:
+{{ end }}
+{{/* Adding the random string to the email address to enable easy rotation against spam bots */}}
+<a href="mailto:gro.elpmaxe@ofni" target="_blank">
+  <span style="unicode-bidi: bidi-override; direction: rtl">
+    gro.elpmaxe@ofni
+  </span>
+</a>

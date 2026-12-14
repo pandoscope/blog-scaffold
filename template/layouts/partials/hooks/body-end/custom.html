@@ -1,0 +1,52 @@
+<script>
+
+    // Auto-protect obfuscated mailto links
+    function deobfuscateEmail(obfuscatedLink) {
+        // Remove mailto: prefix if present
+        const obfuscatedEmail = obfuscatedLink.replace('mailto:', '')
+        const email = obfuscatedEmail.split('').reverse().join('');
+        return `mailto:${email}`;
+    }
+
+    function protectMailtoLinks() {
+        // Find all links with href starting with mailto:
+        const mailtoLinks = document.querySelectorAll('a[href^="mailto:"]');
+
+        mailtoLinks.forEach(link => {
+        const originalHref = link.getAttribute('href');
+
+        // Check if this looks like an obfuscated email (simple heuristic)
+        // Skip if already has onclick handler
+        if (link.onclick || !originalHref.includes('mailto:gro.elpmaxe@')) return;
+
+        // Store original obfuscated href
+        link.setAttribute('data-obfuscated-href', originalHref);
+
+        // Replace href with # to prevent accidental clicks
+        link.href = '#';
+
+        // Add click handler for deobfuscation
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+
+            const obfuscatedHref = this.getAttribute('data-obfuscated-href');
+            const realMailto = deobfuscateEmail(obfuscatedHref);
+
+            // Open the real mailto link
+            window.location.href = realMailto;
+
+            return false;
+        });
+
+        // Add visual indicator that email is protected (optional)
+        link.title = link.title || 'Protected email - click to send';
+        });
+    }
+
+    // Run protection when DOM is ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', protectMailtoLinks);
+    } else {
+        protectMailtoLinks();
+    }
+    </script>
