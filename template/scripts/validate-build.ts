@@ -1,230 +1,201 @@
 #!/usr/bin/env node
 /**
- * Build validation script for PURL system
+ * Check a build of the site for the self-healing links; every Netlify build runs it.
  *
- * This script validates that:
- * 1. purls.json exists and is valid
- * 2. All expected PURL entries are present
- * 3. PURL resolver function logic works correctly
- * 4. No duplicate IDs exist
- *
- * Called during build process - exits with code 1 if validation fails
+ * Usage: validate-build [<public dir> [<content dir>]]   (default: public content)
+ * Exits 1 and lists every problem when the build is not sound.
  */
 
 import { promises as fs } from 'fs';
 import path from 'path';
-import { testPurlResolver } from './test-netlify-function.js';
+import { createResolver, type PurlEntry } from '../assets/js/purl/resolve';
+import { readFrontMatter } from './front-matter';
 
-interface PurlEntry {
-  section: string;
-  id: string;
-  slug: string;
-  originalSlug: string;
+interface PurlMap {
+  /** The path of the base URL, e.g. "/" or "/blog/": the part of a page's path that is not in the publish directory. */
+  basePath: string;
+  entries: PurlEntry[];
 }
 
-interface ValidationResult {
-  success: boolean;
-  errors: string[];
-  warnings: string[];
+const FIELDS = ['section', 'id', 'slug', 'originalSlug', 'path'] as const;
+const FUNCTION = '/.netlify/functions/purl-resolver';
+const MAP_ELEMENT = /<script[^>]*\bid=["']?purl-map["']?[^>]*>([\s\S]*?)<\/script>/;
+const REFRESH = /<meta http-equiv=["']?refresh["']? content=["']?0; url=([^"'>\s]+)/;
+
+function parentOf(entry: PurlEntry): string {
+  return entry.path.slice(0, entry.path.slice(0, -1).lastIndexOf('/') + 1);
 }
 
-/**
- * Validates purls.json file exists and has valid structure
- */
-async function validatePurlsJson(): Promise<ValidationResult> {
-  const result: ValidationResult = { success: true, errors: [], warnings: [] };
-
+async function readIfExists(file: string): Promise<string | null> {
   try {
-    const purlsPath = path.join('public', 'purls.json');
-
-    // Check file exists
-    try {
-      await fs.access(purlsPath);
-    } catch {
-      result.success = false;
-      result.errors.push('purls.json file not found in public/ directory');
-      return result;
-    }
-
-    // Parse and validate JSON
-    const content = await fs.readFile(purlsPath, 'utf8');
-    let data: any;
-
-    try {
-      data = JSON.parse(content);
-    } catch (error) {
-      result.success = false;
-      result.errors.push(`purls.json contains invalid JSON: ${error instanceof Error ? error.message : error}`);
-      return result;
-    }
-
-    // Validate structure
-    if (!Array.isArray(data)) {
-      result.success = false;
-      result.errors.push('purls.json must contain an array');
-      return result;
-    }
-
-    if (data.length === 0) {
-      result.warnings.push('purls.json is empty - no PURL entries found');
-      return result;
-    }
-
-    // Validate each entry
-    const seenIds = new Set<string>();
-    const seenSlugs = new Set<string>();
-
-    for (let i = 0; i < data.length; i++) {
-      const entry = data[i];
-      const prefix = `Entry ${i + 1}`;
-
-      // Required fields
-      const requiredFields = ['section', 'id', 'slug', 'originalSlug'];
-      for (const field of requiredFields) {
-        if (!entry[field]) {
-          result.errors.push(`${prefix}: Missing required field '${field}'`);
-          result.success = false;
-        }
-      }
-
-      if (!result.success) continue; // Skip further validation if required fields missing
-
-      // Validate ID format (alphanumeric + underscore/hyphen/dot, warn if not lowercase)
-      if (!/^[a-zA-Z0-9._-]+$/.test(entry.id)) {
-        result.errors.push(`${prefix}: ID '${entry.id}' contains invalid characters (should be alphanumeric, underscore, hyphen, or dot only)`);
-        result.success = false;
-      } else if (!/^[a-z0-9._-]+$/.test(entry.id)) {
-        // Has uppercase letters - warn but don't fail (transition period)
-        result.warnings.push(`${prefix}: ID '${entry.id}' contains uppercase letters (new IDs should be lowercase-only for consistency)`);
-      }
-
-      // Check for duplicate IDs
-      if (seenIds.has(entry.id)) {
-        result.errors.push(`${prefix}: Duplicate ID '${entry.id}' found`);
-        result.success = false;
-      } else {
-        seenIds.add(entry.id);
-      }
-
-      // Check slug format (should end with --<id>)
-      if (!entry.slug.endsWith(`--${entry.id}`)) {
-        result.errors.push(`${prefix}: Slug '${entry.slug}' should end with '--${entry.id}'`);
-        result.success = false;
-      }
-
-      // Check for duplicate slugs
-      const slugKey = `${entry.section}:${entry.slug}`;
-      if (seenSlugs.has(slugKey)) {
-        result.errors.push(`${prefix}: Duplicate slug '${entry.slug}' in section '${entry.section}'`);
-        result.success = false;
-      } else {
-        seenSlugs.add(slugKey);
-      }
-    }
-
-    console.log(`✅ Validated ${data.length} PURL entries`);
-
+    return await fs.readFile(file, 'utf8');
   } catch (error) {
-    result.success = false;
-    result.errors.push(`Unexpected error validating purls.json: ${error instanceof Error ? error.message : error}`);
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
+    throw error;
   }
-
-  return result;
 }
 
-/**
- * Validates that content files with PURL data have corresponding entries
- */
-async function validateContentMappings(): Promise<ValidationResult> {
-  const result: ValidationResult = { success: true, errors: [], warnings: [] };
-
-  try {
-    // Load purls.json
-    const purlsPath = path.join('public', 'purls.json');
-    const content = await fs.readFile(purlsPath, 'utf8');
-    const purlData: PurlEntry[] = JSON.parse(content);
-
-    // Find all markdown files with PURL data
-    const contentFiles = await findMarkdownFilesWithPurls('content');
-
-    console.log(`Found ${contentFiles.length} content files with PURL data`);
-    console.log(`Found ${purlData.length} entries in purls.json`);
-
-    // Check that each content file has a corresponding PURL entry
-    for (const file of contentFiles) {
-      const fileContent = await fs.readFile(file, 'utf8');
-      // Get frontmatter
-      const frontmatter = fileContent.split('---')[1];
-      const match = /purl:\s*\n\s+id:\s*['"]*([^'"]*)['"]*\s*\n\s+slug:\s*['"]*([^'"]*)['"]*/.exec(frontmatter);
-
-      if (match) {
-        const [, id, originalSlug] = match;
-        const found = purlData.find(entry => entry.id === id && entry.originalSlug === originalSlug);
-
-        if (!found) {
-          result.errors.push(`Content file ${file} has PURL data (id: ${id}, slug: ${originalSlug}) but no corresponding entry in purls.json`);
-          result.success = false;
-        }
-      }
-    }
-
-    // Check that each PURL entry has a corresponding content file
-    // This is less critical as some entries might be from deleted content
-    const orphanedEntries = purlData.filter(entry => {
-      return !contentFiles.some(file => {
-        try {
-          const fileContent = require('fs').readFileSync(file, 'utf8');
-          return fileContent.includes(`id: "${entry.id}"`) || fileContent.includes(`id: ${entry.id}`);
-        } catch {
-          return false;
-        }
-      });
-    });
-
-    if (orphanedEntries.length > 0) {
-      result.warnings.push(`Found ${orphanedEntries.length} PURL entries without corresponding content files (this may be normal for deleted content)`);
-    }
-
-  } catch (error) {
-    result.success = false;
-    result.errors.push(`Error validating content mappings: ${error instanceof Error ? error.message : error}`);
+function shapeErrors(map: unknown): string[] {
+  const candidate = map as Partial<PurlMap> | null;
+  if (typeof candidate?.basePath !== 'string' || !Array.isArray(candidate.entries)) {
+    return [`purls.json is not an object with a basePath string and an entries list: ${JSON.stringify(map).slice(0, 200)}`];
   }
-
-  return result;
+  return [];
 }
 
-/**
- * Finds all markdown files that contain PURL data
- */
-async function findMarkdownFilesWithPurls(dir: string): Promise<string[]> {
+function entryErrors(map: PurlMap): string[] {
+  const errors: string[] = [];
+  const seen = new Map<string, string>();
+  for (const entry of map.entries) {
+    const missing = FIELDS.filter((field) => typeof entry[field] !== 'string' || entry[field] === '');
+    if (missing.length > 0) {
+      errors.push(`Entry ${JSON.stringify(entry)} lacks ${missing.join(', ')}`);
+      continue;
+    }
+    if (!/^[a-z0-9._-]+$/.test(entry.id) || entry.id.includes('--')) {
+      errors.push(`Entry id=${entry.id}: an ID is lowercase [a-z0-9._-] without "--"`);
+    }
+    if (entry.slug !== `${entry.originalSlug}--${entry.id}`) {
+      errors.push(`Entry id=${entry.id} has slug=${entry.slug}, not ${entry.originalSlug}--${entry.id}`);
+    }
+    if (!entry.path.startsWith(map.basePath) || !entry.path.endsWith(`/${entry.slug}/`)) {
+      errors.push(`Entry id=${entry.id} has path=${entry.path}, not under basePath=${map.basePath} ending in /${entry.slug}/`);
+    }
+    const key = `${parentOf(entry).toLowerCase()}${entry.id.toLowerCase()}`;
+    const taken = seen.get(key);
+    if (taken) {
+      errors.push(`Entries share id=${entry.id} under one parent path: ${taken} and ${entry.path}`);
+    }
+    seen.set(key, entry.path);
+  }
+  return errors;
+}
+
+async function markdownFiles(dir: string): Promise<string[]> {
   const files: string[] = [];
+  for (const item of await fs.readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, item.name);
+    if (item.isDirectory()) {
+      files.push(...(await markdownFiles(full)));
+    } else if (item.name.endsWith('.md')) {
+      files.push(full);
+    }
+  }
+  return files;
+}
 
-  try {
-    const entries = await fs.readdir(dir, { withFileTypes: true });
+/** Whether a build without --buildDrafts, --buildFuture and --buildExpired leaves the page out. */
+function leftOut(data: Record<string, unknown>, now: Date): boolean {
+  const at = (key: string) => (data[key] === undefined ? null : new Date(data[key] as string | Date));
+  const published = at('publishDate') ?? at('date');
+  const expiry = at('expiryDate');
+  // DECISION:SCOPE — A page a production build leaves out may lack its entry, so a draft or a scheduled
+  // post does not fail the build. A deploy preview builds future pages and checks them too.
+  // Alternative: read the flags Hugo ran with, which validate-build does not see.
+  return data.draft === true || (published !== null && published > now) || (expiry !== null && expiry < now);
+}
 
-    for (const entry of entries) {
-      const fullPath = path.join(dir, entry.name);
+async function contentErrors(contentDir: string, map: PurlMap, now: Date): Promise<string[]> {
+  const errors: string[] = [];
+  for (const file of await markdownFiles(contentDir)) {
+    const front = readFrontMatter(await fs.readFile(file, 'utf8'));
+    const purl = (front?.data.params as { purl?: { id?: unknown; slug?: unknown } } | undefined)?.purl;
+    if (!front || purl?.id === undefined || leftOut(front.data, now)) {
+      continue;
+    }
+    const found = map.entries.some((entry) => entry.id === String(purl.id) && entry.originalSlug === purl.slug);
+    if (!found) {
+      errors.push(`${file}: params.purl id=${purl.id} slug=${purl.slug} has no entry in purls.json`);
+    }
+  }
+  return errors;
+}
 
-      if (entry.isDirectory()) {
-        if (!entry.name.startsWith('.')) {
-          files.push(...await findMarkdownFilesWithPurls(fullPath));
-        }
-      } else if (entry.isFile() && entry.name.endsWith('.md')) {
-        try {
-          const content = await fs.readFile(fullPath, 'utf8');
-          if (/purl:\s*\n\s+id:\s*/.test(content)) {
-            files.push(fullPath);
-          }
-        } catch {
-          // Skip files that can't be read
-        }
+async function pageErrors(publicDir: string, map: PurlMap): Promise<string[]> {
+  const errors: string[] = [];
+  const fileOf = (urlPath: string) => path.join(publicDir, urlPath.slice(map.basePath.length), 'index.html');
+  for (const entry of map.entries) {
+    if ((await readIfExists(fileOf(entry.path))) === null) {
+      errors.push(`Entry id=${entry.id} has no canonical page: ${fileOf(entry.path)} is missing`);
+    }
+    const idPath = `${parentOf(entry)}${entry.id}/`;
+    const idPage = await readIfExists(fileOf(idPath));
+    const target = idPage === null ? null : REFRESH.exec(idPage)?.[1];
+    if (!target) {
+      errors.push(`${idPath}: no redirect page for id=${entry.id} at ${fileOf(idPath)}`);
+    } else if (new URL(target, 'https://host.invalid').pathname !== entry.path) {
+      errors.push(`${idPath}: the redirect page sends to ${target}, not to ${entry.path}`);
+    }
+  }
+  return errors;
+}
+
+function resolverErrors(map: PurlMap): string[] {
+  const resolve = createResolver(map.entries);
+  const errors: string[] = [];
+  for (const entry of map.entries) {
+    const parent = parentOf(entry);
+    if (resolve(entry.path).kind !== 'canonical') {
+      errors.push(`The resolver does not take ${entry.path} for the canonical path of id=${entry.id}`);
+    }
+    for (const stale of [`${parent}${entry.id}/`, `${parent}renamed--${entry.id}/`, `${parent}${entry.id.toUpperCase()}/`]) {
+      const resolution = resolve(stale);
+      if (resolution.kind !== 'redirect' || resolution.location !== entry.path) {
+        errors.push(`The resolver does not heal ${stale} to ${entry.path}: ${JSON.stringify(resolution)}`);
       }
     }
-  } catch {
-    // Skip directories that can't be read
   }
+  return errors;
+}
 
-  return files;
+/** The 404 pages Hugo wrote: at the root, and at the root of each language in a subdirectory. */
+async function notFoundPages(publicDir: string): Promise<string[]> {
+  const candidates = [path.join(publicDir, '404.html')];
+  for (const item of await fs.readdir(publicDir, { withFileTypes: true })) {
+    if (item.isDirectory()) {
+      candidates.push(path.join(publicDir, item.name, '404.html'));
+    }
+  }
+  const found: string[] = [];
+  for (const file of candidates) {
+    if ((await readIfExists(file)) !== null) {
+      found.push(file);
+    }
+  }
+  return found;
+}
+
+async function notFoundPageErrors(publicDir: string, map: PurlMap): Promise<string[]> {
+  const pages = await notFoundPages(publicDir);
+  if (pages.length === 0) {
+    return [`The build has no 404.html in ${publicDir} or a language directory of it, so no page carries purl-map`];
+  }
+  const errors: string[] = [];
+  for (const page of pages) {
+    const element = MAP_ELEMENT.exec(await fs.readFile(page, 'utf8'));
+    const entries = element ? (JSON.parse(element[1]) as Partial<PurlMap>).entries : undefined;
+    if (!Array.isArray(entries) || entries.length !== map.entries.length) {
+      errors.push(`${page}: no purl-map element with the ${map.entries.length} entries of purls.json`);
+    }
+  }
+  return errors;
+}
+
+async function redirectsErrors(publicDir: string, map: PurlMap): Promise<string[]> {
+  const file = path.join(publicDir, '_redirects');
+  const text = await readIfExists(file);
+  if (text === null) {
+    return [`${file} is missing: Netlify routes no stale path to ${FUNCTION}`];
+  }
+  const rules = new Set(text.split('\n').map((line) => line.trim().split(/\s+/).join(' ')));
+  const wanted = new Set<string>();
+  for (const entry of map.entries) {
+    wanted.add(`${parentOf(entry)}${entry.id}/ ${entry.path} 301!`);
+    wanted.add(`${parentOf(entry)}* ${FUNCTION} 200`);
+  }
+  return [...wanted].filter((rule) => !rules.has(rule)).map((rule) => `_redirects lacks the rule "${rule}"`);
 }
 
 /**
@@ -232,81 +203,48 @@ async function findMarkdownFilesWithPurls(dir: string): Promise<string[]> {
  *
  * @param publicDir - the build, Hugo's publish directory.
  * @param contentDir - the content the build was made from.
+ * @param now - the time a page's dates are compared with.
  * @returns one message per problem found, each naming the file or entry and the values involved; empty when the build is sound.
+ *   It checks that purls.json is an object with basePath and entries, each entry well formed and its ID unique under its parent path;
+ *   that each content file with an ID that a production build includes has its entry;
+ *   that each entry has its canonical page and its ID page, which redirects to the canonical path;
+ *   that the resolver heals each entry's stale paths;
+ *   that each 404 page carries the map; and that _redirects holds the 301 of each ID and the rewrite of each parent path.
  * @throws Error when purls.json is missing or is not JSON.
  */
-export async function findBuildErrors(publicDir: string, contentDir: string): Promise<string[]> {
-  throw new Error(`findBuildErrors is not implemented: publicDir=${publicDir} contentDir=${contentDir}`);
+export async function findBuildErrors(publicDir: string, contentDir: string, now = new Date()): Promise<string[]> {
+  const mapFile = path.join(publicDir, 'purls.json');
+  const text = await fs.readFile(mapFile, 'utf8');
+  let map: PurlMap;
+  try {
+    map = JSON.parse(text) as PurlMap;
+  } catch (error) {
+    throw new Error(`${mapFile} is not JSON: ${error}`, { cause: error });
+  }
+  const shape = shapeErrors(map);
+  if (shape.length > 0) {
+    return shape;
+  }
+  const entries = entryErrors(map);
+  return [
+    ...entries,
+    ...(await contentErrors(contentDir, map, now)),
+    ...(await pageErrors(publicDir, map)),
+    // The resolver refuses a map with a malformed entry or a shared ID; entryErrors names those.
+    ...(entries.length === 0 ? resolverErrors(map) : []),
+    ...(await notFoundPageErrors(publicDir, map)),
+    ...(await redirectsErrors(publicDir, map)),
+  ];
 }
 
-/**
- * Main validation function
- */
-async function validateBuild(): Promise<void> {
-  console.log('🔍 Starting PURL system build validation...\n');
-
-  let allSuccess = true;
-  const allErrors: string[] = [];
-  const allWarnings: string[] = [];
-
-  // 1. Validate purls.json
-  console.log('1. Validating purls.json...');
-  const purlsResult = await validatePurlsJson();
-  if (!purlsResult.success) {
-    allSuccess = false;
-    allErrors.push(...purlsResult.errors);
-  }
-  allWarnings.push(...purlsResult.warnings);
-
-  // 2. Validate content mappings
-  if (purlsResult.success) {
-    console.log('\n2. Validating content mappings...');
-    const mappingsResult = await validateContentMappings();
-    if (!mappingsResult.success) {
-      allSuccess = false;
-      allErrors.push(...mappingsResult.errors);
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [publicDir = 'public', contentDir = 'content'] = process.argv.slice(2);
+  findBuildErrors(publicDir, contentDir).then((errors) => {
+    if (errors.length > 0) {
+      console.error(`The self-healing links of the build in ${publicDir} are broken:`);
+      errors.forEach((error) => console.error(`- ${error}`));
+      process.exit(1);
     }
-    allWarnings.push(...mappingsResult.warnings);
-  }
-
-  // 3. Test resolver function logic
-  if (allSuccess) {
-    console.log('\n3. Testing PURL resolver logic...');
-    try {
-      // Import and run the test function (it throws on errors)
-      await testPurlResolver();
-    } catch (error) {
-      allSuccess = false;
-      allErrors.push(`PURL resolver test failed: ${error instanceof Error ? error.message : error}`);
-    }
-  }
-
-  // Report results
-  console.log('\n' + '='.repeat(50));
-
-  if (allWarnings.length > 0) {
-    console.log('⚠️  Warnings:');
-    allWarnings.forEach(warning => console.log(`   - ${warning}`));
-    console.log('');
-  }
-
-  if (allSuccess) {
-    console.log('✅ Build validation passed! PURL system is ready for deployment.');
-    process.exit(0);
-  } else {
-    console.log('❌ Build validation failed! The following errors must be fixed:');
-    allErrors.forEach(error => console.log(`   - ${error}`));
-    console.log('\n💡 Fix these issues and rebuild before deploying.');
-    process.exit(1);
-  }
-}
-
-// Run validation if called directly
-if (require.main === module) {
-  validateBuild().catch(error => {
-    console.error('💥 Validation script crashed:', error);
-    process.exit(1);
+    console.log(`The self-healing links of the build in ${publicDir} are sound.`);
   });
 }
-
-export { validateBuild, validatePurlsJson, validateContentMappings };
