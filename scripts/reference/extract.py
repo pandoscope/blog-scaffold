@@ -1,10 +1,38 @@
 """Extract the recorded parts of a built site."""
 
+import json
+import re
 from pathlib import Path
+
+ALIAS_TARGET = re.compile(r"""<meta http-equiv=["']?refresh["']? content=["']0; url=([^"']+)["']""")
+INLINE_CITATION = re.compile(r"""<cite class=["']?inline-citation(?:-number)?["'\s>].*?</cite>""", re.S)
+BIBLIOGRAPHY = re.compile(r"""<section class=["']?bibliography["'\s>].*?</section>""", re.S)
+JSONLD = re.compile(r"""<script type=["']?application/ld\+json["']?>(.*?)</script>""", re.S)
+PATH_TOKEN = re.compile(r"^[\w.-]+(/[\w.-]+)+$")
 
 
 class ExtractError(Exception):
     """A built site lacks a part the record needs, or holds a malformed one."""
+
+
+def _url(site_dir: Path, path: Path) -> str:
+    """Return the URL that serves `path`: a directory's index.html is the directory."""
+    relative = path.relative_to(site_dir).as_posix()
+    if relative == "index.html":
+        return "/"
+    if relative.endswith("/index.html"):
+        return "/" + relative.removesuffix("index.html")
+    return "/" + relative
+
+
+def _pages(site_dir: Path) -> list[tuple[str, str]]:
+    """Return (URL, HTML) of every HTML page, sorted by URL."""
+    pages = [(_url(site_dir, path), path.read_text()) for path in site_dir.rglob("*.html")]
+    return sorted(pages)
+
+
+def _dump(data) -> str:
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
 def url_list(site_dir: Path) -> str:
@@ -12,7 +40,8 @@ def url_list(site_dir: Path) -> str:
 
     A directory's index.html is listed as the directory, e.g. "/posts/".
     """
-    raise NotImplementedError
+    urls = sorted(_url(site_dir, path) for path in site_dir.rglob("*") if path.is_file())
+    return "".join(f"{url}\n" for url in urls)
 
 
 def purls(site_dir: Path) -> str:
@@ -21,7 +50,10 @@ def purls(site_dir: Path) -> str:
     Errors:
         ExtractError when the site has no purls.json.
     """
-    raise NotImplementedError
+    path = site_dir / "purls.json"
+    if not path.is_file():
+        raise ExtractError(f"The build in site_dir={site_dir} has no purls.json")
+    return _dump(json.loads(path.read_text()))
 
 
 def alias_pages(site_dir: Path) -> str:
@@ -29,7 +61,12 @@ def alias_pages(site_dir: Path) -> str:
 
     An alias page is an HTML page whose meta refresh redirects at once.
     """
-    raise NotImplementedError
+    aliases = {}
+    for url, html in _pages(site_dir):
+        match = ALIAS_TARGET.search(html)
+        if match:
+            aliases[url] = match.group(1)
+    return _dump(aliases)
 
 
 def citation_markup(site_dir: Path) -> str:
@@ -38,7 +75,12 @@ def citation_markup(site_dir: Path) -> str:
     Each page starts with an HTML comment naming its URL,
     followed by its inline citations and its bibliography section, one per line.
     """
-    raise NotImplementedError
+    blocks = []
+    for url, html in _pages(site_dir):
+        fragments = INLINE_CITATION.findall(html) + BIBLIOGRAPHY.findall(html)
+        if fragments:
+            blocks.append("\n".join([f"<!-- {url} -->", *fragments]) + "\n")
+    return "".join(blocks)
 
 
 def jsonld(site_dir: Path) -> str:
@@ -49,7 +91,18 @@ def jsonld(site_dir: Path) -> str:
     Errors:
         ExtractError naming the URL when a block is not valid JSON.
     """
-    raise NotImplementedError
+    pages = {}
+    for url, html in _pages(site_dir):
+        if ALIAS_TARGET.search(html):
+            continue
+        blocks = []
+        for block in JSONLD.findall(html):
+            try:
+                blocks.append(json.loads(block))
+            except json.JSONDecodeError as error:
+                raise ExtractError(f"Invalid JSON-LD on url={url}: {error}\n{block}") from error
+        pages[url] = blocks
+    return _dump(pages)
 
 
 def npm_script_files(template_dir: Path) -> str:
@@ -58,9 +111,26 @@ def npm_script_files(template_dir: Path) -> str:
     Errors:
         ExtractError when package.json is missing.
     """
-    raise NotImplementedError
+    package = template_dir / "package.json"
+    if not package.is_file():
+        raise ExtractError(f"No package.json in template_dir={template_dir}")
+    scripts = json.loads(package.read_text()).get("scripts", {})
+    named = {}
+    for name in sorted(scripts):
+        paths = [token for token in scripts[name].split() if PATH_TOKEN.match(token)]
+        named[name] = {path: (template_dir / path).is_file() for path in paths}
+    return _dump(named)
 
 
 def record(site_dir: Path, template_dir: Path) -> dict[str, str]:
     """Return the record of a built site: reference file name mapped to content."""
-    raise NotImplementedError
+    # DECISION:SCOPE — npm-scripts.json is not build output. It is recorded so the
+    # known defect of package.json (#1) can be part of the reference as the ticket asks.
+    return {
+        "urls.txt": url_list(site_dir),
+        "purls.json": purls(site_dir),
+        "aliases.json": alias_pages(site_dir),
+        "citations.html": citation_markup(site_dir),
+        "jsonld.json": jsonld(site_dir),
+        "npm-scripts.json": npm_script_files(template_dir),
+    }

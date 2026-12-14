@@ -1,6 +1,16 @@
 """Build template/ with the pinned Hugo version."""
 
+import os
+import shutil
+import subprocess
+import tempfile
+import tomllib
 from pathlib import Path
+
+# DECISION:SCOPE — The production build command of netlify.toml without its `-b $URL`,
+# so URLs keep the baseURL of the site's config. Alternative: an unminified build,
+# easier to read but not what the site ships.
+BUILD_FLAGS = ["--gc", "--minify"]
 
 
 class HugoError(Exception):
@@ -17,7 +27,14 @@ def pinned_hugo_version(template_dir: Path) -> str:
     Errors:
         HugoError when netlify.toml or HUGO_VERSION is missing.
     """
-    raise NotImplementedError
+    netlify = template_dir / "netlify.toml"
+    if not netlify.is_file():
+        raise HugoError(f"No netlify.toml in template_dir={template_dir}: it pins the Hugo version")
+    config = tomllib.loads(netlify.read_text())
+    version = config.get("build", {}).get("environment", {}).get("HUGO_VERSION")
+    if not version:
+        raise HugoError(f"{netlify} has no [build.environment] HUGO_VERSION")
+    return version
 
 
 def find_hugo(explicit: str | None) -> str:
@@ -30,7 +47,14 @@ def find_hugo(explicit: str | None) -> str:
     Errors:
         HugoError when none of them names an executable.
     """
-    raise NotImplementedError
+    candidate = explicit or os.environ.get("HUGO") or "hugo"
+    found = shutil.which(candidate)
+    if found is None:
+        raise HugoError(
+            f"Hugo not found: hugo={candidate!r} (from --hugo, $HUGO or PATH). "
+            "Install the pinned version with scripts/reference/install-hugo.sh"
+        )
+    return found
 
 
 def check_hugo(hugo: str, version: str) -> None:
@@ -40,7 +64,30 @@ def check_hugo(hugo: str, version: str) -> None:
         HugoError naming the version found when it is another version,
         or not the extended edition.
     """
-    raise NotImplementedError
+    found = subprocess.run([hugo, "version"], capture_output=True, text=True, check=True).stdout.strip()
+    if not found.startswith(f"hugo v{version}-"):
+        raise HugoError(f"{hugo} is not the pinned Hugo v{version}: it reports {found!r}")
+    # DECISION:SCOPE — The extended edition is part of the pin: the reference is recorded with it,
+    # and the standard edition lacks features a theme may call (SCSS, WebP encoding).
+    if "+extended" not in found:
+        raise HugoError(f"{hugo} is not the extended edition of Hugo v{version}: it reports {found!r}")
+
+
+def _copy_unignored(template_dir: Path, work_dir: Path) -> None:
+    """Copy the files of `template_dir` that git does not ignore to `work_dir`."""
+    listed = subprocess.run(
+        ["git", "-C", str(template_dir), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    for name in filter(None, listed.split("\0")):
+        source = template_dir / name
+        if not source.is_file():
+            continue
+        target = work_dir / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
 
 
 def build_site(template_dir: Path, hugo: str, out_dir: Path) -> None:
@@ -53,4 +100,13 @@ def build_site(template_dir: Path, hugo: str, out_dir: Path) -> None:
     Errors:
         HugoError with Hugo's output when the build exits non-zero.
     """
-    raise NotImplementedError
+    # A copy keeps Hugo's caches (resources/, go.sum) out of the checkout,
+    # and stale ones out of the build.
+    with tempfile.TemporaryDirectory() as work:
+        _copy_unignored(template_dir, Path(work))
+        command = [hugo, *BUILD_FLAGS, "--destination", str(out_dir)]
+        result = subprocess.run(command, cwd=work, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise HugoError(
+            f"Hugo build failed: command={command} exit={result.returncode}\n{result.stdout}{result.stderr}"
+        )
