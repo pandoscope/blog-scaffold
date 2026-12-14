@@ -31,6 +31,7 @@ class RecordCommandTest(unittest.TestCase):
         self.site = self.tmp / "site"
         support.write_site(self.site)
         self.hugo = support.fake_hugo(self.tmp, self.site)
+        self.npm = support.fake_npm(self.tmp)
         self.ref = self.tmp / "reference"
         self.ref.mkdir()
         (self.ref / "defects.json").write_text(json.dumps(DEFECTS))
@@ -38,7 +39,7 @@ class RecordCommandTest(unittest.TestCase):
     def run_main(self, *args):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            code = main([*args, "--hugo", self.hugo], self.template, self.ref)
+            code = main([*args, "--hugo", self.hugo, "--npm", self.npm], self.template, self.ref)
         return code, out.getvalue()
 
     def test_record_writes_each_part(self):
@@ -82,6 +83,11 @@ class RecordCommandTest(unittest.TestCase):
         code, out = self.run_main("--check")
         self.assertEqual(code, 1)
         self.assertIn("/gone/", out)
+
+    def test_installs_the_packages_with_the_given_npm(self):
+        self.run_main()
+        npm_log = json.loads((self.tmp / "npm-log.json").read_text())
+        self.assertEqual(npm_log["args"], ["ci", "--no-audit", "--no-fund"])
 
     def test_wrong_hugo_version_fails(self):
         os.environ["FAKE_HUGO_VERSION"] = support.PINNED.replace("0.136.5", "0.150.0")

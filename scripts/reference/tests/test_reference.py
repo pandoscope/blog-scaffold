@@ -56,9 +56,21 @@ class CommittedReferenceTest(unittest.TestCase):
             "/projects/example-project--72fx4cdww/": "SoftwareApplication",
         }
         for url, kind in kinds.items():
-            self.assertEqual(pages[url][0]["@type"], kind, url)
+            types = [block.get("@type") for block in pages[url] if isinstance(block, dict)]
+            self.assertIn(kind, types, url)
         self.assertIn("/publications/example-thesis-2013--10.5555-example.12345678/", pages)
         self.assertIn("/tags/", pages)
+
+
+class FontsTest(unittest.TestCase):
+    def test_serves_the_bundled_fonts_of_the_default_pack(self):
+        urls = read_reference(REFERENCE)["urls.txt"].splitlines()
+        self.assertIn("/dist/font/Inter.var.woff2", urls)
+        self.assertIn("/dist/font/JetBrainsMono.var.ttf", urls)
+
+    def test_ships_no_font_files_of_its_own(self):
+        urls = read_reference(REFERENCE)["urls.txt"].splitlines()
+        self.assertEqual([url for url in urls if url.startswith("/fonts/")], [])
 
 
 class KnownDefectsTest(unittest.TestCase):
@@ -97,6 +109,12 @@ class ContinuousIntegrationTest(unittest.TestCase):
 
     def test_ci_installs_the_pinned_hugo(self):
         self.assertIn("scripts/reference/install-hugo.sh", WORKFLOW.read_text())
+
+    def test_ci_installs_the_pinned_node(self):
+        workflow = WORKFLOW.read_text()
+        self.assertIn('["build"]["environment"]["NODE_VERSION"]', workflow)
+        self.assertRegex(workflow, r"uses: actions/setup-node@[0-9a-f]{40} # v\d+")
+        self.assertIn("node-version: ${{ steps.pins.outputs.node }}", workflow)
 
 
 if __name__ == "__main__":

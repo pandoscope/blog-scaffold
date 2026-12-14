@@ -88,6 +88,20 @@ dest = args[args.index("--destination") + 1]
 shutil.copytree(os.environ["FAKE_HUGO_SITE"], dest)
 '''
 
+FAKE_NPM = '''\
+#!/usr/bin/env python3
+"""Fake npm: logs its arguments and directory to $FAKE_NPM_LOG, and writes node_modules/.installed."""
+import json, os, sys
+from pathlib import Path
+
+Path(os.environ["FAKE_NPM_LOG"]).write_text(json.dumps({"args": sys.argv[1:], "cwd": os.getcwd()}))
+if os.environ.get("FAKE_NPM_FAIL"):
+    print("npm error: lockfile out of sync", file=sys.stderr)
+    sys.exit(1)
+Path("node_modules").mkdir(exist_ok=True)
+Path("node_modules/.installed").write_text("")
+'''
+
 PINNED = "hugo v0.136.5-46cccb021bc6425455f4eec093f5cc4a32f1d12c+extended linux/amd64 BuildDate=2024-10-24T12:26:27Z VendorInfo=gohugoio"
 
 
@@ -104,3 +118,16 @@ def fake_hugo(tmp: Path, site: Path, version: str = PINNED) -> str:
     os.environ["FAKE_HUGO_LOG"] = str(tmp / "hugo-log.json")
     os.environ.pop("FAKE_HUGO_FAIL", None)
     return str(hugo)
+
+
+def fake_npm(tmp: Path) -> str:
+    """Install a fake npm in `tmp`; return its path.
+
+    The fake logs to `tmp`/npm-log.json and fails while $FAKE_NPM_FAIL is set.
+    """
+    npm = tmp / "npm"
+    npm.write_text(FAKE_NPM)
+    npm.chmod(0o755)
+    os.environ["FAKE_NPM_LOG"] = str(tmp / "npm-log.json")
+    os.environ.pop("FAKE_NPM_FAIL", None)
+    return str(npm)
