@@ -76,5 +76,12 @@
         "position": 3
       }
     ]
+  },
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/publications/example-thesis-2013--10.5555-example.12345678/#10.5555-example.12345678",
+    "mainEntityOfPage": {
+      "@id": "https://example.org/publications/example-thesis-2013--10.5555-example.12345678/"
+    }
   }
 ]

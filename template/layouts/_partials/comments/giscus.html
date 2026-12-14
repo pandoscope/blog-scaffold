@@ -1,3 +1,11 @@
+{{/*
+    Overrides layouts/_partials/comments/giscus.html of modules/blox v0.12.0.
+    DECISION:SCOPE — The override stays (#6): it gives giscus the theme_light or theme_dark of
+    params.hugoblox.comments.giscus to match the site, and switches it on the module's hbThemeChange event.
+    The module's partial sets one theme, `theme` or preferred_color_scheme, which follows the reader's system
+    and not the site's theme toggle.
+    Alternative: delete it, set `theme`, and let the comments follow the reader's system.
+  */}}
 <script>
 </script>
 

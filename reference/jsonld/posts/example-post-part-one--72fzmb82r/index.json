@@ -55,46 +55,21 @@
   },
   {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
     "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/#72fzmb82r",
-    "headline": "Example Post, Part One",
-    "name": "Example Post, Part One",
-    "description": "The first of two example posts. It shows the series navigation and an internal link to the next part.",
     "mainEntityOfPage": {
-      "@type": "WebPage",
       "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/"
     },
-    "image": {
-      "@type": "ImageObject",
-      "url": "https://example.org/posts/example-post-part-one--72fzmb82r/featured.jpg",
-      "width": 1200,
-      "height": 630
-    },
-    "author": {
-      "@type": "Person",
-      "name": "Jane Example",
-      "url": "https://example.org/",
-      "sameAs": [
-        "./posts/index.xml"
-      ]
-    },
-    "publisher": {
-      "@type": "Person",
-      "name": "Jane Example",
-      "url": "https://example.org/",
-      "sameAs": [
-        "./posts/index.xml"
-      ]
-    },
-    "datePublished": "2025-01-10T00:00:00Z",
-    "dateModified": "2025-01-10T00:00:00Z",
-    "keywords": [
-      "example",
-      "information-theory"
-    ],
-    "genre": "posts",
-    "inLanguage": "en",
-    "isFamilyFriendly": true,
-    "url": "https://example.org/posts/example-post-part-one--72fzmb82r/"
+    "mentions": [
+      {
+        "@type": "Thing",
+        "name": "Claude Shannon",
+        "sameAs": "https://en.wikipedia.org/wiki/Claude_Shannon"
+      },
+      {
+        "@type": "Thing",
+        "name": "Information theory",
+        "sameAs": "https://en.wikipedia.org/wiki/Information_theory"
+      }
+    ]
   }
 ]

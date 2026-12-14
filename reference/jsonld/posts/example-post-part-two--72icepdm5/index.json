@@ -55,47 +55,9 @@
   },
   {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
     "@id": "https://example.org/posts/example-post-part-two--72icepdm5/#72icepdm5",
-    "headline": "Example Post, Part Two",
-    "name": "Example Post, Part Two",
-    "description": "The second of two example posts. It cites three public works and renders them as a list of references.",
     "mainEntityOfPage": {
-      "@type": "WebPage",
       "@id": "https://example.org/posts/example-post-part-two--72icepdm5/"
-    },
-    "image": {
-      "@type": "ImageObject",
-      "url": "https://example.org/posts/example-post-part-two--72icepdm5/featured.jpg",
-      "width": 1200,
-      "height": 630
-    },
-    "author": {
-      "@type": "Person",
-      "name": "Jane Example",
-      "url": "https://example.org/",
-      "sameAs": [
-        "./posts/index.xml"
-      ]
-    },
-    "publisher": {
-      "@type": "Person",
-      "name": "Jane Example",
-      "url": "https://example.org/",
-      "sameAs": [
-        "./posts/index.xml"
-      ]
-    },
-    "datePublished": "2025-01-17T00:00:00Z",
-    "dateModified": "2025-01-17T00:00:00Z",
-    "keywords": [
-      "example",
-      "information-theory",
-      "citations"
-    ],
-    "genre": "posts",
-    "inLanguage": "en",
-    "isFamilyFriendly": true,
-    "url": "https://example.org/posts/example-post-part-two--72icepdm5/"
+    }
   }
 ]
