@@ -1,6 +1,30 @@
 [
   {
     "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://example.org/posts/example-post-part-two--72icepdm5/"
+    },
+    "headline": "Example Post, Part Two",
+    "datePublished": "2025-01-17T00:00:00Z",
+    "dateModified": "2025-01-17T00:00:00Z",
+    "author": {
+      "@type": "Person",
+      "name": "Jane Example"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Example Blog",
+      "logo": {
+        "@type": "ImageObject",
+        "url": null
+      }
+    },
+    "description": "The second of two example posts, showing inline citations and a generated list of references."
+  },
+  {
+    "@context": "https://schema.org",
     "@id": "https://example.org/posts/example-post-part-two--72icepdm5/",
     "@type": "WebPage",
     "dateModified": "2025-01-17T00:00:00Z",

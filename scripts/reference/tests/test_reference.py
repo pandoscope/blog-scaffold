@@ -141,6 +141,21 @@ class StructuredDataTest(unittest.TestCase):
         block = block_with_id("jsonld/posts/example-post-part-one--72fzmb82r/index.json", f"{page}#72fzmb82r")
         self.assertEqual(sorted(block), ["@context", "@id", "mainEntityOfPage", "mentions"])
 
+    def test_every_post_page_holds_one_blog_posting(self):
+        # modules/blox types a page BlogPosting only when the page is of type blog.
+        posts = sorted(path.parent.name for path in (support.ROOT / "template" / "content" / "posts").glob("*/index.md"))
+        recorded = sorted(
+            name.split("/")[2]
+            for name in read_reference(REFERENCE)
+            if re.fullmatch(r"jsonld/posts/[^/]+/index\.json", name)
+        )
+        self.assertEqual([name.rsplit("--", 1)[0] for name in recorded], posts)
+        counts = {
+            name: [block.get("@type") for block in jsonld_blocks(f"jsonld/posts/{name}/index.json")].count("BlogPosting")
+            for name in recorded
+        }
+        self.assertEqual(counts, {name: 1 for name in recorded})
+
     def test_a_page_without_a_persistent_id_or_entities_gets_no_added_block(self):
         for name in ("jsonld/index.json", "jsonld/posts/index.json", "jsonld/articles/claude-shannon/index.json"):
             added = [block for block in jsonld_blocks(name) if "mainEntityOfPage" in block and "@type" not in block]
