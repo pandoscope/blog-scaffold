@@ -1,0 +1,18 @@
+{
+  "blog_title": "Example Blog",
+  "blog_base_url": "https://example.org/",
+  "blog_description": "An example blog.",
+  "blog_identity_type": "person",
+  "blog_author": "Jane Example",
+  "blog_repository": "https://github.com/example/example-blog/",
+  "blog_theme_color": "#ff8000",
+  "blog_theme_mode": "dark",
+  "blog_font": "modern",
+  "blog_comments": "",
+  "blog_analytics": "",
+  "blog_languages": "en-us",
+  "blog_sections": ["projects", "publications"],
+  "blog_hosting": "netlify",
+  "blog_content_licence": "cc-by-nc-nd",
+  "blog_docs": false
+}

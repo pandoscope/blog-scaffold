@@ -1,0 +1,9 @@
+# Languages
+#   One section for each of the site's languages, the default language first.
+#   Documentation: https://docs.hugoblox.com/reference/language/
+#   A language's content can sit in a directory of its own: set contentDir, e.g. content/de.
+{% for code in blog_language_codes %}
+{{ blog_language_keys[loop.index0] }}:
+  languageCode: {{ code | lower }}
+  weight: {{ loop.index }}
+{%- endfor %}

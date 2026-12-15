@@ -7,8 +7,12 @@ import unittest
 import support
 
 TEMPLATE = support.ROOT / "template"
-CONFIG = TEMPLATE / "config" / "_default"
 LAYOUTS = TEMPLATE / "layouts"
+
+
+def config(name: str) -> str:
+    """Return the config file `name` of the stamp the reference is built from (#7)."""
+    return (support.reference_stamp() / "config" / "_default" / name).read_text()
 
 BLOX = "github.com/HugoBlox/kit/modules/blox"
 NETLIFY = "github.com/HugoBlox/kit/modules/integrations/netlify"
@@ -92,7 +96,7 @@ class PinnedVersionsTest(unittest.TestCase):
         self.assertEqual(old, [])
 
     def test_imports_the_new_modules(self):
-        imports = re.findall(r"^\s*- path: (\S+)", (CONFIG / "module.yaml").read_text(), re.M)
+        imports = re.findall(r"^\s*- path: (\S+)", config("module.yaml"), re.M)
         self.assertEqual(sorted(imports), sorted([BLOX, NETLIFY]))
 
     def test_pins_a_hugo_version_blox_declares(self):
@@ -110,7 +114,7 @@ class PinnedVersionsTest(unittest.TestCase):
 
 class HugoConfigTest(unittest.TestCase):
     def setUp(self):
-        self.hugo = (CONFIG / "hugo.yaml").read_text()
+        self.hugo = config("hugo.yaml")
 
     def test_keeps_the_permalinks(self):
         expected = {
@@ -153,7 +157,7 @@ class HugoConfigTest(unittest.TestCase):
 
 class ParametersTest(unittest.TestCase):
     def setUp(self):
-        self.params = (CONFIG / "params.yaml").read_text()
+        self.params = config("params.yaml")
 
     def test_theme_parameters_live_under_hugoblox(self):
         self.assertEqual(top_level_keys(self.params), ["hugoblox", "docs"])
@@ -191,7 +195,7 @@ class ParametersTest(unittest.TestCase):
 
 class MenusTest(unittest.TestCase):
     def test_keeps_the_main_menu(self):
-        menus = (CONFIG / "menus.yaml").read_text()
+        menus = config("menus.yaml")
         entries = re.findall(r"- name: (.+)\n\s+url: (.+)\n\s+weight: (\d+)", menus)
         self.assertEqual(
             entries,
@@ -275,7 +279,7 @@ class CustomLayerTest(unittest.TestCase):
         self.assertEqual(list(LAYOUTS.rglob("_partials/partials")), [])
 
     def test_purlmap_template_mounts_as_home_purlmap_json(self):
-        module = (CONFIG / "module.yaml").read_text()
+        module = config("module.yaml")
         self.assertIn("  - source: mounts/home.purlmap.json.tmpl\n    target: layouts/home.purlmap.json\n", module)
         self.assertTrue((TEMPLATE / "mounts" / "home.purlmap.json.tmpl").is_file())
 

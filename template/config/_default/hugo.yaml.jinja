@@ -3,8 +3,8 @@
 # Hugo Documentation: https://gohugo.io/getting-started/configuration/#all-configuration-settings
 # This file is formatted using YAML syntax - learn more at https://learnxinyminutes.com/docs/yaml/
 
-title: "Example Blog" # Website name
-baseURL: 'https://example.org/' # Website URL
+title: {{ blog_title | to_json(ensure_ascii=False) }} # Website name
+baseURL: {{ blog_base_url | to_json }} # Website URL
 
 ############################
 ## PAGE OPTIONS
@@ -38,7 +38,7 @@ cascade:
 ## LANGUAGE
 ############################
 
-defaultContentLanguage: en
+defaultContentLanguage: {{ blog_language_keys | first }}
 hasCJKLanguage: false
 defaultContentLanguageInSubdir: false
 removePathAccents: true

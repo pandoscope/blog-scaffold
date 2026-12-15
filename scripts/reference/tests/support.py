@@ -1,7 +1,12 @@
-"""Shared fixtures: a small built site and a fake Hugo binary."""
+"""Shared fixtures: a small built site, a fake Hugo binary, and the stamp the reference is built from."""
 
+import atexit
+import functools
+import json
 import os
+import shutil
 import sys
+import tempfile
 import textwrap
 from pathlib import Path
 
@@ -10,6 +15,22 @@ sys.path.insert(0, str(HERE.parent))
 
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "scaffold"))
+
+
+@functools.cache
+def reference_stamp() -> Path:
+    """Render template/ with the reference answers, once per test run; return the stamp.
+
+    Errors:
+        StampError when Copier ($COPIER or PATH) is missing or fails.
+    """
+    from record import ANSWERS
+    from stamp import find_copier, render_stamp
+
+    work = Path(tempfile.mkdtemp())
+    atexit.register(shutil.rmtree, work, ignore_errors=True)
+    render_stamp(work / "stamp", json.loads(ANSWERS.read_text()), find_copier(None), ROOT)
+    return work / "stamp"
 
 POST = textwrap.dedent(
     """\

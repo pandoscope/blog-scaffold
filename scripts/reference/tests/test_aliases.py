@@ -69,7 +69,7 @@ def build(site: Path, base_url: str, env: dict[str, str]) -> Path:
     hugo = find_hugo(None)
     check_hugo(hugo, pinned_hugo_version(TEMPLATE))
     public = site / f"public-{len(list(site.glob('public-*')))}"
-    config = f"{TEMPLATE / 'config' / '_default' / 'hugo.yaml'},{site / 'fixture.yaml'}"
+    config = f"{support.reference_stamp() / 'config' / '_default' / 'hugo.yaml'},{site / 'fixture.yaml'}"
     command = [hugo, "--source", str(site), "--config", config, "--baseURL", base_url, "--destination", str(public)]
     result = subprocess.run(command, capture_output=True, text=True, env={**os.environ, **env}, stdin=subprocess.DEVNULL)
     if result.returncode != 0:

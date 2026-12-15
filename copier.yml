@@ -1,0 +1,235 @@
+# The blog scaffold (#7): `copier copy` renders template/ into a new blog,
+# and `copier update` brings later changes of the scaffold to it.
+#
+# Every question carries the prefix blog_ and the answers go to a file of
+# their own, so a repository stamped by the agentic template takes this
+# stamp on top, each with its own answers file and its own updates.
+
+_subdirectory: template
+_answers_file: .copier-answers.blog.yml
+_min_copier_version: "9.11.0"
+
+# A pattern renders with the answers; one that renders empty excludes nothing.
+_exclude:
+  # Copier's own exclusions, which a list here replaces.
+  - copier.yml
+  - "~*"
+  - "*.py[co]"
+  - __pycache__
+  - .git
+  - .DS_Store
+  - .svn
+  # The optional sections.
+  - "{% if 'projects' not in blog_sections %}content/projects{% endif %}"
+  - "{% if 'publications' not in blog_sections %}content/publications{% endif %}"
+  # The Netlify side of the self-healing links: the function, its test, the rules of _redirects and the build settings.
+  - "{% if blog_hosting != 'netlify' %}netlify.toml{% endif %}"
+  - "{% if blog_hosting != 'netlify' %}netlify{% endif %}"
+  - "{% if blog_hosting != 'netlify' %}tests/netlify.test.ts{% endif %}"
+  - "{% if blog_hosting != 'netlify' %}layouts/index.redirects{% endif %}"
+  # DECISION:SCOPE — package.json and its lock stay whole on a static host, @netlify/functions included:
+  # a package.json rendered per host would leave package-lock.json out of step. Alternative: a lock per hosting target.
+  # The example content is seeded once and then belongs to the stamped repository:
+  # an update renders none of it, so it neither overwrites an edit nor brings back a deleted page.
+  # DECISION:SCOPE — The docs pages of #8 describe the scaffold, not the example blog, so updates keep them current.
+  # Alternative: seed them once too, which leaves a blog with the docs of the scaffold version it was stamped from.
+  - "{% if _copier_operation == 'update' %}content/_index.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}content/authors{% endif %}"
+  - "{% if _copier_operation == 'update' %}content/tags{% endif %}"
+  - "{% if _copier_operation == 'update' %}content/posts{% endif %}"
+  - "{% if _copier_operation == 'update' %}content/series{% endif %}"
+  - "{% if _copier_operation == 'update' %}content/articles{% endif %}"
+  - "{% if _copier_operation == 'update' %}content/projects{% endif %}"
+  - "{% if _copier_operation == 'update' %}content/publications{% endif %}"
+  # DECISION:SCOPE — The legal pages are a privacy policy and an imprint, drafts with a title and no text,
+  # so no empty legal page is published. Alternative: published empty pages, or terms of use in place of the imprint.
+  - "{% if _copier_operation == 'update' %}content/privacy.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}content/imprint.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}data/authors{% endif %}"
+  - "{% if _copier_operation == 'update' %}assets/media{% endif %}"
+
+blog_title:
+  type: str
+  help: The site's title, in the header, the browser tab and the feeds.
+  validator: "{% if not blog_title.strip() %}The site needs a title.{% endif %}"
+
+blog_base_url:
+  type: str
+  help: The URL the site is served from, with a trailing slash, e.g. https://blog.example.org/
+  validator: >-
+    {% if not (blog_base_url.startswith('https://') or blog_base_url.startswith('http://'))
+    or not blog_base_url.endswith('/') or ' ' in blog_base_url %}Give a URL with http:// or https:// and a trailing slash.{% endif %}
+
+blog_description:
+  type: str
+  help: One sentence that describes the site, for search engines and link previews.
+  default: ""
+
+blog_identity_type:
+  type: str
+  help: Whether the site belongs to a person or to an organisation.
+  choices:
+    person: person
+    organisation: organization
+  default: person
+
+# DECISION:SCOPE — The owner names the site's identity and its copyright notice; the author profile of
+# data/authors/admin.yaml stays example content, seeded once like the posts. Alternative: render the profile's name too.
+blog_author:
+  type: str
+  help: The name of the person or organisation the site belongs to; the copyright notice names it.
+  validator: "{% if not blog_author.strip() %}The site needs an owner.{% endif %}"
+
+blog_repository:
+  type: str
+  help: The URL of the site's source repository, for the links that edit a page; empty for none.
+  default: ""
+  validator: >-
+    {% if blog_repository and not blog_repository.startswith('https://') %}Give an https:// URL, or nothing.{% endif %}
+
+blog_theme_color:
+  type: str
+  help: "The site's primary colour, as a hex colour such as #ff8000."
+  default: "#ff8000"
+  validator: >-
+    {% if not (blog_theme_color | regex_search('^#[0-9A-Fa-f]{6}$')) %}Give a colour as # and six hex digits.{% endif %}
+
+blog_theme_mode:
+  type: str
+  help: The colour mode the site opens in.
+  choices:
+    - light
+    - dark
+    - system
+  default: dark
+
+blog_font:
+  type: str
+  help: >-
+    The font pack of the theme. modern and system make no request to a third-party host;
+    every other pack loads a family from Google Fonts (docs/fonts.md of the scaffold).
+  choices:
+    - modern
+    - system
+    - academic
+    - developer
+    - editorial
+    - geometric
+    - humanist
+  default: modern
+
+# DECISION:SCOPE — giscus is the one provider offered, since #7 names only its values; a Disqus site sets params.yaml by hand.
+# Alternative: offer disqus with a question for its shortname.
+blog_comments:
+  type: str
+  help: The comment provider of the posts.
+  choices:
+    none: ""
+    giscus: giscus
+  default: ""
+
+blog_giscus_repo:
+  type: str
+  help: The repository whose discussions hold the comments, as owner/name.
+  when: "{{ blog_comments == 'giscus' }}"
+  validator: "{% if not blog_giscus_repo | regex_search('^[^/ ]+/[^/ ]+$') %}Give the repository as owner/name.{% endif %}"
+
+blog_giscus_repo_id:
+  type: str
+  help: The repository's ID, from giscus.app.
+  when: "{{ blog_comments == 'giscus' }}"
+  validator: "{% if not blog_giscus_repo_id.strip() %}giscus needs the repository's ID.{% endif %}"
+
+blog_giscus_category:
+  type: str
+  help: The discussion category of the comments.
+  when: "{{ blog_comments == 'giscus' }}"
+  validator: "{% if not blog_giscus_category.strip() %}giscus needs a category.{% endif %}"
+
+blog_giscus_category_id:
+  type: str
+  help: The category's ID, from giscus.app.
+  when: "{{ blog_comments == 'giscus' }}"
+  validator: "{% if not blog_giscus_category_id.strip() %}giscus needs the category's ID.{% endif %}"
+
+blog_analytics:
+  type: str
+  help: The analytics provider; each one is a third-party request on every page.
+  choices:
+    none: ""
+    google: google
+    plausible: plausible
+    fathom: fathom
+    pirsch: pirsch
+    baidu: baidu
+  default: ""
+
+blog_analytics_id:
+  type: str
+  help: The provider's ID of the site; for plausible, the site's domain.
+  when: "{{ blog_analytics != '' }}"
+  validator: "{% if not blog_analytics_id.strip() %}The provider needs the site's ID.{% endif %}"
+
+blog_languages:
+  type: str
+  help: >-
+    The site's languages as comma-separated language codes such as en-us or de-de, the default language first.
+    Each code's first part names the language in the site's config.
+  default: en-us
+  validator: >-
+    {% set codes = blog_languages.split(',') | map('trim') | list %}
+    {% set keys = codes | map('lower') | map('regex_replace', '-.*$', '') | list %}
+    {% for code in codes %}{% if not code | regex_search('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$') %}{{ code }} is no language code. {% endif %}{% endfor %}
+    {% if keys | unique | list | length != keys | length %}Two codes name the same language.{% endif %}
+
+# Computed from blog_languages, never asked and never stored: the codes, and the key of each in the site's config.
+blog_language_codes:
+  type: yaml
+  default: "{{ blog_languages.split(',') | map('trim') | list | to_json }}"
+  when: false
+
+blog_language_keys:
+  type: yaml
+  default: "{{ blog_language_codes | map('lower') | map('regex_replace', '-.*$', '') | list | to_json }}"
+  when: false
+
+# DECISION:SCOPE — Posts, series and articles are in every stamp, and the choice is of projects and publications:
+# the example posts belong to a series and link an article. Alternative: all five sections by choice,
+# with the example posts following the choice of series and articles.
+blog_sections:
+  type: str
+  help: The sections beyond posts, series and articles, which every stamp has.
+  multiselect: true
+  choices:
+    - projects
+    - publications
+  default: []
+
+blog_hosting:
+  type: str
+  help: >-
+    Where the site is served. netlify keeps the Netlify build settings and the function that heals stale links on the server;
+    static serves the files alone, and the 404 page heals stale links in the browser.
+  choices:
+    - netlify
+    - static
+  default: netlify
+
+# DECISION:SCOPE — The six Creative Commons licences that modules/blox renders with their icons; a custom licence is set
+# in params.yaml by hand. Alternative: a custom choice with questions for its label and URL.
+blog_content_licence:
+  type: str
+  help: The Creative Commons licence of the site's content.
+  choices:
+    - cc-by
+    - cc-by-sa
+    - cc-by-nd
+    - cc-by-nc
+    - cc-by-nc-sa
+    - cc-by-nc-nd
+  default: cc-by-nc-nd
+
+blog_docs:
+  type: bool
+  help: Whether the site has the docs section, with its pages in the main menu and in /llms.txt.
+  default: false

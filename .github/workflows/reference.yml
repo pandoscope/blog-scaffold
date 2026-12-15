@@ -1,6 +1,7 @@
 # The reference output of template/ (#2): a build that differs from
 # reference/ fails, unless the same pull request records the new
-# reference with scripts/reference/record.py.
+# reference with scripts/reference/record.py. The build is of a stamp,
+# template/ as Copier renders it with scripts/reference/answers.json (#7).
 name: Reference output
 
 on:
@@ -48,6 +49,9 @@ jobs:
       - name: Install the pinned Hugo
         run: scripts/reference/install-hugo.sh "$RUNNER_TEMP/hugo"
 
+      - name: Install the pinned Copier
+        run: pipx install "copier==$(cat scripts/scaffold/copier-version)"
+
       # The tests of the link hook (#8) and of the alias rules build small sites with the pinned Hugo.
       - name: Run the recorder's tests
         env:
@@ -56,11 +60,13 @@ jobs:
 
       # The reference build has neither a base path nor a language prefix (#5);
       # this build has both, and the validation checks its self-healing links.
-      - name: Validate a build of template/ under a base path, with the language in a subdirectory
-        working-directory: template
+      - name: Validate a build of the reference stamp under a base path, with the language in a subdirectory
         env:
           HUGO_DEFAULTCONTENTLANGUAGEINSUBDIR: true
         run: |
+          copier copy --defaults --quiet --vcs-ref HEAD --data-file scripts/reference/answers.json . "$RUNNER_TEMP/stamp"
+          cd "$RUNNER_TEMP/stamp"
+          npm ci --no-audit --no-fund
           "$RUNNER_TEMP/hugo/hugo" --gc --minify --baseURL https://example.org/blog/
           npm run validate-build
 
