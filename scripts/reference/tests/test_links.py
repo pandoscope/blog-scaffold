@@ -19,6 +19,7 @@ START = page(
 - [titled](guide/install.md "Install it")
 - [external](https://example.com/x)
 - [feed](index.xml)
+- [notes](guide/notes.txt)
 - [same](#overview)
 - [mail](mailto:someone@example.org)
 - [rooted](/docs/)
@@ -33,8 +34,13 @@ CONTENT = {
     "docs/start.md": START,
     "docs/guide/_index.md": GUIDE,
     "docs/guide/install.md": INSTALL,
-    "posts/a/index.md": page("A", "[bundle](../b/index.md) and [folder](../b/)"),
+    "docs/guide/notes.txt": "notes",
+    "posts/a/index.md": page(
+        "A", "[bundle](../b/index.md), [folder](../b/), [diagram](diagram.svg) and [plot](../b/img/plot.png)"
+    ),
+    "posts/a/diagram.svg": "<svg/>",
     "posts/b/index.md": page("B", "b"),
+    "posts/b/img/plot.png": "png",
 }
 
 
@@ -98,8 +104,18 @@ class ResolvedLinksTest(unittest.TestCase):
         # modules/blox v0.12.0, layouts/_markup/render-link.html: a link starting with "http" opens in a new tab.
         self.assertIn('<a href="https://example.com/x" target="_blank" rel="noopener">external</a>', self.html("/docs/start/"))
 
-    def test_keeps_a_link_to_a_file_that_is_no_markdown(self):
-        self.assertIn('<a href="index.xml">feed</a>', self.html("/docs/start/"))
+    def test_resolves_a_link_to_a_resource_of_its_own_bundle(self):
+        self.assertIn('<a href="/posts/a/diagram.svg">diagram</a>', self.html("/posts/a/"))
+
+    def test_resolves_a_link_to_a_resource_of_another_bundle(self):
+        self.assertIn('<a href="/posts/b/img/plot.png">plot</a>', self.html("/posts/a/"))
+
+    def test_resolves_a_link_to_a_resource_of_a_section(self):
+        self.assertIn('<a href="/docs/guide/notes.txt">notes</a>', self.html("/docs/start/"))
+
+    def test_resolves_a_link_to_an_output_of_a_page(self):
+        # The feed of the section docs/, as the series pages of template/ link theirs.
+        self.assertIn('<a href="/docs/index.xml">feed</a>', self.html("/docs/start/"))
 
     def test_keeps_a_link_to_a_heading_of_the_same_page(self):
         self.assertIn('<a href="#overview">same</a>', self.html("/docs/start/"))
@@ -124,6 +140,9 @@ class BrokenLinksTest(unittest.TestCase):
 
     def test_a_link_to_a_missing_folder_fails_the_build(self):
         self.assert_fails_naming("[x](nowhere/)", "content/docs/start.md", '"nowhere/"')
+
+    def test_a_link_to_a_missing_file_that_is_no_markdown_fails_the_build(self):
+        self.assert_fails_naming("[x](guide/missing.png)", "content/docs/start.md", '"guide/missing.png"')
 
     def test_a_link_to_a_missing_heading_fails_the_build(self):
         self.assert_fails_naming(

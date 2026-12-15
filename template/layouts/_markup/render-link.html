@@ -1,7 +1,7 @@
 {{- /*
   Link render hook; overrides layouts/_markup/render-link.html of modules/blox v0.12.0.
   An external link opens in a new tab, as in the theme.
-  A relative link to a Markdown file or a folder points to the page it renders to:
+  A relative link points to the page or the file of the site it names:
   links/resolve-relative.html resolves it, and fails the build when it resolves to nothing.
 */ -}}
 {{- $href := .Destination -}}

@@ -16,7 +16,7 @@ TEMPLATE = support.ROOT / "template"
 
 CONFIG = """\
 baseURL: https://example.org/
-disableKinds: [taxonomy, term, rss, sitemap, robotstxt, 404]
+disableKinds: [taxonomy, term, sitemap, robotstxt, 404]
 """
 
 # Each page renders its content only, so a test reads the links its Markdown makes.
