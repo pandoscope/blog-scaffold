@@ -1,0 +1,35 @@
+{{- /*
+  Find the file of the site that a path of the content tree names.
+
+  Params:
+    a path relative to the content root, without a leading slash, e.g. "posts/a/img/plot.png".
+  Returns:
+    A resource of the page whose folder holds the file, the nearest such page first, e.g. an image of a page bundle;
+    or an output of the page of the file's folder, e.g. "series/index.xml", the feed of the section series/;
+    either has a RelPermalink.
+    false when the site has no such file.
+*/ -}}
+{{- $path := . -}}
+{{- $found := false -}}
+{{- $parts := split $path "/" -}}
+{{- $last := sub (len $parts) 1 -}}
+{{- range $depth := seq $last -1 0 -}}
+  {{- if not $found -}}
+    {{- $folder := delimit (first $depth $parts) "/" -}}
+    {{- $rest := delimit (after $depth $parts) "/" -}}
+    {{- with site.GetPage (printf "/%s" $folder) -}}
+      {{- with .Resources.Get $rest -}}
+        {{- $found = . -}}
+      {{- end -}}
+      {{- if and (not $found) (eq $depth $last) -}}
+        {{- $published := printf "%s%s" .RelPermalink $rest -}}
+        {{- range .OutputFormats -}}
+          {{- if eq .RelPermalink $published -}}
+            {{- $found = . -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $found -}}

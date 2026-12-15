@@ -1,0 +1,63 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/docs/writing/links/",
+    "@type": "WebPage",
+    "description": "Link pages with relative Markdown links, as on the forge.",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "name": "Links between pages",
+    "primaryImageOfPage": {
+      "@type": "ImageObject",
+      "url": null
+    },
+    "url": "https://example.org/docs/writing/links/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/",
+          "name": "Docs"
+        },
+        "name": "Docs",
+        "position": 2
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/writing/",
+          "name": "Writing docs"
+        },
+        "name": "Writing docs",
+        "position": 3
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/writing/links/",
+          "name": "Links between pages"
+        },
+        "name": "Links between pages",
+        "position": 4
+      }
+    ]
+  }
+]

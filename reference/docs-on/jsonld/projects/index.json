@@ -1,0 +1,59 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/projects/",
+    "@type": "CollectionPage",
+    "dateModified": "2025-01-10T00:00:00Z",
+    "description": "Example projects",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/projects/example-project--72fx4cdww/",
+            "@type": "WebPage",
+            "name": "Example Project",
+            "url": "https://example.org/projects/example-project--72fx4cdww/"
+          },
+          "position": 1
+        }
+      ],
+      "itemListOrder": "Descending",
+      "numberOfItems": 1
+    },
+    "name": "Projects",
+    "url": "https://example.org/projects/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/projects/",
+          "name": "Projects"
+        },
+        "name": "Projects",
+        "position": 2
+      }
+    ]
+  }
+]

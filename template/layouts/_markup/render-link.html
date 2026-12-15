@@ -1,0 +1,14 @@
+{{- /*
+  Link render hook; overrides layouts/_markup/render-link.html of modules/blox v0.12.0.
+  An external link opens in a new tab, as in the theme.
+  A relative link points to the page or the file of the site it names,
+  and a fragment alone to a heading of the page itself:
+  links/resolve-relative.html resolves it, and fails the build when it resolves to nothing.
+*/ -}}
+{{- $href := .Destination -}}
+{{- $url := urls.Parse .Destination -}}
+{{- if and (not $url.IsAbs) (or $url.Path $url.Fragment) (not (strings.HasPrefix $url.Path "/")) -}}
+  {{- $href = partial "links/resolve-relative.html" (dict "page" .PageInner "url" $url "destination" .Destination) -}}
+{{- end -}}
+<a href="{{ $href | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if strings.HasPrefix $href "http" }} target="_blank" rel="noopener"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- /**/ -}}

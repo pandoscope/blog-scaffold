@@ -132,6 +132,12 @@ class HugoConfigTest(unittest.TestCase):
         outputs = yaml_value(self.hugo, "outputs.home")
         self.assertIn("purlmap", outputs)
 
+    def test_home_outputs_llms_txt(self):
+        # The output stays empty, and Hugo writes no file, while the docs switch is off (#8).
+        outputs = yaml_value(self.hugo, "outputs.home")
+        self.assertIn("LLM", outputs)
+        self.assertTrue((LAYOUTS / "home.llm.txt").is_file())
+
     def test_defines_the_purlmap_output_format(self):
         self.assertEqual(yaml_value(self.hugo, "outputFormats.purlmap.baseName"), "purls")
         self.assertEqual(yaml_value(self.hugo, "outputFormats.purlmap.mediaType"), "application/json")
@@ -145,7 +151,7 @@ class ParametersTest(unittest.TestCase):
         self.params = (CONFIG / "params.yaml").read_text()
 
     def test_theme_parameters_live_under_hugoblox(self):
-        self.assertEqual(top_level_keys(self.params), ["hugoblox"])
+        self.assertEqual(top_level_keys(self.params), ["hugoblox", "docs"])
         self.assertEqual(yaml_value(self.params, "hugoblox.schema"), "2.0")
 
     def test_ports_the_site_identity(self):
@@ -170,6 +176,10 @@ class ParametersTest(unittest.TestCase):
         self.assertEqual(yaml_value(self.params, "hugoblox.locale.date_format"), "Jan 2, 2006")
         self.assertEqual(yaml_value(self.params, "hugoblox.locale.time_format"), "15:04")
 
+    def test_the_docs_switch_is_off(self):
+        # With it off the site builds as before the docs section existed (#8).
+        self.assertEqual(yaml_value(self.params, "docs.enable"), "false")
+
     def test_no_old_theme_stylesheet(self):
         self.assertFalse((TEMPLATE / "assets" / "css" / "themes").exists())
 
@@ -182,6 +192,36 @@ class MenusTest(unittest.TestCase):
             entries,
             [("Home", "/", "10"), ("Blog", "posts/", "20"), ("Series", "series/", "25"), ("Projects", "projects/", "30")],
         )
+
+
+class DocsSectionTest(unittest.TestCase):
+    DOCS = TEMPLATE / "content" / "docs"
+
+    def markdown(self):
+        return sorted(self.DOCS.rglob("*.md"))
+
+    def test_a_content_adapter_holds_the_switch(self):
+        adapter = (self.DOCS / "_content.gotmpl").read_text()
+        self.assertIn("site.Params.docs.enable", adapter)
+
+    def test_the_example_docs_nest_two_levels(self):
+        depths = {len(path.relative_to(self.DOCS).parts) for path in self.markdown()}
+        self.assertEqual(max(depths), 3)
+
+    def test_every_nested_folder_is_a_section(self):
+        folders = {path.parent for path in self.markdown()} - {self.DOCS}
+        self.assertEqual([folder for folder in folders if not (folder / "_index.md").is_file()], [])
+
+    def test_every_example_page_has_a_title_and_a_description_in_its_front_matter(self):
+        for path in self.markdown():
+            front_matter = path.read_text().split("---\n")[1]
+            self.assertIsNotNone(yaml_value(front_matter, "title"), path)
+            self.assertIsNotNone(yaml_value(front_matter, "description"), path)
+
+    def test_every_example_page_links_to_another_with_a_relative_markdown_link(self):
+        relative = re.compile(r"\]\((?![a-z]+:|/|#)([^)\s]*)")
+        for path in self.markdown():
+            self.assertNotEqual(relative.findall(path.read_text()), [], path)
 
 
 class AuthorsTest(unittest.TestCase):

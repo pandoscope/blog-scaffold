@@ -1,0 +1,23 @@
+{{- /*
+  The switch of the docs section: params.docs.enable of config/_default/params.yaml (#8).
+  This adapter adds the section page of content/docs/.
+  On, the section gains a Docs entry in the main menu.
+  Off, neither the section nor a page below it renders,
+  or shows in a list, a feed, the sitemap or llms.txt.
+*/ -}}
+{{- /* DECISION:ARCH — A content adapter holds the switch: it is the one place where a site parameter
+  can keep the files of content/docs/ out of the build, since neither the config nor front matter can read one.
+  Alternative: a Hugo environment, config/docs/, switched by --environment instead of a parameter. */ -}}
+{{- $section := dict
+  "kind" "section"
+  "path" "."
+  "title" "Docs"
+  "description" "How this site's docs section works."
+-}}
+{{- if site.Params.docs.enable -}}
+  {{- $section = merge $section (dict "menus" (dict "main" (dict "weight" 40))) -}}
+{{- else -}}
+  {{- $never := dict "render" "never" "list" "never" "publishResources" false -}}
+  {{- $section = merge $section (dict "build" $never "cascade" (dict "build" $never)) -}}
+{{- end -}}
+{{- .AddPage $section -}}

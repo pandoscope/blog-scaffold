@@ -1,0 +1,105 @@
+{{- /*
+  Resolve a relative link of a page's Markdown to the page or file it points to.
+
+  Params:
+    page: the page whose Markdown holds the link; it needs a file to resolve against.
+    url: the parsed destination, a path relative to that file, e.g. "../guide/install.md#run-it",
+      or a fragment alone, e.g. "#run-it", which names a heading of the page itself.
+    destination: the destination as written, for messages.
+  Returns:
+    The target page's URL, with the query and fragment of the link;
+    a target page is a Markdown file, a folder that holds no file of that name, or a folder's _index.md, index.md or README.md.
+    The target file's URL, with the query and fragment of the link, when the path names a file of the site:
+    a resource of a page, e.g. an image or LICENSE, or an output of a page, e.g. "index.xml";
+    links/find-file.html finds it.
+    The destination unchanged when it is a fragment alone.
+  Errors:
+    Fails the build, naming the linking file and the destination,
+    when the page has no file, the link leaves the content tree,
+    no page renders from the target, the linked Markdown file does not exist,
+    the site has no target file, or the target or the page itself lacks the linked heading.
+*/ -}}
+{{- $page := .page -}}
+{{- $url := .url -}}
+{{- $destination := .destination -}}
+{{- $href := $destination -}}
+{{- $source := "" -}}
+{{- with $page.File -}}
+  {{- $source = .Path -}}
+{{- end -}}
+{{- if not $url.Path -}}
+  {{- if not ($page.Fragments.Identifiers.Contains $url.Fragment) -}}
+    {{- $linking := $page.Path -}}
+    {{- with $source }}{{ $linking = printf "content/%s" . }}{{ end -}}
+    {{- errorf "The link %q in %s points to the heading #%s, which %s lacks" $destination $linking $url.Fragment $linking -}}
+  {{- end -}}
+{{- else if not $source -}}
+  {{- errorf "The link %q on page %s cannot resolve: the page has no file to resolve it against" $destination $page.Path -}}
+{{- else -}}
+  {{- $joined := path.Join $page.File.Dir $url.Path -}}
+  {{- $ext := path.Ext $joined -}}
+  {{- if or (eq $joined "..") (strings.HasPrefix $joined "../") -}}
+    {{- /* DECISION:SCOPE — A link that leaves the content tree fails until #9 decides where it points. */ -}}
+    {{- errorf "The link %q in content/%s leaves the content tree" $destination $source -}}
+  {{- else -}}
+    {{- /* DECISION:SCOPE — A file of the site is a file of the content tree, which Hugo makes a page resource,
+      or an output of a page, such as a section's feed: what a path relative to the linking file can reach.
+      A file of static/ lies outside the content tree, so a link to it leaves the tree.
+      Alternative: also look for static/<path> with os.FileExists, which sees no static file of a module. */ -}}
+    {{- /* What exists tells a file from a folder, so a file without an extension, such as LICENSE, resolves;
+      a path that ends in a slash names a folder, and a Markdown file names a page. */ -}}
+    {{- $file := false -}}
+    {{- if and (ne $ext ".md") (not (strings.HasSuffix $url.Path "/")) -}}
+      {{- $file = partial "links/find-file.html" $joined -}}
+    {{- end -}}
+    {{- if $file -}}
+      {{- $href = $file.RelPermalink -}}
+      {{- with $url.RawQuery -}}
+        {{- $href = printf "%s?%s" $href . -}}
+      {{- end -}}
+      {{- with $url.Fragment -}}
+        {{- $href = printf "%s#%s" $href . -}}
+      {{- end -}}
+    {{- else if or (not $ext) (eq $ext ".md") -}}
+      {{- $logical := printf "/%s" (strings.TrimSuffix ".md" $joined) -}}
+      {{- $folder := $logical -}}
+      {{- if in (slice "_index" "index" "readme") (lower (path.Base $logical)) -}}
+        {{- $folder = path.Dir $logical -}}
+      {{- end -}}
+      {{- $target := or (site.GetPage $folder) (site.GetPage $logical) -}}
+      {{- $named := true -}}
+      {{- if eq $ext ".md" -}}
+        {{- $named = false -}}
+        {{- range slice (site.GetPage $folder) (site.GetPage $logical) -}}
+          {{- with .File -}}
+            {{- if eq (lower .Path) (lower $joined) -}}
+              {{- $named = true -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if not $target -}}
+        {{- errorf "The link %q in content/%s points to %s, from which no page renders" $destination $source $logical -}}
+      {{- else if not $named -}}
+        {{- errorf "The link %q in content/%s points to content/%s, which does not exist" $destination $source $joined -}}
+      {{- else -}}
+        {{- $href = $target.RelPermalink -}}
+        {{- with $url.RawQuery -}}
+          {{- $href = printf "%s?%s" $href . -}}
+        {{- end -}}
+        {{- with $url.Fragment -}}
+          {{- if $target.Fragments.Identifiers.Contains . -}}
+            {{- $href = printf "%s#%s" $href . -}}
+          {{- else -}}
+            {{- $targetName := $target.Path -}}
+            {{- with $target.File }}{{ $targetName = printf "content/%s" .Path }}{{ end -}}
+            {{- errorf "The link %q in content/%s points to the heading #%s, which %s lacks" $destination $source . $targetName -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else -}}
+      {{- errorf "The link %q in content/%s points to content/%s, which is no file of the site" $destination $source $joined -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $href -}}

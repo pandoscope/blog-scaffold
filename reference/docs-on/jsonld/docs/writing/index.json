@@ -1,0 +1,77 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/docs/writing/",
+    "@type": "CollectionPage",
+    "description": "How the pages of the docs section are laid out.",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/docs/writing/reference/",
+            "@type": "WebPage",
+            "name": "Reference",
+            "url": "https://example.org/docs/writing/reference/"
+          },
+          "position": 1
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/docs/writing/links/",
+            "@type": "WebPage",
+            "name": "Links between pages",
+            "url": "https://example.org/docs/writing/links/"
+          },
+          "position": 2
+        }
+      ],
+      "itemListOrder": "Descending",
+      "numberOfItems": 2
+    },
+    "name": "Writing docs",
+    "url": "https://example.org/docs/writing/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/",
+          "name": "Docs"
+        },
+        "name": "Docs",
+        "position": 2
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/writing/",
+          "name": "Writing docs"
+        },
+        "name": "Writing docs",
+        "position": 3
+      }
+    ]
+  }
+]

@@ -37,6 +37,23 @@ ALIAS = (
 
 PURLS = '[{"id":"id","section":"posts","slug":"two--id"}]'
 
+DOCS_PAGE = (
+    "<!doctype html><html><head><title>Install | Example</title></head><body>"
+    "<nav><a class=nav-link href=/posts/>Blog</a><a href=/ class=logo>Example</a>"
+    '<a class="nav-link active" href="/docs/">Docs</a></nav>'
+    '<aside class="hb-sidebar-container lg:sticky"><a href=/docs/>Docs</a>'
+    '<a class=hb-docs-link href="/docs/install/">Install</a></aside>'
+    "<main class=prose><p><a href=/docs/>up</a> and <a href='/docs/install/#run-it'>self</a></p></main>"
+    "</body></html>"
+)
+
+DOCS_ALIAS = (
+    "<!doctype html><html lang=en-us><head><title>https://example.org/docs/install/</title>"
+    '<meta http-equiv=refresh content="0; url=https://example.org/docs/install/"></head></html>'
+)
+
+LLMS = "# Example\n\n## Docs\n\n- [Install](https://example.org/docs/install/)\n"
+
 
 def write_site(site: Path) -> None:
     """Write a small built site to `site`."""
@@ -47,6 +64,20 @@ def write_site(site: Path) -> None:
         "tags/index.html": TAGS,
         "purls.json": PURLS,
         "css/site.css": "body{}",
+    }
+    for name, content in files.items():
+        path = site / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+
+def write_docs_site(site: Path) -> None:
+    """Write a small built site with the docs switch on: write_site, a docs page, its alias and llms.txt."""
+    write_site(site)
+    files = {
+        "docs/install/index.html": DOCS_PAGE,
+        "docs/setup/index.html": DOCS_ALIAS,
+        "llms.txt": LLMS,
     }
     for name, content in files.items():
         path = site / name
@@ -71,7 +102,10 @@ def write_template(template: Path, hugo_version: str = "0.136.5") -> None:
 
 FAKE_HUGO = '''\
 #!/usr/bin/env python3
-"""Fake Hugo: prints $FAKE_HUGO_VERSION, or copies $FAKE_HUGO_SITE to --destination."""
+"""Fake Hugo: prints $FAKE_HUGO_VERSION, or copies $FAKE_HUGO_SITE to --destination.
+
+With the docs switch on in $HUGO_PARAMS_DOCS_ENABLE, it copies $FAKE_HUGO_DOCS_SITE when that is set.
+"""
 import json, os, shutil, sys
 from pathlib import Path
 
@@ -79,13 +113,17 @@ args = sys.argv[1:]
 if args == ["version"]:
     print(os.environ["FAKE_HUGO_VERSION"])
     sys.exit(0)
-Path(os.environ["FAKE_HUGO_LOG"]).write_text(json.dumps({"args": args, "cwd": os.getcwd(),
+docs = os.environ.get("HUGO_PARAMS_DOCS_ENABLE")
+Path(os.environ["FAKE_HUGO_LOG"]).write_text(json.dumps({"args": args, "cwd": os.getcwd(), "docs": docs,
     "files": sorted(str(p.relative_to(os.getcwd())) for p in Path.cwd().rglob("*") if p.is_file())}))
 if os.environ.get("FAKE_HUGO_FAIL"):
     print("Error: template broke", file=sys.stderr)
     sys.exit(1)
 dest = args[args.index("--destination") + 1]
-shutil.copytree(os.environ["FAKE_HUGO_SITE"], dest)
+site = os.environ["FAKE_HUGO_SITE"]
+if docs == "true" and os.environ.get("FAKE_HUGO_DOCS_SITE"):
+    site = os.environ["FAKE_HUGO_DOCS_SITE"]
+shutil.copytree(site, dest)
 '''
 
 FAKE_NPM = '''\
@@ -117,6 +155,8 @@ def fake_hugo(tmp: Path, site: Path, version: str = PINNED) -> str:
     os.environ["FAKE_HUGO_SITE"] = str(site)
     os.environ["FAKE_HUGO_LOG"] = str(tmp / "hugo-log.json")
     os.environ.pop("FAKE_HUGO_FAIL", None)
+    os.environ.pop("FAKE_HUGO_DOCS_SITE", None)
+    os.environ.pop("HUGO_PARAMS_DOCS_ENABLE", None)
     return str(hugo)
 
 

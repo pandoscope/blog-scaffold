@@ -1,0 +1,76 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/docs/writing/reference/",
+    "@type": "CollectionPage",
+    "description": "The front matter a docs page takes.",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/docs/writing/reference/front-matter/",
+            "@type": "WebPage",
+            "name": "Front matter",
+            "url": "https://example.org/docs/writing/reference/front-matter/"
+          },
+          "position": 1
+        }
+      ],
+      "itemListOrder": "Descending",
+      "numberOfItems": 1
+    },
+    "name": "Reference",
+    "url": "https://example.org/docs/writing/reference/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/",
+          "name": "Docs"
+        },
+        "name": "Docs",
+        "position": 2
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/writing/",
+          "name": "Writing docs"
+        },
+        "name": "Writing docs",
+        "position": 3
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/docs/writing/reference/",
+          "name": "Reference"
+        },
+        "name": "Reference",
+        "position": 4
+      }
+    ]
+  }
+]

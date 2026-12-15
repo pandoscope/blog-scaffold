@@ -22,9 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
-      - name: Run the recorder's tests
-        run: python3 -m unittest discover -s scripts/reference/tests
-
       # Hugo modules need Go, and modules/blox builds its CSS with the
       # Tailwind CLI from npm; the versions are the ones Netlify builds with.
       - name: Read the pinned Go and Node versions
@@ -46,6 +43,12 @@ jobs:
 
       - name: Install the pinned Hugo
         run: scripts/reference/install-hugo.sh "$RUNNER_TEMP/hugo"
+
+      # The tests of the link hook build a fixture site with the pinned Hugo (#8).
+      - name: Run the recorder's tests
+        env:
+          HUGO: ${{ runner.temp }}/hugo/hugo
+        run: python3 -m unittest discover -s scripts/reference/tests
 
       - name: Build template/ and compare with reference/
         env:

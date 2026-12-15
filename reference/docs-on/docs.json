@@ -1,0 +1,209 @@
+{
+  "/docs/": {
+    "title": "Docs | Example Blog",
+    "menu": [
+      "/",
+      "/posts/",
+      "/series/",
+      "/projects/",
+      "/docs/"
+    ],
+    "sidebar": [
+      "/posts/",
+      "/posts/example-post-part-two--72icepdm5/",
+      "/posts/example-post-part-one--72fzmb82r/",
+      "/publications/",
+      "/publications/example-thesis-2013--10.5555-example.12345678/",
+      "/docs/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/"
+    ],
+    "links": []
+  },
+  "/docs/getting-started/": {
+    "title": "Getting started | Example Blog",
+    "menu": [
+      "/",
+      "/posts/",
+      "/series/",
+      "/projects/",
+      "/docs/"
+    ],
+    "sidebar": [
+      "/posts/",
+      "/posts/example-post-part-two--72icepdm5/",
+      "/posts/example-post-part-one--72fzmb82r/",
+      "/publications/",
+      "/publications/example-thesis-2013--10.5555-example.12345678/",
+      "/docs/",
+      "/docs/getting-started/",
+      "#turn-the-section-on",
+      "#where-to-go-next",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/"
+    ],
+    "links": [
+      "https://example.org/docs/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/links/#a-link-to-a-heading",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/"
+    ]
+  },
+  "/docs/writing/": {
+    "title": "Writing docs | Example Blog",
+    "menu": [
+      "/",
+      "/posts/",
+      "/series/",
+      "/projects/",
+      "/docs/"
+    ],
+    "sidebar": [
+      "/posts/",
+      "/posts/example-post-part-two--72icepdm5/",
+      "/posts/example-post-part-one--72fzmb82r/",
+      "/publications/",
+      "/publications/example-thesis-2013--10.5555-example.12345678/",
+      "/docs/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/"
+    ],
+    "links": [
+      "https://example.org/docs/",
+      "/docs/writing/links/",
+      "/docs/getting-started/"
+    ]
+  },
+  "/docs/writing/links/": {
+    "title": "Links between pages | Example Blog",
+    "menu": [
+      "/",
+      "/posts/",
+      "/series/",
+      "/projects/",
+      "/docs/"
+    ],
+    "sidebar": [
+      "/posts/",
+      "/posts/example-post-part-two--72icepdm5/",
+      "/posts/example-post-part-one--72fzmb82r/",
+      "/publications/",
+      "/publications/example-thesis-2013--10.5555-example.12345678/",
+      "/docs/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "#a-link-to-a-file",
+      "#a-link-to-a-heading",
+      "#a-link-to-a-folder",
+      "#a-broken-link",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/"
+    ],
+    "links": [
+      "https://example.org/docs/",
+      "https://example.org/docs/writing/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/getting-started/#turn-the-section-on",
+      "/docs/writing/reference/"
+    ]
+  },
+  "/docs/writing/reference/": {
+    "title": "Reference | Example Blog",
+    "menu": [
+      "/",
+      "/posts/",
+      "/series/",
+      "/projects/",
+      "/docs/"
+    ],
+    "sidebar": [
+      "/posts/",
+      "/posts/example-post-part-two--72icepdm5/",
+      "/posts/example-post-part-one--72fzmb82r/",
+      "/publications/",
+      "/publications/example-thesis-2013--10.5555-example.12345678/",
+      "/docs/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/"
+    ],
+    "links": [
+      "https://example.org/docs/",
+      "https://example.org/docs/writing/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/writing/links/"
+    ]
+  },
+  "/docs/writing/reference/front-matter/": {
+    "title": "Front matter | Example Blog",
+    "menu": [
+      "/",
+      "/posts/",
+      "/series/",
+      "/projects/",
+      "/docs/"
+    ],
+    "sidebar": [
+      "/posts/",
+      "/posts/example-post-part-two--72icepdm5/",
+      "/posts/example-post-part-one--72fzmb82r/",
+      "/publications/",
+      "/publications/example-thesis-2013--10.5555-example.12345678/",
+      "/docs/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/"
+    ],
+    "links": [
+      "https://example.org/docs/",
+      "https://example.org/docs/writing/",
+      "https://example.org/docs/writing/reference/",
+      "/docs/getting-started/#where-to-go-next"
+    ]
+  }
+}

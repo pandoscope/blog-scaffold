@@ -1,0 +1,148 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/404.html",
+    "@type": "CollectionPage",
+    "description": "An example blog.",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/tags/",
+            "@type": "WebPage",
+            "name": "Topics",
+            "url": "https://example.org/tags/"
+          },
+          "position": 1
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/tags/information-theory/",
+            "@type": "WebPage",
+            "name": "Information Theory",
+            "url": "https://example.org/tags/information-theory/"
+          },
+          "position": 2
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/posts/example-post-part-two--72icepdm5/",
+            "@type": "WebPage",
+            "name": "Example Post, Part Two",
+            "url": "https://example.org/posts/example-post-part-two--72icepdm5/"
+          },
+          "position": 3
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/tags/example/",
+            "@type": "WebPage",
+            "name": "Example",
+            "url": "https://example.org/tags/example/"
+          },
+          "position": 4
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/tags/citations/",
+            "@type": "WebPage",
+            "name": "Citations",
+            "url": "https://example.org/tags/citations/"
+          },
+          "position": 5
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/posts/",
+            "@type": "WebPage",
+            "name": "Blog",
+            "url": "https://example.org/posts/"
+          },
+          "position": 6
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "",
+            "@type": "WebPage",
+            "name": "Admin",
+            "url": ""
+          },
+          "position": 7
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "",
+            "@type": "WebPage",
+            "name": "",
+            "url": ""
+          },
+          "position": 8
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/series/example-series/",
+            "@type": "WebPage",
+            "name": "Series: Example Series",
+            "url": "https://example.org/series/example-series/"
+          },
+          "position": 9
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/projects/",
+            "@type": "WebPage",
+            "name": "Projects",
+            "url": "https://example.org/projects/"
+          },
+          "position": 10
+        }
+      ],
+      "itemListOrder": "Descending",
+      "numberOfItems": 10
+    },
+    "name": "404 Page not found",
+    "url": "https://example.org/404.html"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/404.html",
+          "name": "404 Page not found"
+        },
+        "name": "404 Page not found",
+        "position": 2
+      }
+    ]
+  }
+]

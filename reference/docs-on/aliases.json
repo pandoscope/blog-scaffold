@@ -1,0 +1,19 @@
+{
+  "/articles/claude-shannon/page/1/": "https://example.org/articles/claude-shannon/",
+  "/articles/page/1/": "https://example.org/articles/",
+  "/posts/example-post-part-one/": "https://example.org/posts/example-post-part-one--72fzmb82r/",
+  "/posts/example-post-part-two/": "https://example.org/posts/example-post-part-two--72icepdm5/",
+  "/posts/page/1/": "https://example.org/posts/",
+  "/projects/example-project--72fx4cdww/page/1/": "https://example.org/projects/example-project--72fx4cdww/",
+  "/projects/example-project/": "https://example.org/projects/example-project--72fx4cdww/",
+  "/projects/page/1/": "https://example.org/projects/",
+  "/publication_types/thesis/page/1/": "https://example.org/publication_types/thesis/",
+  "/publications/example-thesis-2013/": "https://example.org/publications/example-thesis-2013--10.5555-example.12345678/",
+  "/publications/page/1/": "https://example.org/publications/",
+  "/series/example-series/page/1/": "https://example.org/series/example-series/",
+  "/series/page/1/": "https://example.org/series/",
+  "/tags/citations/page/1/": "https://example.org/tags/citations/",
+  "/tags/example/page/1/": "https://example.org/tags/example/",
+  "/tags/information-theory/page/1/": "https://example.org/tags/information-theory/",
+  "/tags/mathematician/page/1/": "https://example.org/tags/mathematician/"
+}
