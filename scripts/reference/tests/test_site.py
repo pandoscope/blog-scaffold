@@ -314,6 +314,16 @@ class SeoPartialTest(unittest.TestCase):
     def test_reads_each_variable_it_declares(self):
         self.assertEqual(unread_variables(self.seo), [])
 
+    def test_writes_no_robots_tag(self):
+        # modules/blox v0.12.0 writes noindex for a page with private: true (site_head.html),
+        # and a page without a robots tag is indexed and followed.
+        for robots in ('name="robots"', "seo.private", "generated_meta"):
+            self.assertNotIn(robots, self.seo)
+
+    def test_writes_no_keywords_tag(self):
+        self.assertNotIn('name="keywords"', self.seo)
+        self.assertNotIn(".Params.keywords", self.seo)
+
 
 class FontsTest(unittest.TestCase):
     def setUp(self):

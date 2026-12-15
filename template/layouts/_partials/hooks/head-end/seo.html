@@ -1,5 +1,5 @@
 {{/*
-    What the head of a page lacks from modules/blox: two JSON-LD properties and two meta tags.
+    What the JSON-LD of a page lacks from modules/blox: a persistent ID and the entities it mentions.
     Path: layouts/_partials/hooks/head-end/seo.html
 
     modules/blox gives each page its JSON-LD in layouts/_partials/jsonld/main.html of the module:
@@ -32,18 +32,4 @@
   <script type="application/ld+json">
   {{ $content | jsonify (dict "indent" "  ") | safeJS }}
   </script>
-  {{ end }}
-
-  {{/* Only add missing meta tags that Hugo Blox doesn't provide */}}
-  {{ if not (in (.Site.Params.generated_meta | default slice) "robots") }}
-  {{ $robots := "index, follow" }}
-  {{ if or (.Params.seo.private) (.Params.private) (.Site.Params.seo.private) }}
-    {{ $robots = "noindex, nofollow" }}
-  {{ end }}
-  <meta name="robots" content="{{ $robots }}">
-  {{ end }}
-
-  {{/* Add structured keywords if not present */}}
-  {{ if and (.Params.keywords) (not (in (.Site.Params.generated_meta | default slice) "keywords")) }}
-  <meta name="keywords" content="{{ delimit .Params.keywords ", " }}">
   {{ end }}
