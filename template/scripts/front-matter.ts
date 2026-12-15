@@ -148,11 +148,87 @@ function addToToml(body: string, id: string, slug: string): string {
   return `slug = ${JSON.stringify(slug)}\n${withId}`;
 }
 
+/** The offset of the closing quote of the JSON string that opens at offset `start` of `text`. */
+function stringEnd(text: string, start: number): number {
+  let at = start + 1;
+  while (text[at] !== '"') {
+    if (at >= text.length) {
+      throw new Error(`The JSON string at offset ${start} does not close: ${text.slice(start, start + 80)}`);
+    }
+    at += text[at] === '\\' ? 2 : 1;
+  }
+  return at;
+}
+
+/** One open object or array of a JSON scan: its key path, or null inside an array, and the key it is at. */
+interface JsonFrame {
+  isObject: boolean;
+  path: string[] | null;
+  key: string | null;
+  expectsKey: boolean;
+}
+
+/**
+ * The offset of the "{" that opens the object at `path` of the JSON object `body`.
+ * Of two keys named alike, the last counts, as JSON.parse reads it.
+ */
+function objectStart(body: string, path: string[]): number {
+  const stack: JsonFrame[] = [];
+  let found = -1;
+  for (let at = 0; at < body.length; at += 1) {
+    const char = body[at];
+    const top = stack.at(-1);
+    if (char === '"') {
+      const end = stringEnd(body, at);
+      if (top?.isObject && top.expectsKey) {
+        top.key = JSON.parse(body.slice(at, end + 1)) as string;
+        top.expectsKey = false;
+      }
+      at = end;
+    } else if (char === '{' || char === '[') {
+      const inObject = top?.isObject && top.path !== null && top.key !== null;
+      const framePath = top === undefined ? [] : inObject ? [...(top.path as string[]), top.key as string] : null;
+      if (char === '{' && framePath?.join('\0') === path.join('\0')) {
+        found = at;
+      }
+      stack.push({ isObject: char === '{', path: framePath, key: null, expectsKey: char === '{' });
+    } else if (char === '}' || char === ']') {
+      stack.pop();
+    } else if (char === ',' && top?.isObject) {
+      top.key = null;
+      top.expectsKey = true;
+    }
+  }
+  if (found < 0) {
+    throw new Error(`The JSON front matter has no object at ${path.join('.') || 'its root'}`);
+  }
+  return found;
+}
+
+/**
+ * Insert `member` as the first member of the object that opens at offset `open` of `body`, which has one member at least.
+ * An object whose members start on lines of their own gets a line of its own, with the indentation of its first member;
+ * an object whose first member shares its line gets the member before it on that line.
+ */
+function insertMember(body: string, open: number, member: string): string {
+  const lineEnd = body.indexOf('\n', open);
+  const restOfLine = body.slice(open + 1, lineEnd < 0 ? body.length : lineEnd);
+  if (restOfLine.trim() === '') {
+    const next = lineEnd + 1;
+    const indent = /^\s*?([ \t]*)\S/.exec(body.slice(next))?.[1] ?? '';
+    return `${body.slice(0, next)}${indent}${member},\n${body.slice(next)}`;
+  }
+  const space = /^[ \t]*/.exec(restOfLine)?.[0] ?? '';
+  const at = open + 1 + space.length;
+  return `${body.slice(0, at)}${member}, ${body.slice(at)}`;
+}
+
 function addToJson(body: string, id: string, slug: string): string {
-  const data = JSON.parse(body) as { slug?: string; params: { purl: { id?: string } } };
-  data.params.purl.id = id;
-  data.slug = slug;
-  return JSON.stringify(data, null, 2);
+  const root = objectStart(body, []);
+  const purl = objectStart(body, ['params', 'purl']);
+  // The later offset first, so the earlier one still holds.
+  const withId = insertMember(body, purl, `"id": ${JSON.stringify(id)}`);
+  return insertMember(withId, root, `"slug": ${JSON.stringify(slug)}`);
 }
 
 function purlSlug(data: Record<string, unknown>): string {
@@ -169,7 +245,8 @@ function purlSlug(data: Record<string, unknown>): string {
  *
  * Adds `params.purl.id` and the top-level `slug` `<params.purl.slug>--<id>`,
  * and leaves every other line as it was, comments and line ends included.
- * JSON front matter, which holds no comments, is written anew with two-space indentation.
+ * In JSON front matter, a key goes on a line of its own where the object's members have lines of their own,
+ * and before the first member on its line where they share one.
  *
  * @param text - the whole file; its front matter has `params.purl.slug`, and neither `slug` nor `params.purl.id`.
  * @param id - the persistent ID.

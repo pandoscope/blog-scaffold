@@ -98,6 +98,50 @@ test('JSON: the ID and the slug are added', () => {
   assert.match(after, /\nBody text\.\n$/);
 });
 
+test('JSON: the ID and the slug are added, and the rest of the text stays, its indentation and one-line objects included', () => {
+  const front = ['{', '    "title": "A Post",', '    "params": { "purl": { "slug": "a-post" } }', '}', 'Body text.', ''].join('\n');
+  const after = addPersistentId(front, '72fzmb82r');
+  const expected = [
+    '{',
+    '    "slug": "a-post--72fzmb82r",',
+    '    "title": "A Post",',
+    '    "params": { "purl": { "id": "72fzmb82r", "slug": "a-post" } }',
+    '}',
+    'Body text.',
+    '',
+  ].join('\n');
+  assert.equal(after, expected);
+});
+
+test('JSON with params.purl over several lines: two lines are added, and every other line stays', () => {
+  const front = [
+    '{',
+    '\t"title": "A Post",',
+    '\t"params": {',
+    '\t\t"purl": {',
+    '\t\t\t"slug": "a-post"',
+    '\t\t}',
+    '\t}',
+    '}',
+    'Body text.',
+    '',
+  ].join('\n');
+  for (const text of [front, crlf(front)]) {
+    const after = addPersistentId(text, '72fzmb82r');
+    const eol = text === front ? '\n' : '\r\n';
+    assert.deepEqual(addedLines(text.replaceAll('\r\n', '\n'), after.replaceAll('\r\n', '\n')).sort(), ['\t\t\t"id": "72fzmb82r",', '\t"slug": "a-post--72fzmb82r",']);
+    assert.equal(after.split(eol).length, front.split('\n').length + 2);
+    assert.deepEqual(readFrontMatter(after)?.data.params, { purl: { id: '72fzmb82r', slug: 'a-post' } });
+  }
+});
+
+test('JSON whose params.purl is the last of two keys named so gets the ID in the one JSON reads', () => {
+  const front = ['{', '  "params": { "purl": { "slug": "old" } },', '  "params": { "purl": { "slug": "a-post" } }', '}', ''].join('\n');
+  const after = addPersistentId(front, '72fzmb82r');
+  assert.deepEqual(readFrontMatter(after)?.data.params, { purl: { id: '72fzmb82r', slug: 'a-post' } });
+  assert.match(after, /"slug": "old" \} \},/);
+});
+
 test('a params.purl the reader cannot add a line to fails', () => {
   assert.throws(() => addPersistentId('---\nparams:\n  purl: {slug: a-post}\n---\n', 'x'), /params\.purl/);
   assert.throws(() => addPersistentId("+++\nparams = { purl = { slug = 'a-post' } }\n+++\n", 'x'), /params\.purl/);
