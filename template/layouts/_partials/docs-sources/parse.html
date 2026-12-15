@@ -1,0 +1,53 @@
+{{- /*
+  Split a Markdown file of a docs source into its front matter and body, and find its title heading (#9).
+
+  Params:
+    the file's text.
+  Returns:
+    A mapping with
+      front_matter: the YAML (---) or TOML (+++) front matter that opens the file, its keys in lower case;
+        an empty mapping when the file has none;
+      body: the text after the front matter;
+      heading: the text of the body's first ATX heading outside a code fence, without its link and emphasis markup;
+        "" when the body has none;
+      lead: the line of that heading when it opens the body, after blank lines only; else "".
+*/ -}}
+{{- $text := . -}}
+{{- $frontMatter := dict -}}
+{{- $body := $text -}}
+{{- $formats := slice
+  (dict "pattern" `\A---[ \t]*\r?\n((?s:.*?))\r?\n---[ \t]*(?:\r?\n|\z)` "extension" "yaml")
+  (dict "pattern" `\A\+\+\+[ \t]*\r?\n((?s:.*?))\r?\n\+\+\+[ \t]*(?:\r?\n|\z)` "extension" "toml")
+-}}
+{{- range $formats -}}
+  {{- $format := . -}}
+  {{- with findRESubmatch $format.pattern $text 1 -}}
+    {{- $match := index . 0 -}}
+    {{- $body = strings.TrimPrefix (index $match 0) $text -}}
+    {{- $raw := index $match 1 -}}
+    {{- if strings.TrimSpace $raw -}}
+      {{- /* A resource of its own format: a string alone leaves Hugo to guess YAML from TOML. */ -}}
+      {{- $resource := resources.FromString (printf "docs-sources/front-matter/%s.%s" (md5 $raw) $format.extension) $raw -}}
+      {{- range $key, $value := transform.Unmarshal $resource -}}
+        {{- $frontMatter = merge $frontMatter (dict (lower $key) $value) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- /* DECISION:SCOPE — Only ATX headings (# Title) give a title; a setext heading (Title over ===) does not.
+  A line in a fenced code block is no heading, so the fences leave the text that is searched.
+  Alternative: render the body and take the first <h1>-<h6>, which a content adapter cannot do before it adds the page. */ -}}
+{{- $prose := replaceRE "(?ms)^ {0,3}```.*?^ {0,3}```[ \t]*$" "" $body -}}
+{{- $prose = replaceRE "(?ms)^ {0,3}~~~.*?^ {0,3}~~~[ \t]*$" "" $prose -}}
+{{- $headingPattern := `(?m)^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$` -}}
+{{- $heading := "" -}}
+{{- with findRESubmatch $headingPattern $prose 1 -}}
+  {{- $heading = index (index . 0) 1 -}}
+  {{- $heading = replaceRE `!?\[([^\]]*)\]\([^)]*\)` "$1" $heading -}}
+  {{- $heading = replaceRE "[`*]" "" $heading | strings.TrimSpace -}}
+{{- end -}}
+{{- $lead := "" -}}
+{{- with findRE `\A(?:[ \t]*\r?\n)* {0,3}#{1,6}[ \t]+[^\n]*(?:\n|\z)` $body 1 -}}
+  {{- $lead = index . 0 -}}
+{{- end -}}
+{{- return dict "front_matter" $frontMatter "body" $body "heading" $heading "lead" $lead -}}

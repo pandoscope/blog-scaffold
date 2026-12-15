@@ -1,0 +1,30 @@
+{{- /*
+  Add the files of a folder of a docs source, and of its subfolders, as resources of a page (#9).
+
+  Params:
+    adapter: the content adapter of content/docs/.
+    page: the page's path in the docs section, e.g. "demo/guide/install".
+    folder: the folder, relative to the source's docs folder, e.g. "guide", or "." for the docs folder.
+    files: the files that are no Markdown, each a mapping of
+      rel, its path relative to the docs folder, and resource, the mounted file.
+  Returns:
+    nothing; a file guide/img/plot.png becomes the resource img/plot.png of the page,
+    published under the page's URL, as an image of a page bundle is.
+*/ -}}
+{{- /* DECISION:SCOPE — Each page of a folder carries its own copy of the folder's files,
+  so a relative image path of any of its pages finds the image, as the theme's image hook looks it up among the page's resources.
+  Alternative: one copy per folder, and an image hook of the site's own that resolves the path as links/resolve-source.html does. */ -}}
+{{- $adapter := .adapter -}}
+{{- $page := .page -}}
+{{- $prefix := "" -}}
+{{- if ne .folder "." -}}
+  {{- $prefix = printf "%s/" .folder -}}
+{{- end -}}
+{{- range .files -}}
+  {{- if strings.HasPrefix .rel $prefix -}}
+    {{- $adapter.AddResource (dict
+      "path" (path.Join $page (strings.TrimPrefix $prefix .rel))
+      "content" (dict "mediaType" .resource.MediaType.Type "value" .resource.Content)
+    ) -}}
+  {{- end -}}
+{{- end -}}

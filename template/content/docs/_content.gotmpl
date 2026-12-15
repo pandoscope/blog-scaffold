@@ -1,6 +1,7 @@
 {{- /*
   The switch of the docs section: params.docs.enable of config/_default/params.yaml (#8).
-  This adapter adds the section page of content/docs/.
+  This adapter adds the section page of content/docs/,
+  and the pages of each docs source in params.docs.sources (#9): docs-sources/add-pages.html.
   On, the section gains a Docs entry in the main menu.
   Off, neither the section nor a page below it renders,
   or shows in a list, a feed, the sitemap or llms.txt.
@@ -21,3 +22,8 @@
   {{- $section = merge $section (dict "build" $never "cascade" (dict "build" $never)) -}}
 {{- end -}}
 {{- .AddPage $section -}}
+{{- if site.Params.docs.enable -}}
+  {{- range site.Params.docs.sources -}}
+    {{- partial "docs-sources/add-pages.html" (dict "adapter" $ "source" .) -}}
+  {{- end -}}
+{{- end -}}
