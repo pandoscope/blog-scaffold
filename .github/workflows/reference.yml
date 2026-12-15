@@ -48,7 +48,7 @@ jobs:
       - name: Install the pinned Hugo
         run: scripts/reference/install-hugo.sh "$RUNNER_TEMP/hugo"
 
-      # The tests of the link hook build a fixture site with the pinned Hugo (#8).
+      # The tests of the link hook (#8) and of the alias rules build small sites with the pinned Hugo.
       - name: Run the recorder's tests
         env:
           HUGO: ${{ runner.temp }}/hugo/hugo
