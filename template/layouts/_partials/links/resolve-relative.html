@@ -14,7 +14,8 @@
   Errors:
     Fails the build, naming the linking file and the destination,
     when the page has no file, the link leaves the content tree,
-    no page renders from the target, the site has no target file, or the target lacks the linked heading.
+    no page renders from the target, the linked Markdown file does not exist,
+    the site has no target file, or the target lacks the linked heading.
 */ -}}
 {{- $page := .page -}}
 {{- $url := .url -}}
@@ -39,8 +40,21 @@
       {{- $folder = path.Dir $logical -}}
     {{- end -}}
     {{- $target := or (site.GetPage $folder) (site.GetPage $logical) -}}
+    {{- $named := true -}}
+    {{- if eq $ext ".md" -}}
+      {{- $named = false -}}
+      {{- range slice (site.GetPage $folder) (site.GetPage $logical) -}}
+        {{- with .File -}}
+          {{- if eq (lower .Path) (lower $joined) -}}
+            {{- $named = true -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
     {{- if not $target -}}
       {{- errorf "The link %q in content/%s points to %s, from which no page renders" $destination $source $logical -}}
+    {{- else if not $named -}}
+      {{- errorf "The link %q in content/%s points to content/%s, which does not exist" $destination $source $joined -}}
     {{- else -}}
       {{- $href = $target.RelPermalink -}}
       {{- with $url.RawQuery -}}

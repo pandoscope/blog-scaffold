@@ -34,6 +34,7 @@ CONTENT = {
     "docs/start.md": START,
     "docs/guide/_index.md": GUIDE,
     "docs/guide/install.md": INSTALL,
+    "docs/guide/README.md": page("Guide readme", "readme"),
     "docs/guide/notes.txt": "notes",
     "posts/a/index.md": page(
         "A", "[bundle](../b/index.md), [folder](../b/), [diagram](diagram.svg) and [plot](../b/img/plot.png)"
@@ -140,6 +141,18 @@ class BrokenLinksTest(unittest.TestCase):
 
     def test_a_link_to_a_missing_folder_fails_the_build(self):
         self.assert_fails_naming("[x](nowhere/)", "content/docs/start.md", '"nowhere/"')
+
+    def test_a_link_to_a_missing_readme_fails_the_build(self):
+        self.assert_fails_naming("[x](../posts/b/README.md)", "content/docs/start.md", '"../posts/b/README.md"')
+
+    def test_a_link_to_a_missing_folder_index_fails_the_build(self):
+        self.assert_fails_naming("[x](../posts/b/_index.md)", "content/docs/start.md", '"../posts/b/_index.md"')
+
+    def test_a_link_to_a_missing_bundle_index_fails_the_build(self):
+        self.assert_fails_naming("[x](guide/index.md)", "content/docs/start.md", '"guide/index.md"')
+
+    def test_a_link_to_a_missing_file_named_as_a_folder_fails_the_build(self):
+        self.assert_fails_naming("[x](guide.md)", "content/docs/start.md", '"guide.md"')
 
     def test_a_link_to_a_missing_file_that_is_no_markdown_fails_the_build(self):
         self.assert_fails_naming("[x](guide/missing.png)", "content/docs/start.md", '"guide/missing.png"')
