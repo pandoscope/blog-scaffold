@@ -1,0 +1,192 @@
+"""The content adapter builds the docs section from the docs folders of other repositories (#9)."""
+
+import unittest
+
+from hugo_fixture import build_sources_fixture, docs_page
+
+DEMO = {
+    "name": "demo",
+    "title": "Demo",
+    "weight": 7,
+    "repo_url": "https://forge.example/acme/demo",
+    "branch": "main",
+    "dir": "docs",
+}
+
+INSTALL = """\
+Some intro.
+
+```sh
+# not a title
+```
+
+# Install the tool
+
+Text.
+"""
+
+FRONT = """\
+---
+title: From front matter
+description: A page with front matter.
+weight: 2
+date: 2026-01-02
+audience: humans
+---
+# Other heading
+
+Body of the page.
+"""
+
+TOML = """\
++++
+title = 'Term A'
++++
+A term.
+"""
+
+TREE = {
+    "demo/docs/README.md": "# Demo docs\n\nIntro of the demo.\n",
+    "demo/docs/guide/README.md": "# The guide\n\nGuide text.\n",
+    "demo/docs/guide/install.md": INSTALL,
+    "demo/docs/guide/front.md": FRONT,
+    "demo/docs/guide/getting-started.md": "No heading here.\n",
+    "demo/docs/guide/img/plot.png": "png",
+    "demo/docs/guide/.hidden.png": "png",
+    "demo/docs/guide/notes.txt": "notes",
+    "demo/docs/conf.py": "project = 'demo'\n",
+    "demo/docs/decisions/0001-use-hugo.md": "# 1. Use Hugo\n\nWe use Hugo.\n",
+    "demo/docs/glossary/term-a.md": TOML,
+    "demo/docs/glossary/marked-up.md": "## The `term` and [a link](term-a.md)\n\nText.\n",
+    "demo/README.md": "# The repository, outside the docs folder\n",
+}
+
+
+class SourcePagesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        other = {**DEMO, "name": "other", "title": "Other", "weight": 8}
+        trees = {**TREE, "other/docs/start.md": "# Start\n\nOther start.\n"}
+        result, out = build_sources_fixture([DEMO, other], trees)
+        if result.returncode != 0:
+            raise AssertionError(f"The fixture failed to build:\n{result.stdout}{result.stderr}")
+        cls.out = out
+
+    def page(self, url):
+        return docs_page(self.out, url)
+
+    def test_a_readme_at_the_root_is_the_section_page_of_the_source(self):
+        page = self.page("/docs/demo/")
+        self.assertEqual(page["kind"], "section")
+        self.assertEqual(page["title"], "Demo docs")
+        self.assertIn("Intro of the demo.", page["content"])
+
+    def test_the_section_of_the_source_carries_its_title_and_weight_in_the_sidebar(self):
+        page = self.page("/docs/demo/")
+        self.assertEqual(page["linkTitle"], "Demo")
+        self.assertEqual(page["weight"], 7)
+
+    def test_a_readme_in_a_folder_is_the_section_page_of_the_folder(self):
+        page = self.page("/docs/demo/guide/")
+        self.assertEqual(page["kind"], "section")
+        self.assertEqual(page["title"], "The guide")
+        self.assertIn("/docs/demo/guide/install/", page["pages"])
+
+    def test_a_folder_without_readme_is_a_section_titled_after_the_folder(self):
+        page = self.page("/docs/demo/decisions/")
+        self.assertEqual(page["kind"], "section")
+        self.assertEqual(page["title"], "Decisions")
+        self.assertIn("/docs/demo/decisions/0001-use-hugo/", page["pages"])
+
+    def test_the_folders_nest_below_the_section_of_the_source(self):
+        pages = self.page("/docs/demo/")["pages"]
+        for url in ("/docs/demo/guide/", "/docs/demo/decisions/", "/docs/demo/glossary/"):
+            self.assertIn(url, pages)
+
+    def test_a_file_without_front_matter_takes_its_first_heading_as_title(self):
+        self.assertEqual(self.page("/docs/demo/decisions/0001-use-hugo/")["title"], "1. Use Hugo")
+
+    def test_a_heading_that_opens_the_file_leaves_the_body(self):
+        content = self.page("/docs/demo/decisions/0001-use-hugo/")["content"]
+        self.assertNotIn("<h1", content)
+        self.assertIn("We use Hugo.", content)
+
+    def test_a_hash_line_in_a_code_fence_is_no_heading(self):
+        page = self.page("/docs/demo/guide/install/")
+        self.assertEqual(page["title"], "Install the tool")
+        self.assertIn("# not a title", page["content"])
+
+    def test_a_title_drops_the_markup_of_its_heading(self):
+        self.assertEqual(self.page("/docs/demo/glossary/marked-up/")["title"], "The term and a link")
+
+    def test_a_file_without_heading_is_titled_after_its_file_name(self):
+        self.assertEqual(self.page("/docs/demo/guide/getting-started/")["title"], "Getting started")
+
+    def test_a_file_with_front_matter_takes_its_title_and_fields(self):
+        page = self.page("/docs/demo/guide/front/")
+        self.assertEqual(page["title"], "From front matter")
+        self.assertEqual(page["description"], "A page with front matter.")
+        self.assertEqual(page["weight"], 2)
+        self.assertEqual(page["date"], "2026-01-02")
+        self.assertEqual(page["params"]["audience"], "humans")
+
+    def test_front_matter_leaves_the_body(self):
+        content = self.page("/docs/demo/guide/front/")["content"]
+        self.assertNotIn("title:", content)
+        self.assertIn("Other heading", content)
+
+    def test_a_file_with_toml_front_matter_takes_its_title(self):
+        page = self.page("/docs/demo/glossary/term-a/")
+        self.assertEqual(page["title"], "Term A")
+        self.assertNotIn("+++", page["content"])
+
+    def test_a_page_links_its_edit_button_to_its_file_on_the_forge(self):
+        params = self.page("/docs/demo/guide/install/")["params"]
+        self.assertIs(params["editable"], True)
+        self.assertEqual(params["edit_url"], "https://forge.example/acme/demo/edit/main/docs/guide/install.md")
+
+    def test_an_image_is_a_resource_published_under_the_page(self):
+        page = self.page("/docs/demo/guide/install/")
+        self.assertIn("/docs/demo/guide/install/img/plot.png", page["resources"])
+        self.assertTrue((self.out / "docs/demo/guide/install/img/plot.png").is_file())
+
+    def test_a_text_file_is_a_resource(self):
+        self.assertIn("/docs/demo/guide/notes.txt", self.page("/docs/demo/guide/")["resources"])
+
+    def test_a_file_of_a_type_the_site_does_not_publish_is_no_resource(self):
+        self.assertNotIn("/docs/demo/conf.py", self.page("/docs/demo/")["resources"])
+
+    def test_a_hidden_file_is_no_resource(self):
+        self.assertNotIn("/docs/demo/guide/.hidden.png", self.page("/docs/demo/guide/")["resources"])
+
+    def test_nothing_outside_the_docs_folder_becomes_a_page(self):
+        self.assertFalse((self.out / "docs/demo/readme").exists())
+        self.assertNotIn("outside the docs folder", self.page("/docs/demo/")["content"])
+
+    def test_two_sources_build_side_by_side(self):
+        page = self.page("/docs/other/start/")
+        self.assertEqual(page["title"], "Start")
+        self.assertEqual(self.page("/docs/other/")["title"], "Other")
+
+
+class SourceGuardTest(unittest.TestCase):
+    def assert_fails_naming(self, sources, trees, *names):
+        result, _ = build_sources_fixture(sources, trees)
+        output = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, output)
+        for name in names:
+            self.assertIn(name, output)
+
+    def test_a_source_without_a_markdown_file_fails_the_build(self):
+        self.assert_fails_naming([DEMO], {"demo/elsewhere/README.md": "# x\n"}, '"demo"', "docs-sources/demo/docs")
+
+    def test_a_source_without_a_repository_url_fails_the_build(self):
+        source = {key: value for key, value in DEMO.items() if key != "repo_url"}
+        self.assert_fails_naming([source], TREE, '"demo"', "repo_url")
+
+    def test_a_source_name_that_is_no_url_segment_fails_the_build(self):
+        self.assert_fails_naming([{**DEMO, "name": "De mo"}], TREE, '"De mo"', "name")
+
+
+if __name__ == "__main__":
+    unittest.main()
