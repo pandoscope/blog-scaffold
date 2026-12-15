@@ -263,6 +263,7 @@ async function redirectsErrors(publicDir: string, map: PurlMap): Promise<string[
  * @param contentDir - the content the build was made from.
  * @param included - the content the build includes beyond Hugo's default: drafts, future pages, expired pages.
  * @param now - the time a page's dates are compared with.
+ * @param netlify - whether the site deploys to Netlify, which routes stale links through _redirects.
  * @returns one message per problem found, each naming the file or entry and the values involved; empty when the build is sound.
  *   It checks that purls.json is an object with basePath and entries, each entry well formed and its ID unique under its parent path;
  *   that each content file with an ID that the build includes has its entry;
@@ -276,6 +277,7 @@ export async function findBuildErrors(
   contentDir: string,
   included: Included = HUGO_DEFAULT,
   now = new Date(),
+  netlify = true,
 ): Promise<string[]> {
   const mapFile = path.join(publicDir, 'purls.json');
   const text = await fs.readFile(mapFile, 'utf8');
