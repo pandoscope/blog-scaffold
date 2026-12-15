@@ -79,6 +79,16 @@ class InvalidDateTest(unittest.TestCase):
         self.assertIn("month=13", output)
         self.assertIn('"web"', output)
 
+    def test_month_zero_fails_the_build_naming_the_entry(self):
+        output = support.failed_build(files=page_citing(webpage([2025, 1, 6], issued=[2014, 0, 25])))
+        self.assertIn("month=0", output)
+        self.assertIn('"web"', output)
+
+    def test_day_zero_fails_the_build_naming_the_entry(self):
+        output = support.failed_build(files=page_citing(webpage([2025, 1, 6], issued=[2014, 2, 0])))
+        self.assertIn("day=0", output)
+        self.assertIn('"web"', output)
+
 
 if __name__ == "__main__":
     unittest.main()

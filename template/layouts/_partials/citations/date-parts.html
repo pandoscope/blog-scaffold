@@ -13,20 +13,23 @@
 */}}
 {{- $parts := dict "year" 0 "month" 0 "day" 0 -}}
 {{- $names := slice "year" "month" "day" -}}
+{{/* How many parts the date gives: a part it gives is checked, so 0 stands only for a missing part. */}}
+{{- $given := 0 -}}
 {{- with .date -}}
   {{- with index . "date-parts" -}}
     {{- range first 1 . -}}
       {{- range $i, $part := first 3 . -}}
         {{/* Unmarshalled JSON numbers are floats, and CSL allows strings such as "02": float reads both. */}}
         {{- $parts = merge $parts (dict (index $names $i) (int (float $part))) -}}
+        {{- $given = add $i 1 -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
-{{- if or (lt $parts.month 0) (gt $parts.month 12) -}}
+{{- if and (ge $given 2) (or (lt $parts.month 1) (gt $parts.month 12)) -}}
   {{- errorf "citations: the %s date of entry %q has month=%d, outside 1 to 12" .field .id $parts.month -}}
 {{- end -}}
-{{- if or (lt $parts.day 0) (gt $parts.day 31) -}}
+{{- if and (ge $given 3) (or (lt $parts.day 1) (gt $parts.day 31)) -}}
   {{- errorf "citations: the %s date of entry %q has day=%d, outside 1 to 31" .field .id $parts.day -}}
 {{- end -}}
 {{- $monthName := "" -}}
