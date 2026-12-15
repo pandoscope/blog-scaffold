@@ -1,0 +1,110 @@
+"""Render stamps of the scaffold with Copier, and read their files."""
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+TEMPLATE = ROOT / "template"
+COPIER_YML = ROOT / "copier.yml"
+sys.path.insert(0, str(ROOT / "scripts" / "scaffold"))
+sys.path.insert(0, str(ROOT / "scripts" / "reference"))
+
+from stamp import StampError, find_copier, render_stamp, stage_scaffold  # noqa: E402
+
+# The questions without a default.
+REQUIRED = {
+    "blog_title": "Example Blog",
+    "blog_base_url": "https://example.org/",
+    "blog_author": "Jane Example",
+}
+
+ANSWERS_FILE = ".copier-answers.blog.yml"
+
+
+class StampTestCase:
+    """A mixin that renders stamps into a temporary directory, removed after each test."""
+
+    def setUp(self):
+        self.work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
+
+    def stamp(self, name: str = "stamp", **answers) -> Path:
+        """Render a stamp with REQUIRED and `answers` into a new directory of the work directory; return it."""
+        dest = self.work / name
+        render_stamp(dest, {**REQUIRED, **answers}, find_copier(None))
+        return dest
+
+
+def copier_run(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    """Run Copier with `args` and no terminal; return the finished process, whatever its exit code."""
+    return subprocess.run(
+        [find_copier(None), *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+    )
+
+
+def questions() -> list[str]:
+    """Return the names of the questions of copier.yml: its top-level keys without a leading underscore."""
+    return [name for name in re.findall(r"^([A-Za-z][\w]*):", COPIER_YML.read_text(), re.M)]
+
+
+def yaml_scalar(text: str, dotted: str) -> str | None:
+    """Return the scalar at `dotted` in a block-style YAML mapping.
+
+    Reads only nested `key: value` mappings, enough for the site's config files.
+    A double-quoted value is read as JSON, which the stamp's quoting writes; a single-quoted one is unquoted.
+    Returns None when a key on the path is missing.
+    """
+    keys = dotted.split(".")
+    depth = 0
+    indent = -1
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        current = len(line) - len(line.lstrip())
+        if depth and current <= indent:
+            return None
+        match = re.match(r"\s*([\w-]+):(.*)$", line)
+        if not match or match.group(1) != keys[depth]:
+            continue
+        indent = current
+        depth += 1
+        if depth == len(keys):
+            value = match.group(2).strip()
+            if value.startswith('"'):
+                return json.JSONDecoder().raw_decode(value)[0]
+            value = re.sub(r"\s+#.*$", "", value)
+            if value.startswith("'"):
+                return value[1:-1].replace("''", "'")
+            return value
+    return None
+
+
+def top_level_keys(text: str) -> list[str]:
+    """Return the top-level keys of a block-style YAML mapping."""
+    return re.findall(r"^([\w-]+):", text, re.M)
+
+
+def menu_names(text: str) -> list[str]:
+    """Return the names of the entries of menus.yaml, in order."""
+    return re.findall(r"^\s*- name: (.+)$", text, re.M)
+
+
+def front_matter(text: str) -> tuple[str, str]:
+    """Split a Markdown file with YAML front matter into the front matter and the body."""
+    match = re.match(r"---\n(.*?)\n---\n?(.*)\Z", text, re.S)
+    if not match:
+        raise ValueError(f"No front matter in text={text[:80]!r}")
+    return match.group(1), match.group(2)
+
+
+__all__ = ["StampError", "stage_scaffold"]
