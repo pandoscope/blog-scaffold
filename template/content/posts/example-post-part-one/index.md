@@ -27,8 +27,6 @@ params:
       wikipedia: Claude_Shannon
     - name: Information theory
       wikipedia: Information_theory
-aliases:
-  - ./example-post-part-one
 slug: example-post-part-one--72fzmb82r
 ---
 

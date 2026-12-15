@@ -101,8 +101,22 @@ minify:
 mediaTypes:
   "application/json":
     suffixes: ["json"]
+  # Defined by the Netlify module too; the project's redefinition of its redirects format needs it here.
+  "text/netlify":
+    delimiter: ""
+    suffixes: [""]
 outputFormats:
+  # purls.json and _redirects go to the publish root, where the Netlify function imports the one
+  # and Netlify reads the other, also when the language sits in a subdirectory.
   purlmap:
     mediaType: "application/json"
     baseName: "purls"
     isPlainText: true
+    root: true
+  # The Netlify module defines this format; root is the one setting added.
+  redirects:
+    mediaType: "text/netlify"
+    baseName: "_redirects"
+    isPlainText: true
+    notAlternative: true
+    root: true

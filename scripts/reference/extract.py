@@ -41,6 +41,18 @@ def purls(site_dir: Path) -> str:
     return dump_json(json.loads(path.read_text()))
 
 
+def redirects(site_dir: Path) -> str:
+    """Return the site's _redirects, the Netlify rules, as built.
+
+    Errors:
+        ExtractError when the site has no _redirects.
+    """
+    path = site_dir / "_redirects"
+    if not path.is_file():
+        raise ExtractError(f"The build in site_dir={site_dir} has no _redirects")
+    return path.read_text()
+
+
 def alias_pages(site_dir: Path) -> str:
     """Return the alias pages as JSON, each alias URL mapped to its target.
 
@@ -131,6 +143,7 @@ def build_record(site_dir: Path) -> dict[str, str]:
     built = {
         "urls.txt": url_list(site_dir),
         "purls.json": purls(site_dir),
+        "redirects.txt": redirects(site_dir),
         "aliases.json": alias_pages(site_dir),
         "citations.html": citation_markup(site_dir),
         **jsonld(site_dir),

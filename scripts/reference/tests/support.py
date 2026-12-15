@@ -54,6 +54,8 @@ DOCS_ALIAS = (
 
 LLMS = "# Example\n\n## Docs\n\n- [Install](https://example.org/docs/install/)\n"
 
+REDIRECTS = "# Netlify redirects\n/posts/id/ /posts/two--id/ 301!\n/posts/* /.netlify/functions/purl-resolver 200\n"
+
 
 def write_site(site: Path) -> None:
     """Write a small built site to `site`."""
@@ -63,6 +65,7 @@ def write_site(site: Path) -> None:
         "posts/two/index.html": ALIAS,
         "tags/index.html": TAGS,
         "purls.json": PURLS,
+        "_redirects": REDIRECTS,
         "css/site.css": "body{}",
     }
     for name, content in files.items():

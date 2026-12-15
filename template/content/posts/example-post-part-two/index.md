@@ -24,8 +24,6 @@ params:
   purl:
     slug: example-post-part-two
     id: 72icepdm5
-aliases:
-  - ./example-post-part-two
 slug: example-post-part-two--72icepdm5
 ---
 

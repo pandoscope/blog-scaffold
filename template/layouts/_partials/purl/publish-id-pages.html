@@ -1,0 +1,12 @@
+{{- /*
+  Write a static redirect page at <parent path><id>/ for each page with a persistent ID,
+  so the ID alone reaches the page on any host, without a server.
+  Netlify answers the same path with a 301 first: layouts/index.redirects forces it.
+*/ -}}
+{{- $basePath := "" | relURL -}}
+{{- range partialCached "purl/pages.html" . "pages" -}}
+  {{- $parent := partial "purl/parent.html" .RelPermalink -}}
+  {{- $file := printf "%s%s/index.html" (strings.TrimPrefix $basePath $parent) .Params.purl.id -}}
+  {{- $html := partial "purl/id-page.html" . | string -}}
+  {{- (resources.FromString $file $html).Publish -}}
+{{- end -}}

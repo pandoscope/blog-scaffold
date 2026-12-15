@@ -9,141 +9,126 @@ draft: true
 slug: permanent-url-system-documentation--7a2b3c4d5
 ---
 
-This implementation provides permanent, self-healing URLs for Hugo posts and projects using DOI normalization or date-based IDs + random bits encoded with NanoID alphabet.
+Each page with a persistent ID keeps its URL working after its slug changes:
+on any static host through a static redirect page per ID and the 404 page,
+and on Netlify through a 301.
+
+A page's URL is `/<section>/<slug>--<id>/`.
+The ID is the page's normalized DOI, or a date-based ID with random bits.
 
 ## Components
 
-1. **ID Generation Script** (`scripts/generate-ids.ts`)
-2. **Hugo Configuration** (output formats in `config/_default/hugo.yaml`)
-3. **Hugo Template** (`mounts/home.purlmap.json.tmpl`, mounted as `layouts/home.purlmap.json`)
-4. **Netlify Function** (`netlify/functions/purl-resolver.ts`)
-5. **Netlify Configuration** (`netlify.toml`)
+1. **ID generation** (`scripts/generate-ids.ts`, on `scripts/front-matter.ts`)
+2. **The resolver** (`assets/js/purl/resolve.ts`): maps a request path to the page it names.
+   Every adapter below imports it, and so do the tests.
+3. **The map** (`purls.json`, written by `mounts/home.purlmap.json.tmpl` at the publish root)
+4. **A static redirect page per ID** at `<parent path><id>/`, written by `layouts/_partials/purl/publish-id-pages.html`
+5. **The 404 page** (`layouts/_partials/hooks/head-end/purl-heal.html`):
+   carries the map and `assets/js/purl/heal-page.ts`, which sends a stale URL on in the browser.
+6. **The Netlify function** (`netlify/functions/purl-resolver.ts`, on `netlify/purl-handler.ts`):
+   answers a stale URL with a 301, from the `purls.json` of its own build.
+7. **The Netlify rules** (`_redirects`, written by `layouts/index.redirects`):
+   a forced 301 per ID, and a rewrite of each parent path to the function.
+8. **The build validation** (`scripts/validate-build.ts`), run by every Netlify build.
 
 ## Usage
 
 ### Generate IDs for New Content
 
+Give the page a `params.purl.slug` and no `slug`, then:
+
 ```bash
-# Process all markdown files without existing slug fields
-npm run generate-ids .
+# Process all Markdown files under the current directory
+npm run generate-ids
 
 # Process specific files or directories
-npm run generate-ids content/posts/new-post/index.md
-npm run generate-ids content/posts
+npm run generate-ids -- content/posts/new-post/index.md content/projects
 
-# Dry run to see what would be changed
+# Dry run: log the IDs without writing them
 npm run generate-ids -- --dry-run content/posts
 
-# Quiet mode (errors only)
-LOG_LEVEL=ERROR npm run generate-ids
-
-# Debug mode (everything)
+# Log levels: DEBUG, INFO (default), WARN, ERROR
 LOG_LEVEL=DEBUG npm run generate-ids
-
-# Default (info and above)
-npm run generate-ids
 ```
 
-### Content Structure
-
-The script adds PURL fields to frontmatter. **For publications with DOIs**, the normalized DOI is used as the ID:
+The script adds two lines, `params.purl.id` and `slug`, and leaves every other line as it was.
+It reads YAML (`---`), TOML (`+++`) and JSON front matter, with LF or CRLF line ends.
+**For publications with DOIs**, the normalized DOI is the ID:
 
 ```yaml
 ---
+slug: "original-slug--10.5555-example.12345678"
 title: "Research Paper Title"
 doi: "10.5555/EXAMPLE.12345678"
 params:
   purl:
-    id: "10.5555-example.12345678"  # Normalized DOI (dots preserved, slashes→hyphens)
+    id: "10.5555-example.12345678"  # Normalized DOI (dots kept, other characters a hyphen)
     slug: "original-slug"
-slug: "original-slug--10.5555-example.12345678"  # Double hyphen separator
-# ... other frontmatter
 ---
 ```
 
-**For content without DOIs**, a generated ID is used:
+**For content without a DOI**, the ID is 48 bits: 19 for the day since the epoch, 29 random bits from `crypto`,
+spelled in a lowercase alphabet without look-alikes:
 
 ```yaml
 ---
+slug: "original-slug--72fzmb82r"
 title: "Blog Post Title"
 params:
   purl:
-    id: "5XaBcDeFgHj"
+    id: "72fzmb82r"
     slug: "original-slug"
-slug: "original-slug--5XaBcDeFgHj"
-# ... other frontmatter
 ---
 ```
 
 ### Build and Deploy
 
 ```bash
-# Build site with PURL mappings
-hugo --gc --minify
+# Build the site, then check its self-healing links
+npm run build
 
-# Check generated mappings
+# The map
 cat public/purls.json
-
-# Deploy to Netlify (purls.json and function will be deployed)
 ```
 
 ## URL Patterns
 
-The system supports these URL patterns:
+A path names a page under the page's own parent path, so a base URL with a path and a language prefix need nothing more.
+Tokens match in any case.
 
-1. **Canonical**: `/posts/original-slug--ID/` → serves directly
-2. **Broken slug**: `/posts/wrong-slug--ID/` → redirects to canonical
-3. **ID only**: `/posts/ID/` → redirects to canonical
-4. **Human slug**: `/posts/original-slug/` → redirects to canonical (if unique)
-5. **Partial ID**: `/posts/original-slug--PARTIAL/` → redirects to canonical (cut-off URLs)
+1. **Canonical**: `/posts/original-slug--ID/` serves the page
+2. **ID only**: `/posts/ID/` redirects to the canonical URL
+3. **Changed slug**: `/posts/old-slug--ID/` redirects; the ID follows the last `--`, so a slug may contain `--`
+4. **Human slug**: `/posts/original-slug/` redirects, when no other page under `/posts/` has that slug
+5. **Truncated ID**: `/posts/original-slug--PART/` redirects, when PART is 4 or more characters and the start of exactly one ID
+
+A wrong ID after `--` does not redirect, even when the slug before it is right.
+
+## How a Stale URL Heals
+
+- **Any static host**: an ID-only URL reaches its static redirect page.
+  Any other stale URL gets the 404 page, whose script resolves it and replaces the location, keeping the query and the fragment.
+- **Netlify**: an ID-only URL gets a forced 301.
+  A path under a parent path with persistent IDs and without a file reaches the function,
+  which answers a 301 to the canonical URL, or a 404.
+  The function imports the `purls.json` of its own build when Netlify bundles it after the build command,
+  so it fetches nothing, and a deploy preview answers from its own map.
 
 ## Testing
 
 ```bash
-# Run validation tests
-npx tsx scripts/test-purl-system.ts
+# The tests of the resolver, its adapters, generate-ids and the validation
+npm test
 
-# Test Netlify function logic locally (includes partial ID tests)
-npx tsx scripts/test-netlify-function.ts
-
-# Test ID generation in dry-run mode
-npm run generate-ids -- --dry-run .
-
-# Validate entire PURL system (fails build if broken)
+# Check a build's self-healing links (default: public content)
 npm run validate-build
-
-# Full build with validation
-npm run build
 ```
 
-## File Processing Rules
-
-- Only processes `.md` files
-- Only processes files WITH existing `params.purl.slug:` field
-- Only processes files WITHOUT existing `slug:` field
-- Uses manually specified `params.purl.slug` value (no path derivation)
-- Generates lowercase-only IDs to avoid case-sensitivity issues
-- Idempotent: safe to run multiple times
-- Fails fast on errors (designed for expert users)
-- Uses proper YAML library for frontmatter manipulation
-
-## Deployment Notes
-
-- Netlify function uses optimized Map-based lookups (O(1) performance)
-- Static files (canonical URLs) are served directly
-- Function only executes for non-canonical URLs
-- 5-minute cache TTL for PURL mappings
-- Graceful error handling with proper logging
-- Multiple lookup strategies: ID extraction, direct ID, original slug, partial ID matching
-- **Build validation ensures deployments fail if PURL system is broken**
-- Automatic validation runs during Netlify builds
-
-## Architecture
-
-1. Static site generator creates content with PURL IDs
-2. Hugo build generates JSON mapping file
-3. Netlify function loads mappings and resolves URLs
-4. Users can access content via any supported URL pattern
-5. All non-canonical URLs redirect to canonical form
-
-This ensures permanent URLs that survive content reorganization and slug changes.
+The validation fails the build when a content file's ID is missing from `purls.json`
+(unless the page is a draft, scheduled or expired, and the build left it out),
+when an entry lacks its canonical page or its ID page,
+when the resolver does not heal an entry's stale paths,
+when a 404 page lacks the map, or when `_redirects` lacks a rule.
+It reads which pages the build left out from `HUGO_BUILDDRAFTS`, `HUGO_BUILDFUTURE` and `HUGO_BUILDEXPIRED`, as Hugo does,
+so a build that includes drafts, future or expired pages sets the variable, not the flag:
+the deploy preview of `netlify.toml` sets `HUGO_BUILDFUTURE`.

@@ -1,0 +1,17 @@
+{{- /*
+  The map of persistent URLs, as purls.json and the 404 page carry it.
+  The resolver of assets/js/purl/resolve.ts reads the entries; its PurlEntry names the fields.
+  Returns: a dict with
+    basePath: the path of the base URL, the part of a page path that is not in the publish directory;
+    entries: one dict per page with a persistent ID: section, id, slug, originalSlug, and path, the canonical RelPermalink.
+*/ -}}
+{{- $entries := slice -}}
+{{- range partialCached "purl/pages.html" . "pages" -}}
+  {{- $entries = $entries | append (dict
+      "section" .Section
+      "id" (string .Params.purl.id)
+      "slug" .Slug
+      "originalSlug" (string .Params.purl.slug)
+      "path" .RelPermalink) -}}
+{{- end -}}
+{{- return dict "basePath" ("" | relURL) "entries" $entries -}}

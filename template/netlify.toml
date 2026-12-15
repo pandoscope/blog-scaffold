@@ -14,31 +14,20 @@
   HUGO_ENV = "production"
 
 [context.deploy-preview]
-  command = "hugo --gc --minify --buildFuture -b $DEPLOY_PRIME_URL && npx pagefind --source 'public'"
+  command = "hugo --gc --minify -b $DEPLOY_PRIME_URL && npm run validate-build && npx pagefind --source 'public'"
+
+# A deploy preview builds future pages. The variable, not the --buildFuture flag, sets it,
+# so validate-build, which reads it too, checks those pages against purls.json.
+[context.deploy-preview.environment]
+  HUGO_BUILDFUTURE = "true"
 
 [context.branch-deploy]
-  command = "hugo --gc --minify -b $DEPLOY_PRIME_URL && npx pagefind --source 'public'"
+  command = "hugo --gc --minify -b $DEPLOY_PRIME_URL && npm run validate-build && npx pagefind --source 'public'"
 
 [[plugins]]
   package = "netlify-plugin-hugo-cache-resources"
   [plugins.inputs]
     debug = true
 
-# PURL redirect rules - static files win first, unresolved requests fall through to function
-[[redirects]]
-  from = "/posts/*"
-  to = "/.netlify/functions/purl-resolver"
-  status = 200
-  force = false
-
-[[redirects]]
-  from = "/projects/*"
-  to = "/.netlify/functions/purl-resolver"
-  status = 200
-  force = false
-
-[[redirects]]
-  from = "/publications/*"
-  to = "/.netlify/functions/purl-resolver"
-  status = 200
-  force = false
+# The self-healing links route through _redirects, which the build writes (layouts/index.redirects):
+# a forced 301 for each persistent ID, and a rewrite of each parent path to the purl-resolver function.
