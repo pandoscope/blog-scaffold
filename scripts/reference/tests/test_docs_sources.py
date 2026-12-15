@@ -1,8 +1,12 @@
 """The content adapter builds the docs section from the docs folders of other repositories (#9)."""
 
+import json
+import subprocess
+import tomllib
 import unittest
 
-from hugo_fixture import build_sources_fixture, docs_page
+import support
+from hugo_fixture import DOCS_SOURCES_MOUNT, TEMPLATE, build_sources_fixture, docs_page
 
 DEMO = {
     "name": "demo",
@@ -186,6 +190,39 @@ class SourceGuardTest(unittest.TestCase):
 
     def test_a_source_name_that_is_no_url_segment_fails_the_build(self):
         self.assert_fails_naming([{**DEMO, "name": "De mo"}], TREE, '"De mo"', "name")
+
+
+class TemplateWiringTest(unittest.TestCase):
+    """template/ fetches the docs sources before each build and mounts them as the fixture does."""
+
+    def test_the_site_mounts_the_fetched_sources_as_assets(self):
+        module = (TEMPLATE / "config" / "_default" / "module.yaml.jinja").read_text()
+        mount = f"  - source: {DOCS_SOURCES_MOUNT['source']}\n    target: {DOCS_SOURCES_MOUNT['target']}\n"
+        self.assertIn(mount, module)
+
+    def test_git_ignores_the_fetched_sources(self):
+        path = "template/docs-sources/demo/docs/README.md"
+        ignored = subprocess.run(
+            ["git", "-C", str(support.ROOT), "check-ignore", "--no-index", "--", path],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+        self.assertEqual(ignored.splitlines(), [path])
+
+    def test_npm_runs_the_fetch_script(self):
+        scripts = json.loads((TEMPLATE / "package.json").read_text())["scripts"]
+        self.assertEqual(scripts["fetch-docs-sources"], "tsx scripts/fetch-docs-sources.ts")
+
+    def test_every_build_context_fetches_the_sources_before_hugo(self):
+        config = tomllib.loads((TEMPLATE / "netlify.toml").read_text())
+        commands = {
+            "production": config["build"]["command"],
+            "deploy-preview": config["context"]["deploy-preview"]["command"],
+            "branch-deploy": config["context"]["branch-deploy"]["command"],
+        }
+        for context, command in commands.items():
+            self.assertTrue(command.startswith("npm run fetch-docs-sources && hugo "), f"{context}: {command}")
 
 
 if __name__ == "__main__":
