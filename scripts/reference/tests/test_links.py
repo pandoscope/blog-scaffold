@@ -165,6 +165,9 @@ class BrokenLinksTest(unittest.TestCase):
     def test_a_link_to_a_missing_heading_of_its_own_file_fails_the_build(self):
         self.assert_fails_naming("[x](start.md#nope)", "content/docs/start.md", '"start.md#nope"')
 
+    def test_a_link_to_a_missing_heading_of_the_same_page_fails_the_build(self):
+        self.assert_fails_naming("[x](#nope)", "content/docs/start.md", '"#nope"')
+
     def test_a_link_that_leaves_the_content_tree_fails_the_build(self):
         self.assert_fails_naming(
             "[x](../../outside.md)", "content/docs/start.md", '"../../outside.md"', "leaves the content tree"
