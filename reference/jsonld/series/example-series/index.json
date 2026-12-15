@@ -74,38 +74,5 @@
         "position": 3
       }
     ]
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    "headline": "Series: Example Series",
-    "name": "Series: Example Series",
-    "description": "An example series of two posts. You can also add this series&rsquo; RSS feed.\nChronology",
-    "mainEntityOfPage": {
-      "@type": "WebPage",
-      "@id": "https://example.org/series/example-series/"
-    },
-    "image": {
-      "@type": "ImageObject",
-      "url": "https://example.org/series/example-series/featured.jpg",
-      "width": 1200,
-      "height": 630
-    },
-    "author": {
-      "@type": "Person",
-      "name": "",
-      "url": "https://example.org/"
-    },
-    "publisher": {
-      "@type": "Person",
-      "name": "",
-      "url": "https://example.org/"
-    },
-    "datePublished": "2025-01-10T00:00:00Z",
-    "dateModified": "2025-01-10T00:00:00Z",
-    "genre": "list",
-    "inLanguage": "en",
-    "isFamilyFriendly": true,
-    "url": "https://example.org/series/example-series/"
   }
 ]

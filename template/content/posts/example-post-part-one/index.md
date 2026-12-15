@@ -22,6 +22,11 @@ params:
   purl:
     slug: example-post-part-one
     id: 72fzmb82r
+  entities:
+    - name: Claude Shannon
+      wikipedia: Claude_Shannon
+    - name: Information theory
+      wikipedia: Information_theory
 aliases:
   - ./example-post-part-one
 slug: example-post-part-one--72fzmb82r

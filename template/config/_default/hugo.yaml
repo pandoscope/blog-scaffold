@@ -15,6 +15,11 @@ cascade:
   - target:
       path: /posts/**
       kind: page
+    # DECISION:SCOPE — Type blog makes modules/blox type a post BlogPosting in its JSON-LD (#6);
+    # no layout of the module or of this site is chosen by type blog or posts,
+    # and the section, its permalinks and its lists go by the posts section, not the type.
+    # Alternative: override the module's jsonld/article.html, a copy of upstream to keep in step by hand.
+    type: blog
     pager: true
     editable: false
     hide_date: false

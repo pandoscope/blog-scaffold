@@ -96,16 +96,3 @@ hugoblox:
 
   privacy:
     enable: true
-
-# The custom SEO partial, layouts/_partials/hooks/head-end/seo.html
-seo:
-  publisherType: "Person"  # or "Organization"
-  default_image: "media/sharing.png"
-  jsonld:
-    article: true
-    faq: true
-    howto: true
-  jsonld_blog_posting_types: [post, posts, blog]
-  jsonld_article_types: [article, articles]
-  jsonld_news_article_types: [news, updates]
-  exclude_email_from_sameas: true  # Default: true
