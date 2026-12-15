@@ -113,3 +113,12 @@ hugoblox:
 # Alternative: a key under hugoblox, the theme's namespace, which a theme upgrade may claim.
 docs:
   enable: {{ blog_docs | lower }}
+  # The docs folders of other repositories, each a section below /docs/<name>/ (#9).
+  # npm run fetch-docs-sources clones them before each Netlify build; layouts/_partials/docs-sources/check.html holds the keys.
+  # - name: tool                                # the URL segment, and the folder docs-sources/tool/
+  #   title: Tool                               # the section's title in the sidebar
+  #   weight: 10                                # its place in the sidebar
+  #   repo_url: https://github.com/acme/tool    # where a link that leaves the docs folder points
+  #   branch: main
+  #   dir: docs                                 # the docs folder in the repository
+  sources: []

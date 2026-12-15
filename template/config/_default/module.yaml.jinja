@@ -32,3 +32,11 @@ mounts:
     target: layouts/home.purlmap.json
   - source: assets
     target: assets
+  # The docs folders of other repositories, which npm run fetch-docs-sources clones into docs-sources/<name>/,
+  # and the content adapter of content/docs/ reads from assets/extdocs/<name>/ (#9).
+  # DECISION:ARCH — A clone before the build and a mount of it, not a Hugo module import:
+  # it asks nothing of the source repository (no go.mod, no tag), and a private one needs git credentials only.
+  # Alternative: import each repository as a Hugo module, pinned in go.sum, which needs GOPRIVATE for a private one
+  # and fetches the whole repository.
+  - source: docs-sources
+    target: assets/extdocs

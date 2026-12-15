@@ -7,7 +7,8 @@
     "test": "tsx --test 'tests/*.test.ts'",
     "validate-build": "tsx scripts/validate-build.ts",
     "index-search": "pagefind --site public",
-    "build": "hugo --gc --minify && npm run validate-build && npm run index-search"
+    "build": "npm run fetch-docs-sources && hugo --gc --minify && npm run validate-build && npm run index-search",
+    "fetch-docs-sources": "tsx scripts/fetch-docs-sources.ts"
   },
   "dependencies": {
     "@tailwindcss/cli": "^4.3.5",
