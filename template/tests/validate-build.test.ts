@@ -1,11 +1,15 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { PurlEntry } from '../assets/js/purl/resolve';
-import { findBuildErrors } from '../scripts/validate-build';
+import { findBuildErrors, includedByHugo } from '../scripts/validate-build';
 import { entry } from './fixtures';
+
+const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'validate-build.ts');
 
 const ORIGIN = 'https://example.org';
 const post = entry('posts', 'example-post', '72fzmb82r');
@@ -85,6 +89,49 @@ test('a draft or future content file may be missing from purls.json', async () =
   write(path.join(contentDir, 'drafts', 'a', 'index.md'), contentFile(project, 'draft: true\n'));
   write(path.join(contentDir, 'future', 'b', 'index.md'), contentFile(entry('posts', 'b', '9zzzzzzzz'), 'date: 2999-01-01\n'));
   assert.deepEqual(await findBuildErrors(publicDir, contentDir), []);
+});
+
+test('a build that includes drafts, future or expired pages checks those content files against purls.json', async () => {
+  const { publicDir, contentDir } = soundBuild([post]);
+  write(path.join(contentDir, 'drafts', 'a', 'index.md'), contentFile(entry('posts', 'a', '9aaaaaaaa'), 'draft: true\n'));
+  write(path.join(contentDir, 'future', 'b', 'index.md'), contentFile(entry('posts', 'b', '9bbbbbbbb'), 'date: 2999-01-01\n'));
+  write(path.join(contentDir, 'expired', 'c', 'index.md'), contentFile(entry('posts', 'c', '9cccccccc'), 'expiryDate: 2000-01-01\n'));
+  const cases = [
+    { included: { drafts: true, future: false, expired: false }, id: '9aaaaaaaa' },
+    { included: { drafts: false, future: true, expired: false }, id: '9bbbbbbbb' },
+    { included: { drafts: false, future: false, expired: true }, id: '9cccccccc' },
+  ];
+  for (const { included, id } of cases) {
+    const errors = await findBuildErrors(publicDir, contentDir, included);
+    assert.equal(errors.length, 1, `${JSON.stringify(included)}: ${errors.join('\n')}`);
+    assert.match(errors[0], new RegExp(`id=${id} .*no entry in purls\\.json`));
+  }
+});
+
+test('the pages a build includes are the ones Hugo reads from HUGO_BUILDDRAFTS, HUGO_BUILDFUTURE and HUGO_BUILDEXPIRED', () => {
+  assert.deepEqual(includedByHugo({}), { drafts: false, future: false, expired: false });
+  assert.deepEqual(includedByHugo({ HUGO_BUILDFUTURE: 'true' }), { drafts: false, future: true, expired: false });
+  assert.deepEqual(includedByHugo({ HUGO_BUILDDRAFTS: '1', HUGO_BUILDEXPIRED: 'TRUE', HUGO_BUILDFUTURE: 'false' }), {
+    drafts: true,
+    future: false,
+    expired: true,
+  });
+});
+
+test('a HUGO_BUILDFUTURE that is not a boolean fails', () => {
+  assert.throws(() => includedByHugo({ HUGO_BUILDFUTURE: 'yes' }), /HUGO_BUILDFUTURE.*yes/);
+});
+
+test('validate-build run with HUGO_BUILDFUTURE=true, as a deploy preview runs it, fails on a future content file missing from purls.json', () => {
+  const { publicDir, contentDir } = soundBuild([post]);
+  write(path.join(contentDir, 'future', 'b', 'index.md'), contentFile(entry('posts', 'b', '9bbbbbbbb'), 'date: 2999-01-01\n'));
+  const run = (env: NodeJS.ProcessEnv) =>
+    spawnSync(process.execPath, ['--import', 'tsx', SCRIPT, publicDir, contentDir], { encoding: 'utf8', env: { ...process.env, ...env } });
+  const production = run({ HUGO_BUILDFUTURE: 'false' });
+  assert.equal(production.status, 0, `${production.stdout}${production.stderr}`);
+  const preview = run({ HUGO_BUILDFUTURE: 'true' });
+  assert.equal(preview.status, 1, `${preview.stdout}${preview.stderr}`);
+  assert.match(preview.stderr, /9bbbbbbbb.*no entry in purls\.json/);
 });
 
 test('an entry without its canonical page is an error', async () => {

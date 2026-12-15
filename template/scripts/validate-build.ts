@@ -3,6 +3,7 @@
  * Check a build of the site for the self-healing links; every Netlify build runs it.
  *
  * Usage: validate-build [<public dir> [<content dir>]]   (default: public content)
+ * Reads HUGO_BUILDDRAFTS, HUGO_BUILDFUTURE and HUGO_BUILDEXPIRED, as the Hugo build that made <public dir> did.
  * Exits 1 and lists every problem when the build is not sound.
  */
 
@@ -86,23 +87,80 @@ async function markdownFiles(dir: string): Promise<string[]> {
   return files;
 }
 
-/** Whether a build without --buildDrafts, --buildFuture and --buildExpired leaves the page out. */
-function leftOut(data: Record<string, unknown>, now: Date): boolean {
+/** The content a build includes beyond Hugo's default, which leaves out drafts, future pages and expired pages. */
+export interface Included {
+  drafts: boolean;
+  future: boolean;
+  expired: boolean;
+}
+
+const HUGO_DEFAULT: Included = { drafts: false, future: false, expired: false };
+
+/** The values Go's strconv.ParseBool reads, which Hugo applies to a HUGO_ variable of a boolean setting. */
+const BOOLEANS: Record<string, boolean> = {
+  '1': true,
+  t: true,
+  T: true,
+  true: true,
+  TRUE: true,
+  True: true,
+  '0': false,
+  f: false,
+  F: false,
+  false: false,
+  FALSE: false,
+  False: false,
+};
+
+function hugoBoolean(env: NodeJS.ProcessEnv, name: string): boolean {
+  const value = env[name];
+  if (value === undefined) {
+    return false;
+  }
+  const parsed = BOOLEANS[value];
+  if (parsed === undefined) {
+    throw new Error(`${name}=${JSON.stringify(value)} is not a boolean Hugo reads: use true or false`);
+  }
+  return parsed;
+}
+
+/**
+ * The content a Hugo build includes, read from the variables Hugo reads.
+ *
+ * @param env - the environment Hugo ran with.
+ * @returns which of drafts, future pages and expired pages the build includes:
+ *   HUGO_BUILDDRAFTS, HUGO_BUILDFUTURE and HUGO_BUILDEXPIRED, each false when unset, as in Hugo.
+ * @throws Error naming the variable and its value when it is set to something other than a boolean.
+ */
+export function includedByHugo(env: NodeJS.ProcessEnv): Included {
+  return {
+    drafts: hugoBoolean(env, 'HUGO_BUILDDRAFTS'),
+    future: hugoBoolean(env, 'HUGO_BUILDFUTURE'),
+    expired: hugoBoolean(env, 'HUGO_BUILDEXPIRED'),
+  };
+}
+
+/** Whether a build that includes `included` leaves the page out. */
+function leftOut(data: Record<string, unknown>, included: Included, now: Date): boolean {
   const at = (key: string) => (data[key] === undefined ? null : new Date(data[key] as string | Date));
   const published = at('publishDate') ?? at('date');
   const expiry = at('expiryDate');
-  // DECISION:SCOPE — A page a production build leaves out may lack its entry, so a draft or a scheduled
-  // post does not fail the build. A deploy preview builds future pages and checks them too.
-  // Alternative: read the flags Hugo ran with, which validate-build does not see.
-  return data.draft === true || (published !== null && published > now) || (expiry !== null && expiry < now);
+  // DECISION:SCOPE — A page the build leaves out may lack its entry, so a draft or a scheduled post
+  // does not fail a production build; a deploy preview, which sets HUGO_BUILDFUTURE, checks its future pages.
+  // The build's choice comes from the variables Hugo reads, so the --buildFuture flag and a buildFuture
+  // in the site's config go unseen; neither is set. Alternative: run `hugo config`, which needs Hugo at validation.
+  const draft = data.draft === true && !included.drafts;
+  const future = published !== null && published > now && !included.future;
+  const expired = expiry !== null && expiry < now && !included.expired;
+  return draft || future || expired;
 }
 
-async function contentErrors(contentDir: string, map: PurlMap, now: Date): Promise<string[]> {
+async function contentErrors(contentDir: string, map: PurlMap, included: Included, now: Date): Promise<string[]> {
   const errors: string[] = [];
   for (const file of await markdownFiles(contentDir)) {
     const front = readFrontMatter(await fs.readFile(file, 'utf8'));
     const purl = (front?.data.params as { purl?: { id?: unknown; slug?: unknown } } | undefined)?.purl;
-    if (!front || purl?.id === undefined || leftOut(front.data, now)) {
+    if (!front || purl?.id === undefined || leftOut(front.data, included, now)) {
       continue;
     }
     const found = map.entries.some((entry) => entry.id === String(purl.id) && entry.originalSlug === purl.slug);
@@ -203,16 +261,22 @@ async function redirectsErrors(publicDir: string, map: PurlMap): Promise<string[
  *
  * @param publicDir - the build, Hugo's publish directory.
  * @param contentDir - the content the build was made from.
+ * @param included - the content the build includes beyond Hugo's default: drafts, future pages, expired pages.
  * @param now - the time a page's dates are compared with.
  * @returns one message per problem found, each naming the file or entry and the values involved; empty when the build is sound.
  *   It checks that purls.json is an object with basePath and entries, each entry well formed and its ID unique under its parent path;
- *   that each content file with an ID that a production build includes has its entry;
+ *   that each content file with an ID that the build includes has its entry;
  *   that each entry has its canonical page and its ID page, which redirects to the canonical path;
  *   that the resolver heals each entry's stale paths;
  *   that each 404 page carries the map; and that _redirects holds the 301 of each ID and the rewrite of each parent path.
  * @throws Error when purls.json is missing or is not JSON.
  */
-export async function findBuildErrors(publicDir: string, contentDir: string, now = new Date()): Promise<string[]> {
+export async function findBuildErrors(
+  publicDir: string,
+  contentDir: string,
+  included: Included = HUGO_DEFAULT,
+  now = new Date(),
+): Promise<string[]> {
   const mapFile = path.join(publicDir, 'purls.json');
   const text = await fs.readFile(mapFile, 'utf8');
   let map: PurlMap;
@@ -228,7 +292,7 @@ export async function findBuildErrors(publicDir: string, contentDir: string, now
   const entries = entryErrors(map);
   return [
     ...entries,
-    ...(await contentErrors(contentDir, map, now)),
+    ...(await contentErrors(contentDir, map, included, now)),
     ...(await pageErrors(publicDir, map)),
     // The resolver refuses a map with a malformed entry or a shared ID; entryErrors names those.
     ...(entries.length === 0 ? resolverErrors(map) : []),
@@ -239,7 +303,7 @@ export async function findBuildErrors(publicDir: string, contentDir: string, now
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [publicDir = 'public', contentDir = 'content'] = process.argv.slice(2);
-  findBuildErrors(publicDir, contentDir).then((errors) => {
+  findBuildErrors(publicDir, contentDir, includedByHugo(process.env)).then((errors) => {
     if (errors.length > 0) {
       console.error(`The self-healing links of the build in ${publicDir} are broken:`);
       errors.forEach((error) => console.error(`- ${error}`));

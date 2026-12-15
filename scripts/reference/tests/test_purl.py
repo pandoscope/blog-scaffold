@@ -105,6 +105,11 @@ class NetlifyConfigTest(unittest.TestCase):
         for context, command in commands.items():
             self.assertIn("npm run validate-build", command, context)
 
+    def test_the_deploy_preview_builds_future_pages_by_the_variable_validate_build_reads(self):
+        preview = self.config()["context"]["deploy-preview"]
+        self.assertEqual(preview["environment"]["HUGO_BUILDFUTURE"], "true")
+        self.assertNotIn("--buildFuture", preview["command"])
+
     def test_routes_no_section_to_the_function_by_hand(self):
         by_hand = [rule for rule in self.config().get("redirects", []) if rule.get("to") == FUNCTION]
         self.assertEqual(by_hand, [])

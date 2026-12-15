@@ -14,7 +14,12 @@
   HUGO_ENV = "production"
 
 [context.deploy-preview]
-  command = "hugo --gc --minify --buildFuture -b $DEPLOY_PRIME_URL && npm run validate-build && npx pagefind --source 'public'"
+  command = "hugo --gc --minify -b $DEPLOY_PRIME_URL && npm run validate-build && npx pagefind --source 'public'"
+
+# A deploy preview builds future pages. The variable, not the --buildFuture flag, sets it,
+# so validate-build, which reads it too, checks those pages against purls.json.
+[context.deploy-preview.environment]
+  HUGO_BUILDFUTURE = "true"
 
 [context.branch-deploy]
   command = "hugo --gc --minify -b $DEPLOY_PRIME_URL && npm run validate-build && npx pagefind --source 'public'"

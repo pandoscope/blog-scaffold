@@ -125,7 +125,10 @@ npm run validate-build
 ```
 
 The validation fails the build when a content file's ID is missing from `purls.json`
-(unless the page is a draft, scheduled or expired),
+(unless the page is a draft, scheduled or expired, and the build left it out),
 when an entry lacks its canonical page or its ID page,
 when the resolver does not heal an entry's stale paths,
 when a 404 page lacks the map, or when `_redirects` lacks a rule.
+It reads which pages the build left out from `HUGO_BUILDDRAFTS`, `HUGO_BUILDFUTURE` and `HUGO_BUILDEXPIRED`, as Hugo does,
+so a build that includes drafts, future or expired pages sets the variable, not the flag:
+the deploy preview of `netlify.toml` sets `HUGO_BUILDFUTURE`.
