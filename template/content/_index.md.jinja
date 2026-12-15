@@ -1,4 +1,4 @@
----
+{# Hugo's shortcodes sit in raw blocks, apart from Jinja's tags (#7). #}{% raw %}---
 title: 'Home'
 date: 2025-01-01
 type: landing
@@ -24,7 +24,7 @@ sections:
         This is an example site. It starts with an [example post]({{% relref "/posts/example-post-part-one" %}}) that opens a short series, and a [second post]({{% relref "/posts/example-post-part-two" %}}) that shows citations and a bibliography.
     design:
       columns: '1'
-  - block: collection
+{% endraw %}{% if 'publications' in blog_sections %}  - block: collection
     id: publications
     content:
       title: Research & Publications
@@ -43,4 +43,4 @@ sections:
       view: grid
       fill_image: false
       columns: 1
----
+{% endif %}---

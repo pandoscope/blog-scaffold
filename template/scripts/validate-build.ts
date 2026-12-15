@@ -7,7 +7,7 @@
  * Exits 1 and lists every problem when the build is not sound.
  */
 
-import { promises as fs } from 'fs';
+import { existsSync, promises as fs } from 'fs';
 import path from 'path';
 import { createResolver, type PurlEntry } from '../assets/js/purl/resolve';
 import { readFrontMatter } from './front-matter';
@@ -269,7 +269,7 @@ async function redirectsErrors(publicDir: string, map: PurlMap): Promise<string[
  *   that each content file with an ID that the build includes has its entry;
  *   that each entry has its canonical page and its ID page, which redirects to the canonical path;
  *   that the resolver heals each entry's stale paths;
- *   that each 404 page carries the map; and that _redirects holds the 301 of each ID and the rewrite of each parent path.
+ *   that each 404 page carries the map; and, on Netlify, that _redirects holds the 301 of each ID and the rewrite of each parent path.
  * @throws Error when purls.json is missing or is not JSON.
  */
 export async function findBuildErrors(
@@ -299,13 +299,17 @@ export async function findBuildErrors(
     // The resolver refuses a map with a malformed entry or a shared ID; entryErrors names those.
     ...(entries.length === 0 ? resolverErrors(map) : []),
     ...(await notFoundPageErrors(publicDir, map)),
-    ...(await redirectsErrors(publicDir, map)),
+    ...(netlify ? await redirectsErrors(publicDir, map) : []),
   ];
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [publicDir = 'public', contentDir = 'content'] = process.argv.slice(2);
-  findBuildErrors(publicDir, contentDir, includedByHugo(process.env)).then((errors) => {
+  // DECISION:IFACE — The site deploys to Netlify when its root, the directory npm runs this script in, holds netlify.toml:
+  // a stamp for a static host has none (#7). Alternative: a --netlify flag in netlify.toml's build commands,
+  // which a local run of npm run validate-build would leave out.
+  const netlify = existsSync('netlify.toml');
+  findBuildErrors(publicDir, contentDir, includedByHugo(process.env), new Date(), netlify).then((errors) => {
     if (errors.length > 0) {
       console.error(`The self-healing links of the build in ${publicDir} are broken:`);
       errors.forEach((error) => console.error(`- ${error}`));

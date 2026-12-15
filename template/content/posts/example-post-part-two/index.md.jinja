@@ -1,4 +1,4 @@
----
+{# Hugo's shortcodes sit in raw blocks, apart from Jinja's tags (#7). #}{% raw %}---
 title: Example Post, Part Two
 subtitle: Citations and a bibliography
 date: "2025-01-17"
@@ -15,9 +15,9 @@ keywords:
   - bibliography
 summary: The second of two example posts, showing inline citations and a generated list of references.
 description: The second of two example posts. It cites three public works and renders them as a list of references.
-projects:
+{% endraw %}{% if 'projects' in blog_sections %}projects:
   - example-project
-series:
+{% endif %}{% raw %}series:
   - example-series
 series_weight: 2
 params:
@@ -43,6 +43,6 @@ The `wiki` shortcode links a term to its Wikipedia entry, in short form as in {{
 
 ## Where to go from here
 
-See the [example project]({{% relref "/projects/example-project/" %}}) and the [whole series]({{% relref "/series/example-series" %}}).
+See the {% endraw %}{% if 'projects' in blog_sections %}{% raw %}[example project]({{% relref "/projects/example-project/" %}}) and the {% endraw %}{% endif %}{% raw %}[whole series]({{% relref "/series/example-series" %}}).
 
-{{< bibliography >}}
+{{< bibliography >}}{% endraw %}

@@ -62,11 +62,16 @@ permalinks:
   tags: '/tags/:slug/'
   categories: '/categories/:slug/'
   posts: '/posts/:slug/'
+{%- if 'projects' in blog_sections %}
   projects: '/projects/:slug/'
+{%- endif %}
+{%- if 'publications' in blog_sections %}
   publications: '/publications/:slug/'
+{%- endif %}
 disableAliases: false
 outputs:
-  home: [HTML, headers, redirects, backlinks, purlmap, LLM]
+  # On Netlify, the home also writes the _headers of the Netlify module and the rules of _redirects.
+  home: [HTML, {% if blog_hosting == 'netlify' %}headers, redirects, {% endif %}backlinks, purlmap, LLM]
   section: [HTML, RSS]
 imaging:
   resampleFilter: lanczos
@@ -77,8 +82,12 @@ taxonomies:
   tag: tags
   category: categories
   author: authors
+{%- if 'projects' in blog_sections %}
   project: projects
+{%- endif %}
+{%- if 'publications' in blog_sections %}
   publication_type: publication_types
+{%- endif %}
   series: series
   article: articles
 markup:

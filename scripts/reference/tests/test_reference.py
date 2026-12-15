@@ -155,7 +155,7 @@ class StructuredDataTest(unittest.TestCase):
 
     def test_every_post_page_holds_one_blog_posting(self):
         # modules/blox types a page BlogPosting only when the page is of type blog.
-        posts = sorted(path.parent.name for path in (support.ROOT / "template" / "content" / "posts").glob("*/index.md"))
+        posts = sorted(path.parent.name for path in (support.reference_stamp() / "content" / "posts").glob("*/index.md"))
         recorded = sorted(
             name.split("/")[2]
             for name in read_reference(REFERENCE)

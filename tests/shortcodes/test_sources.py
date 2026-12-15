@@ -43,7 +43,9 @@ class GuideTest(unittest.TestCase):
         example = section(self.guide, "### Working Example")
         posts = re.findall(r"`(content/posts/[\w-]+/)`", example)
         self.assertTrue(posts, "the working example names no post")
-        missing = [post for post in posts if not (support.TEMPLATE / post / "index.md").is_file()]
+        # A post whose text depends on an answer of the scaffold is a Jinja template of its index.md (#7).
+        sources = ["index.md", "index.md.jinja"]
+        missing = [post for post in posts if not any((support.TEMPLATE / post / name).is_file() for name in sources)]
         self.assertEqual(missing, [])
 
     def test_the_working_example_cites_keys_of_that_post(self):

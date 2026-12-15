@@ -1,4 +1,4 @@
----
+{# Hugo's shortcodes sit in raw blocks, apart from Jinja's tags (#7). #}{% raw %}---
 title: Example Post, Part One
 subtitle: Opening an example series
 date: "2025-01-10"
@@ -13,9 +13,9 @@ keywords:
   - example series
 description: The first of two example posts. It shows the series navigation and an internal link to the next part.
 summary: The first of two example posts, showing the series navigation and an internal link.
-projects:
+{% endraw %}{% if 'projects' in blog_sections %}projects:
   - example-project
-series:
+{% endif %}{% raw %}series:
   - example-series
 series_weight: 1
 params:
@@ -40,4 +40,4 @@ A post can link to a knowledge-base article, such as the one on {{< article "Cla
 
 ## What comes next
 
-The [next post]({{% relref "/posts/example-post-part-two" %}}) in this series shows inline citations and a generated list of references. Both posts belong to the [example project]({{% relref "/projects/example-project" %}}).
+The [next post]({{% relref "/posts/example-post-part-two" %}}) in this series shows inline citations and a generated list of references.{% endraw %}{% if 'projects' in blog_sections %}{% raw %} Both posts belong to the [example project]({{% relref "/projects/example-project" %}}).{% endraw %}{% endif %}{% raw %}{% endraw %}

@@ -11,6 +11,8 @@ main:
   - name: Series
     url: series/
     weight: 25
+{%- if 'projects' in blog_sections %}
   - name: Projects
     url: projects/
     weight: 30
+{%- endif %}

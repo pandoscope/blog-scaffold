@@ -5,7 +5,9 @@
 ############################
 
 imports:
+{%- if blog_hosting == 'netlify' %}
   - path: github.com/HugoBlox/kit/modules/integrations/netlify
+{%- endif %}
   - path: github.com/HugoBlox/kit/modules/blox
 
 # Install any Hugo Blox within the `hugo-blox/blox/` folder
