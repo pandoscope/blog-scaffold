@@ -17,12 +17,22 @@
         {
           "@type": "ListItem",
           "item": {
+            "@id": "https://example.org/docs/sources/",
+            "@type": "WebPage",
+            "name": "Docs from other repositories",
+            "url": "https://example.org/docs/sources/"
+          },
+          "position": 1
+        },
+        {
+          "@type": "ListItem",
+          "item": {
             "@id": "https://example.org/docs/writing/",
             "@type": "WebPage",
             "name": "Writing docs",
             "url": "https://example.org/docs/writing/"
           },
-          "position": 1
+          "position": 2
         },
         {
           "@type": "ListItem",
@@ -32,11 +42,11 @@
             "name": "Getting started",
             "url": "https://example.org/docs/getting-started/"
           },
-          "position": 2
+          "position": 3
         }
       ],
       "itemListOrder": "Descending",
-      "numberOfItems": 2
+      "numberOfItems": 3
     },
     "name": "Docs",
     "url": "https://example.org/docs/"

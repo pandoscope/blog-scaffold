@@ -20,11 +20,13 @@
       "/docs/writing/links/",
       "/docs/writing/reference/",
       "/docs/writing/reference/front-matter/",
+      "/docs/sources/",
       "/docs/getting-started/",
       "/docs/writing/",
       "/docs/writing/links/",
       "/docs/writing/reference/",
-      "/docs/writing/reference/front-matter/"
+      "/docs/writing/reference/front-matter/",
+      "/docs/sources/"
     ],
     "links": []
   },
@@ -51,19 +53,62 @@
       "/docs/writing/links/",
       "/docs/writing/reference/",
       "/docs/writing/reference/front-matter/",
+      "/docs/sources/",
       "/docs/getting-started/",
       "/docs/writing/",
       "/docs/writing/links/",
       "/docs/writing/reference/",
-      "/docs/writing/reference/front-matter/"
+      "/docs/writing/reference/front-matter/",
+      "/docs/sources/"
     ],
     "links": [
       "https://example.org/docs/",
       "/docs/writing/",
+      "/docs/sources/",
       "/docs/writing/links/",
       "/docs/writing/links/#a-link-to-a-heading",
       "/docs/writing/reference/",
-      "/docs/writing/reference/"
+      "/docs/writing/reference/",
+      "/docs/sources/"
+    ]
+  },
+  "/docs/sources/": {
+    "title": "Docs from other repositories | Example Blog",
+    "menu": [
+      "/",
+      "/posts/",
+      "/series/",
+      "/projects/",
+      "/docs/"
+    ],
+    "sidebar": [
+      "/posts/",
+      "/posts/example-post-part-two--72icepdm5/",
+      "/posts/example-post-part-one--72fzmb82r/",
+      "/publications/",
+      "/publications/example-thesis-2013--10.5555-example.12345678/",
+      "/docs/",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/sources/",
+      "#name-a-source",
+      "#how-a-build-gets-the-files",
+      "#what-becomes-a-page",
+      "#links",
+      "/docs/getting-started/",
+      "/docs/writing/",
+      "/docs/writing/links/",
+      "/docs/writing/reference/",
+      "/docs/writing/reference/front-matter/",
+      "/docs/sources/"
+    ],
+    "links": [
+      "https://example.org/docs/",
+      "/docs/writing/links/",
+      "/docs/getting-started/"
     ]
   },
   "/docs/writing/": {
@@ -87,11 +132,13 @@
       "/docs/writing/links/",
       "/docs/writing/reference/",
       "/docs/writing/reference/front-matter/",
+      "/docs/sources/",
       "/docs/getting-started/",
       "/docs/writing/",
       "/docs/writing/links/",
       "/docs/writing/reference/",
-      "/docs/writing/reference/front-matter/"
+      "/docs/writing/reference/front-matter/",
+      "/docs/sources/"
     ],
     "links": [
       "https://example.org/docs/",
@@ -124,11 +171,13 @@
       "#a-broken-link",
       "/docs/writing/reference/",
       "/docs/writing/reference/front-matter/",
+      "/docs/sources/",
       "/docs/getting-started/",
       "/docs/writing/",
       "/docs/writing/links/",
       "/docs/writing/reference/",
-      "/docs/writing/reference/front-matter/"
+      "/docs/writing/reference/front-matter/",
+      "/docs/sources/"
     ],
     "links": [
       "https://example.org/docs/",
@@ -159,11 +208,13 @@
       "/docs/writing/links/",
       "/docs/writing/reference/",
       "/docs/writing/reference/front-matter/",
+      "/docs/sources/",
       "/docs/getting-started/",
       "/docs/writing/",
       "/docs/writing/links/",
       "/docs/writing/reference/",
-      "/docs/writing/reference/front-matter/"
+      "/docs/writing/reference/front-matter/",
+      "/docs/sources/"
     ],
     "links": [
       "https://example.org/docs/",
@@ -193,11 +244,13 @@
       "/docs/writing/links/",
       "/docs/writing/reference/",
       "/docs/writing/reference/front-matter/",
+      "/docs/sources/",
       "/docs/getting-started/",
       "/docs/writing/",
       "/docs/writing/links/",
       "/docs/writing/reference/",
-      "/docs/writing/reference/front-matter/"
+      "/docs/writing/reference/front-matter/",
+      "/docs/sources/"
     ],
     "links": [
       "https://example.org/docs/",

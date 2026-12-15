@@ -5,6 +5,7 @@ allow: /
 
 - [Docs](https://example.org/docs/): How this site's docs section works.
 - [Getting started](https://example.org/docs/getting-started/): Turn the docs section on and find your way around it.
+- [Docs from other repositories](https://example.org/docs/sources/): Show the docs folder of another repository as a section of these docs, without a copy in this one.
 - [Writing docs](https://example.org/docs/writing/): How the pages of the docs section are laid out.
 - [Links between pages](https://example.org/docs/writing/links/): Link pages with relative Markdown links, as on the forge.
 - [Reference](https://example.org/docs/writing/reference/): The front matter a docs page takes.
