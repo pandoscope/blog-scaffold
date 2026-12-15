@@ -1,5 +1,5 @@
 # The Copier scaffold (#7): the questions of copier.yml, the stamps they
-# render, and builds of those stamps with the pinned Hugo.
+# render, builds of those stamps with the pinned Hugo, and the leak scan.
 name: Scaffold
 
 on:
@@ -50,3 +50,19 @@ jobs:
         env:
           HUGO: ${{ runner.temp }}/hugo/hugo
         run: python3 -m unittest discover -s tests/scaffold
+
+  # The identity strings are the entries of PUSH_BLOCKLIST, the secret the
+  # agentic gates read; the scan fails when the secret is missing.
+  leaks:
+    name: "no identity string in the scaffold or its stamp"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Install the pinned Copier
+        run: pipx install "copier==$(cat scripts/scaffold/copier-version)"
+
+      - name: Scan the scaffold and a stamp
+        env:
+          PUSH_BLOCKLIST: ${{ secrets.PUSH_BLOCKLIST }}
+        run: python3 scripts/scaffold/leaks.py
