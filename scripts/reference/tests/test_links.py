@@ -20,6 +20,7 @@ START = page(
 - [external](https://example.com/x)
 - [feed](index.xml)
 - [notes](guide/notes.txt)
+- [license](../posts/a/LICENSE)
 - [same](#overview)
 - [mail](mailto:someone@example.org)
 - [rooted](/docs/)
@@ -37,9 +38,12 @@ CONTENT = {
     "docs/guide/README.md": page("Guide readme", "readme"),
     "docs/guide/notes.txt": "notes",
     "posts/a/index.md": page(
-        "A", "[bundle](../b/index.md), [folder](../b/), [diagram](diagram.svg) and [plot](../b/img/plot.png)"
+        "A",
+        "[bundle](../b/index.md), [folder](../b/), [diagram](diagram.svg), [plot](../b/img/plot.png)"
+        " and [license](LICENSE)",
     ),
     "posts/a/diagram.svg": "<svg/>",
+    "posts/a/LICENSE": "license",
     "posts/b/index.md": page("B", "b"),
     "posts/b/img/plot.png": "png",
 }
@@ -114,6 +118,10 @@ class ResolvedLinksTest(unittest.TestCase):
     def test_resolves_a_link_to_a_resource_of_a_section(self):
         self.assertIn('<a href="/docs/guide/notes.txt">notes</a>', self.html("/docs/start/"))
 
+    def test_resolves_a_link_to_a_file_without_an_extension(self):
+        self.assertIn('<a href="/posts/a/LICENSE">license</a>', self.html("/posts/a/"))
+        self.assertIn('<a href="/posts/a/LICENSE">license</a>', self.html("/docs/start/"))
+
     def test_resolves_a_link_to_an_output_of_a_page(self):
         # The feed of the section docs/, as the series pages of template/ link theirs.
         self.assertIn('<a href="/docs/index.xml">feed</a>', self.html("/docs/start/"))
@@ -156,6 +164,12 @@ class BrokenLinksTest(unittest.TestCase):
 
     def test_a_link_to_a_missing_file_that_is_no_markdown_fails_the_build(self):
         self.assert_fails_naming("[x](guide/missing.png)", "content/docs/start.md", '"guide/missing.png"')
+
+    def test_a_link_to_a_missing_folder_without_a_slash_fails_the_build(self):
+        self.assert_fails_naming("[x](nowhere)", "content/docs/start.md", '"nowhere"')
+
+    def test_a_link_to_a_file_with_a_slash_fails_the_build(self):
+        self.assert_fails_naming("[x](../posts/a/LICENSE/)", "content/docs/start.md", '"../posts/a/LICENSE/"')
 
     def test_a_link_to_a_missing_heading_fails_the_build(self):
         self.assert_fails_naming(

@@ -8,9 +8,9 @@
     destination: the destination as written, for messages.
   Returns:
     The target page's URL, with the query and fragment of the link;
-    a target page is a Markdown file, a folder, or a folder's _index.md, index.md or README.md.
-    The target file's URL, with the query and fragment of the link, when the path ends in another extension:
-    a resource of a page, e.g. an image, or an output of a page, e.g. "index.xml";
+    a target page is a Markdown file, a folder that holds no file of that name, or a folder's _index.md, index.md or README.md.
+    The target file's URL, with the query and fragment of the link, when the path names a file of the site:
+    a resource of a page, e.g. an image or LICENSE, or an output of a page, e.g. "index.xml";
     links/find-file.html finds it.
     The destination unchanged when it is a fragment alone.
   Errors:
@@ -41,52 +41,18 @@
   {{- if or (eq $joined "..") (strings.HasPrefix $joined "../") -}}
     {{- /* DECISION:SCOPE — A link that leaves the content tree fails until #9 decides where it points. */ -}}
     {{- errorf "The link %q in content/%s leaves the content tree" $destination $source -}}
-  {{- else if or (not $ext) (eq $ext ".md") -}}
-    {{- $logical := printf "/%s" (strings.TrimSuffix ".md" $joined) -}}
-    {{- $folder := $logical -}}
-    {{- if in (slice "_index" "index" "readme") (lower (path.Base $logical)) -}}
-      {{- $folder = path.Dir $logical -}}
-    {{- end -}}
-    {{- $target := or (site.GetPage $folder) (site.GetPage $logical) -}}
-    {{- $named := true -}}
-    {{- if eq $ext ".md" -}}
-      {{- $named = false -}}
-      {{- range slice (site.GetPage $folder) (site.GetPage $logical) -}}
-        {{- with .File -}}
-          {{- if eq (lower .Path) (lower $joined) -}}
-            {{- $named = true -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
-    {{- if not $target -}}
-      {{- errorf "The link %q in content/%s points to %s, from which no page renders" $destination $source $logical -}}
-    {{- else if not $named -}}
-      {{- errorf "The link %q in content/%s points to content/%s, which does not exist" $destination $source $joined -}}
-    {{- else -}}
-      {{- $href = $target.RelPermalink -}}
-      {{- with $url.RawQuery -}}
-        {{- $href = printf "%s?%s" $href . -}}
-      {{- end -}}
-      {{- with $url.Fragment -}}
-        {{- if $target.Fragments.Identifiers.Contains . -}}
-          {{- $href = printf "%s#%s" $href . -}}
-        {{- else -}}
-          {{- $targetName := $target.Path -}}
-          {{- with $target.File }}{{ $targetName = printf "content/%s" .Path }}{{ end -}}
-          {{- errorf "The link %q in content/%s points to the heading #%s, which %s lacks" $destination $source . $targetName -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
   {{- else -}}
     {{- /* DECISION:SCOPE — A file of the site is a file of the content tree, which Hugo makes a page resource,
       or an output of a page, such as a section's feed: what a path relative to the linking file can reach.
       A file of static/ lies outside the content tree, so a link to it leaves the tree.
       Alternative: also look for static/<path> with os.FileExists, which sees no static file of a module. */ -}}
-    {{- $file := partial "links/find-file.html" $joined -}}
-    {{- if not $file -}}
-      {{- errorf "The link %q in content/%s points to content/%s, which is no file of the site" $destination $source $joined -}}
-    {{- else -}}
+    {{- /* What exists tells a file from a folder, so a file without an extension, such as LICENSE, resolves;
+      a path that ends in a slash names a folder, and a Markdown file names a page. */ -}}
+    {{- $file := false -}}
+    {{- if and (ne $ext ".md") (not (strings.HasSuffix $url.Path "/")) -}}
+      {{- $file = partial "links/find-file.html" $joined -}}
+    {{- end -}}
+    {{- if $file -}}
       {{- $href = $file.RelPermalink -}}
       {{- with $url.RawQuery -}}
         {{- $href = printf "%s?%s" $href . -}}
@@ -94,6 +60,45 @@
       {{- with $url.Fragment -}}
         {{- $href = printf "%s#%s" $href . -}}
       {{- end -}}
+    {{- else if or (not $ext) (eq $ext ".md") -}}
+      {{- $logical := printf "/%s" (strings.TrimSuffix ".md" $joined) -}}
+      {{- $folder := $logical -}}
+      {{- if in (slice "_index" "index" "readme") (lower (path.Base $logical)) -}}
+        {{- $folder = path.Dir $logical -}}
+      {{- end -}}
+      {{- $target := or (site.GetPage $folder) (site.GetPage $logical) -}}
+      {{- $named := true -}}
+      {{- if eq $ext ".md" -}}
+        {{- $named = false -}}
+        {{- range slice (site.GetPage $folder) (site.GetPage $logical) -}}
+          {{- with .File -}}
+            {{- if eq (lower .Path) (lower $joined) -}}
+              {{- $named = true -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if not $target -}}
+        {{- errorf "The link %q in content/%s points to %s, from which no page renders" $destination $source $logical -}}
+      {{- else if not $named -}}
+        {{- errorf "The link %q in content/%s points to content/%s, which does not exist" $destination $source $joined -}}
+      {{- else -}}
+        {{- $href = $target.RelPermalink -}}
+        {{- with $url.RawQuery -}}
+          {{- $href = printf "%s?%s" $href . -}}
+        {{- end -}}
+        {{- with $url.Fragment -}}
+          {{- if $target.Fragments.Identifiers.Contains . -}}
+            {{- $href = printf "%s#%s" $href . -}}
+          {{- else -}}
+            {{- $targetName := $target.Path -}}
+            {{- with $target.File }}{{ $targetName = printf "content/%s" .Path }}{{ end -}}
+            {{- errorf "The link %q in content/%s points to the heading #%s, which %s lacks" $destination $source . $targetName -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else -}}
+      {{- errorf "The link %q in content/%s points to content/%s, which is no file of the site" $destination $source $joined -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
