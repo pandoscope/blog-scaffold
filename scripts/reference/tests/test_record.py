@@ -11,7 +11,8 @@ from pathlib import Path
 
 import support
 from build import HugoError
-from record import main
+from record import ANSWERS, main
+from stamp import StampError
 
 DEFECTS = [
     {
@@ -154,6 +155,60 @@ class RecordCommandTest(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = main(["--pinned-hugo-version"], self.template, self.ref)
         self.assertEqual((code, out.getvalue()), (0, "0.136.5\n"))
+
+
+class StampedRecordTest(unittest.TestCase):
+    """Given no site, the recorder builds a stamp of the scaffold, rendered with the reference answers (#7)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.root = self.tmp / "repo"
+        (self.root / "template").mkdir(parents=True)
+        (self.root / "copier.yml").write_text("_subdirectory: template\n")
+        (self.root / "template" / "hugo.yaml.jinja").write_text("title: {{ blog_title }}\n")
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.site = self.tmp / "site"
+        support.write_site(self.site)
+        self.hugo = support.fake_hugo(self.tmp, self.site)
+        self.npm = support.fake_npm(self.tmp)
+        self.copier = support.fake_copier(self.tmp)
+        self.ref = self.tmp / "reference"
+        self.ref.mkdir()
+        (self.ref / "defects.json").write_text(json.dumps(DEFECTS))
+
+    def run_main(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = main(["--hugo", self.hugo, "--npm", self.npm, "--copier", self.copier], ref_dir=self.ref, root=self.root)
+        return code, out.getvalue()
+
+    def test_renders_the_scaffold_with_the_reference_answers(self):
+        code, _ = self.run_main()
+        self.assertEqual(code, 0)
+        log = json.loads((self.tmp / "copier-log.json").read_text())
+        self.assertEqual(log["answers"], json.loads(ANSWERS.read_text()))
+        self.assertEqual(log["staged"], ["copier.yml", "template/hugo.yaml.jinja"])
+
+    def test_builds_the_stamp(self):
+        self.run_main()
+        self.assertIn("/posts/two--id/\n", (self.ref / "urls.txt").read_text())
+
+    def test_a_failed_stamp_stops_the_recorder(self):
+        os.environ["FAKE_COPIER_FAIL"] = "1"
+        self.addCleanup(os.environ.pop, "FAKE_COPIER_FAIL", None)
+        with self.assertRaisesRegex(StampError, "copier says no"):
+            self.run_main()
+
+
+class ReferenceAnswersTest(unittest.TestCase):
+    def setUp(self):
+        self.answers = json.loads(ANSWERS.read_text())
+
+    def test_turn_on_every_optional_section(self):
+        self.assertEqual(sorted(self.answers["blog_sections"]), ["projects", "publications"])
+
+    def test_deploy_to_netlify(self):
+        self.assertEqual(self.answers["blog_hosting"], "netlify")
 
 
 if __name__ == "__main__":
