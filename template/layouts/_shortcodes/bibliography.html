@@ -6,21 +6,21 @@
 
 {{/* Get citation style from site params, default to "apa" */}}
 {{- $citationStyle := .Site.Params.bibliography.style | default "apa" -}}
-{{- $showAccessDate := .Site.Params.bibliography.showAccessDate | default true -}}
-{{- $linkDOI := .Site.Params.bibliography.linkDOI | default true -}}
-{{- $linkISBN := .Site.Params.bibliography.linkISBN | default true -}}
-{{- $showPublisher := .Site.Params.bibliography.showPublisher | default true -}}
-{{- $showPages := .Site.Params.bibliography.showPages | default true -}}
-{{- $showVolume := .Site.Params.bibliography.showVolume | default true -}}
+{{- $showAccessDate := partial "citations/switch.html" "showAccessDate" -}}
+{{- $linkDOI := partial "citations/switch.html" "linkDOI" -}}
+{{- $linkISBN := partial "citations/switch.html" "linkISBN" -}}
+{{- $showPublisher := partial "citations/switch.html" "showPublisher" -}}
+{{- $showPages := partial "citations/switch.html" "showPages" -}}
+{{- $showVolume := partial "citations/switch.html" "showVolume" -}}
 
-<section class="bibliography" itemscope>
+<section class="bibliography" itemscope itemtype="https://schema.org/CreativeWork">
   <h2>References</h2>
   <ol class="references" role="list">
-    {{/* Collect all cited references from scratch pad */}}
+    {{/* Collect all cited references from the page store */}}
     {{- $citedRefs := slice -}}
     {{- range $bibData -}}
       {{- $key := .id -}}
-      {{- $cite_num := $.Page.Scratch.Get (printf "%s" $key) -}}
+      {{- $cite_num := $.Page.Store.Get (printf "%s" $key) -}}
       {{- if $cite_num -}}
         {{- $citedRefs = $citedRefs | append (dict "entry" . "number" $cite_num) -}}
       {{- end -}}
@@ -84,32 +84,21 @@
           </span>
 
           {{/* Year/Date */}}
-            {{- $year := "" -}}
-            {{- $month := "" -}}
-            {{- $day := "" -}}
-            {{- with index $entry "issued" }}
-              {{- with index . "date-parts" }}
-                {{- with index . 0 }}
-                  {{- if gt (len .) 0 }}{{- $year = index . 0 -}}{{- end -}}
-                  {{- if gt (len .) 1 }}{{- $month = index . 1 -}}{{- end -}}
-                  {{- if gt (len .) 2 }}{{- $day = index . 2 -}}{{- end -}}
-                {{- end -}}
-              {{- end }}
-            {{- end }}
-            {{- if $year -}}
-              {{- if and (or (eq $entry.type "webpage") (eq $entry.type "post-weblog")) $month $day -}}
-                <time class="year" itemprop="datePublished" datetime="{{ $year }}-{{ printf "%02d" $month }}-{{ printf "%02d" $day }}">
-                  ({{ $year }}, {{ index $.Site.Data.months (printf "%d" $month) }} {{ $day }}).
+            {{- $issued := partial "citations/date-parts.html" (dict "date" (index $entry "issued") "id" $entry.id "field" "issued") -}}
+            {{- if $issued.year -}}
+              {{- if and (or (eq $entry.type "webpage") (eq $entry.type "post-weblog")) $issued.month $issued.day -}}
+                <time class="year" itemprop="datePublished" datetime="{{ $issued.datetime }}">
+                  ({{ $issued.year }}, {{ $issued.monthName }} {{ $issued.day }}).
                 </time>
               {{- else -}}
-                <time class="year" itemprop="datePublished" datetime="{{ $year }}">
-                  ({{ $year }}).
+                <time class="year" itemprop="datePublished" datetime="{{ $issued.year }}">
+                  ({{ $issued.year }}).
                 </time>
               {{- end -}}
             {{- else -}}
-              <time class="year" itemprop="datePublished">
+              <span class="year">
                 (n.d.).
-              </time>
+              </span>
             {{- end -}}
 
           {{/* Title */}}
@@ -140,16 +129,17 @@
           {{- end -}}
 
           {{/* Volume, Issue, Pages */}}
-          {{- if and $showVolume (or $entry.volume $entry.issue $entry.page) -}}
+          {{- $volume := "" -}}
+          {{- if $showVolume -}}{{- $volume = $entry.volume -}}{{- end -}}
+          {{- $pages := "" -}}
+          {{- if $showPages -}}{{- $pages = $entry.page -}}{{- end -}}
+          {{- if or $volume $pages -}}
             <span class="publication-info">
-              {{- if $entry.volume -}}
-                {{- if $entry.issue -}}
-                  <em> {{ $entry.volume }} </em>({{ $entry.issue }}){{- if $entry.page -}}, {{ $entry.page }}{{- end -}}
-                {{- else -}}
-                  <em> {{ $entry.volume }} </em>{{- if $entry.page -}}, {{ $entry.page }}{{- end -}}
-                {{- end -}}
-              {{- else if $entry.page -}}
-                {{ $entry.page }}
+              {{- with $volume -}}
+                <em> {{ . }} </em>{{- with $entry.issue -}}({{ . }}){{- end -}}
+              {{- end -}}
+              {{- with $pages -}}
+                {{- if $volume -}}, {{ end -}}{{ . }}
               {{- end -}}{{- if not (or $entry.DOI $entry.URL) -}}.{{- end -}}
             </span>
           {{- end -}}
@@ -157,25 +147,25 @@
           {{/* Publisher */}}
           {{- if and $showPublisher $entry.publisher (ne $entry.type "webpage") (ne $entry.type "post-weblog") -}}
             <span class="publisher" itemprop="publisher">
-              {{ $entry.publisher }}{{- if $entry.publisherPlace -}}, {{ $entry.publisherPlace }}{{- end -}}{{- if not (or $entry.DOI $entry.URL) -}}.{{- end -}}
+              {{ $entry.publisher }}{{- with index $entry "publisher-place" -}}, {{ . }}{{- end -}}{{- if not (or $entry.DOI $entry.URL) -}}.{{- end -}}
             </span>
           {{- end -}}
 
           {{/* DOI/ISBN/URL */}}
           {{- if $entry.DOI -}}
             <span class="DOI" itemprop="identifier" itemscope itemtype="https://schema.org/PropertyValue">
-              <meta itemprop="propertyID" content="DOI">
+              <meta itemprop="propertyID" content="DOI"><meta itemprop="value" content="{{ $entry.DOI }}">
               {{- if $linkDOI -}}
-                 <a href="https://doi.org/{{ $entry.DOI }}" target="_blank" rel="noopener" itemprop="value">https://doi.org/{{ $entry.DOI }}</a>
+                 <a href="https://doi.org/{{ $entry.DOI }}" target="_blank" rel="noopener">https://doi.org/{{ $entry.DOI }}</a>
               {{- else -}}
                  https://doi.org/{{ $entry.DOI }}
               {{- end -}}
             </span>
           {{- else if $entry.ISBN -}}
             <span class="ISBN" itemprop="identifier" itemscope itemtype="https://schema.org/PropertyValue">
-              <meta itemprop="propertyID" content="ISBN">
+              <meta itemprop="propertyID" content="ISBN"><meta itemprop="value" content="{{ $entry.ISBN }}">
               {{- if and $linkISBN $entry.URL -}}
-                ISBN: <a href="{{ $entry.URL }}" target="_blank" rel="noopener" itemprop="value">{{ $entry.ISBN }}</a>
+                ISBN: <a href="{{ $entry.URL }}" target="_blank" rel="noopener">{{ $entry.ISBN }}</a>
               {{- else -}}
                 ISBN: {{ $entry.ISBN }}
               {{- end -}}
@@ -189,18 +179,14 @@
           {{/* Accessed Date and URL for Web Pages */}}
           {{- if and (or (eq $entry.type "webpage") (eq $entry.type "post-weblog") (eq $entry.type "entry-encyclopedia")) $entry.URL -}}
             <span class="web-citation">
-              {{- if and $showAccessDate $entry.accessed -}}
+              {{- if $showAccessDate -}}
                 {{- with index $entry "accessed" }}
-                  {{- with index . "date-parts" }}
-                    {{- with index . 0 }}
-                      {{- $year := index . 0 -}}
-                      {{- $month := index . 1 -}}
-                      {{- $day := index . 2 -}}
-                      <time class="accessed" datetime="{{ $year }}-{{ printf "%02d" $month }}-{{ printf "%02d" $day }}">
-                        Retrieved {{ index $.Site.Data.months (printf "%d" $month) }} {{ $day }}, {{ $year }}, from
+                  {{- $accessed := partial "citations/date-parts.html" (dict "date" . "id" $entry.id "field" "accessed") -}}
+                  {{- if $accessed.year -}}
+                      <time class="accessed" datetime="{{ $accessed.datetime }}">
+                        Retrieved {{ with $accessed.monthName }}{{ . }} {{ end }}{{ with $accessed.day }}{{ . }}, {{ end }}{{ $accessed.year }}, from
                       </time>
-                    {{- end -}}
-                  {{- end }}
+                  {{- end -}}
                 {{- end }}
               {{- end -}}
               <a href="{{ $entry.URL }}" target="_blank" rel="noopener" itemprop="url">{{ $entry.URL }}</a>

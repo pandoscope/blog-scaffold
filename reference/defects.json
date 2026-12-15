@@ -1,14 +1,6 @@
 [
   {
     "ticket": "pandoscope/blog-scaffold#1",
-    "defect": "A reference date renders with a broken datetime and an empty month name.",
-    "evidence": [
-      {"file": "citations.html", "contains": "datetime=\"2014-%!d(float64=02)-%!d(float64=25)\">(2014, 25)."},
-      {"file": "citations.html", "contains": "datetime=\"2025-%!d(float64=01)-%!d(float64=06)\">\nRetrieved 6, 2025, from"}
-    ]
-  },
-  {
-    "ticket": "pandoscope/blog-scaffold#1",
     "defect": "A project gets a persistent ID but is missing from purls.json.",
     "evidence": [
       {"file": "urls.txt", "contains": "/projects/example-project--72fx4cdww/"},

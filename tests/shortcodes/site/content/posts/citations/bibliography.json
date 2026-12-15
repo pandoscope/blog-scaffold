@@ -1,0 +1,53 @@
+[
+  {
+    "id": "unused",
+    "type": "book",
+    "title": "A Book Nobody Cites",
+    "author": [{"family": "Nobody", "given": "Anne"}],
+    "issued": {"date-parts": [[1999]]}
+  },
+  {
+    "id": "web",
+    "type": "webpage",
+    "container-title": "W3C Recommendation",
+    "publisher": "World Wide Web Consortium",
+    "publisher-place": "Cambridge, MA",
+    "title": "RDF 1.1 Concepts and Abstract Syntax",
+    "URL": "https://www.w3.org/TR/rdf11-concepts/",
+    "author": [
+      {"family": "Cyganiak", "given": "Richard"},
+      {"family": "Wood", "given": "David"}
+    ],
+    "accessed": {"date-parts": [["2025", "01", "06"]]},
+    "issued": {"date-parts": [[2014, 2, 25]]}
+  },
+  {
+    "id": "journal",
+    "type": "article-journal",
+    "container-title": "Bell System Technical Journal",
+    "DOI": "10.1002/j.1538-7305.1948.tb01338.x",
+    "issue": "3",
+    "page": "379-423",
+    "title": "A Mathematical Theory of Communication",
+    "volume": "27",
+    "author": [{"family": "Shannon", "given": "Claude E."}],
+    "issued": {"date-parts": [["1948", 7]]}
+  },
+  {
+    "id": "report",
+    "type": "report",
+    "title": "An Internal Report",
+    "author": [{"literal": "Example Group"}]
+  },
+  {
+    "id": "book",
+    "type": "book",
+    "title": "An Example Book",
+    "publisher": "Example Press",
+    "publisher-place": "Cambridge, MA",
+    "ISBN": "978-0-00-000000-2",
+    "URL": "https://example.org/an-example-book",
+    "author": [{"family": "Writer", "given": "Wendy"}],
+    "issued": {"date-parts": [[2001]]}
+  }
+]

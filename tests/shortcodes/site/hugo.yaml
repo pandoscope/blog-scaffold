@@ -1,0 +1,10 @@
+# The example site of the citation shortcodes.
+# tests/shortcodes/support.py builds a copy of it with the layouts of template/ laid over its own.
+# The base URL has a path, so a link that ignores the base URL shows.
+baseURL: https://example.org/blog/
+title: Citation shortcodes
+languageCode: en
+disableKinds: [rss, sitemap, robotsTXT]
+taxonomies:
+  series: series
+  article: articles

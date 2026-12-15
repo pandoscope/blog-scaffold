@@ -54,8 +54,29 @@ class ExtractTest(unittest.TestCase):
         self.assertEqual(len(lines), 3)
         self.assertIn("<cite class=inline-citation-number itemscope>", markup)
         self.assertIn("\n<section class=bibliography itemscope><h2>References</h2>", markup)
-        self.assertTrue(markup.endswith("</ol></section>\n"))
-        self.assertNotIn("<style>", markup)
+
+    def test_citation_markup_records_the_style_blocks_of_the_shortcodes(self):
+        markup = citation_markup(self.site)
+        self.assertEqual(markup.count("<style>.inline-citation{font-style:normal}</style>"), 2)
+        self.assertEqual(markup.count("<style>.bibliography{margin-top:2rem}</style>"), 1)
+        self.assertTrue(markup.endswith("</ol></section>\n<style>.bibliography{margin-top:2rem}</style>\n"))
+
+    def test_citation_markup_skips_other_style_blocks(self):
+        self.assertNotIn(".x{}", citation_markup(self.site))
+
+    def test_citation_markup_keeps_the_order_of_the_page(self):
+        markup = citation_markup(self.site)
+        order = [
+            "\n<cite class=inline-citation ",
+            "\n<style>.inline-citation",
+            "\n<cite class=inline-citation-number ",
+            "\n<section class=bibliography ",
+            "\n<style>.bibliography",
+        ]
+        positions = [markup.index(marker) for marker in order]
+        self.assertEqual(positions, sorted(positions))
+        between = markup[positions[2] : positions[3]]
+        self.assertIn("\n<style>.inline-citation", between)
 
     def test_citation_markup_skips_pages_without_citations(self):
         self.assertNotIn("/tags/", citation_markup(self.site))

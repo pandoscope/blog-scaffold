@@ -14,10 +14,10 @@ POST = textwrap.dedent(
     """\
     <!doctype html><html><head><script type=application/ld+json>{"@type":"BlogPosting","name":"Two"}</script>
     </head><body><p>See <cite class=inline-citation itemscope><a href=x>a paper</a>
-    <sup class=cite-num><a href=#ref-a>1</a></sup></cite> and
-    <cite class=inline-citation-number itemscope><sup class=cite-num><a href=#ref-b>2</a></sup></cite>.</p>
+    <sup class=cite-num><a href=#ref-a>1</a></sup></cite><style>.inline-citation{font-style:normal}</style> and
+    <cite class=inline-citation-number itemscope><sup class=cite-num><a href=#ref-b>2</a></sup></cite><style>.inline-citation{font-style:normal}</style>.</p>
     <section class=bibliography itemscope><h2>References</h2><ol><li id=ref-a><cite class=ref-content>A</cite></li>
-    <li id=ref-b><cite class=ref-content>B</cite></li></ol></section><style>.x{}</style></body></html>
+    <li id=ref-b><cite class=ref-content>B</cite></li></ol></section><style>.bibliography{margin-top:2rem}</style><style>.x{}</style></body></html>
     """
 )
 

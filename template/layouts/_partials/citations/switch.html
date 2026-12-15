@@ -1,0 +1,18 @@
+{{/*
+  A show or link switch of the bibliography shortcode, read from params.bibliography.
+
+  Context: the switch's name, e.g. "showAccessDate".
+  Returns: the switch's value; true when params.bibliography does not set it.
+  Errors: a value that is not a boolean fails the build naming the switch.
+*/}}
+{{- $value := true -}}
+{{- with site.Params.bibliography -}}
+  {{/* Hugo stores the names of parameters in lower case. */}}
+  {{- if isset . (lower $) -}}
+    {{- $value = index . (lower $) -}}
+  {{- end -}}
+{{- end -}}
+{{- if ne (printf "%T" $value) "bool" -}}
+  {{- errorf "bibliography: params.bibliography.%s is %v, a %T; it takes true or false" . $value $value -}}
+{{- end -}}
+{{- return $value -}}

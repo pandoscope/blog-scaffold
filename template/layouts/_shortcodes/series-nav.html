@@ -8,6 +8,8 @@
   {{/* Find the series page to get the proper title */}}
   {{ $seriesPage := .Site.GetPage (printf "/series/%s" $currentSeries) }}
   {{ $seriesTitle := $currentSeries | title }}
+  {{/* relURL keeps the path of the base URL, e.g. /blog/series/<series>/ under https://example.org/blog/. */}}
+  {{ $seriesURL := printf "series/%s/" ($currentSeries | urlize) | relURL }}
   {{ if $seriesPage }}
     {{ $seriesTitle = $seriesPage.Title }}
   {{ end }}
@@ -22,10 +24,10 @@
           </svg>
         </div>
         <div>
-          <div class="text-sm text-primary-600 dark:text-primary-300 font-medium">Post {{ $currentWeight }} of {{ $totalParts }} in the <a href="/series/{{ $currentSeries | urlize }}/" class="text-primary-600 dark:text-primary-300">{{ $seriesTitle }}</a> series</div>
+          <div class="text-sm text-primary-600 dark:text-primary-300 font-medium">Post {{ $currentWeight }} of {{ $totalParts }} in the <a href="{{ $seriesURL }}" class="text-primary-600 dark:text-primary-300">{{ $seriesTitle }}</a> series</div>
         </div>
       </div>
-      <a href="/series/{{ $currentSeries | urlize }}/" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 text-sm font-medium">
+      <a href="{{ $seriesURL }}" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 text-sm font-medium">
         View All →
       </a>
     </div>
