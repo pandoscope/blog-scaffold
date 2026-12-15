@@ -2,6 +2,25 @@
 
 Scaffold for a Hugo blog with semantic citations and self-healing links. A Copier template, not a GitHub template repository.
 
+## Stamping a blog
+
+Copier asks for the site's title, URL, owner and the other answers of [`copier.yml`](copier.yml),
+renders `template/` into the new blog, and keeps the answers in `.copier-answers.blog.yml`:
+
+```bash
+copier copy gh:pandoscope/blog-scaffold my-blog
+```
+
+A later version of the scaffold reaches the blog with an update.
+The example content was seeded once and belongs to the blog, so an update leaves it alone:
+
+```bash
+copier update --answers-file .copier-answers.blog.yml
+```
+
+The answers file is the scaffold's own,
+so a repository stamped by the agentic template takes the blog on top, each stamp with its own updates.
+
 ## Glossary
 
 Terms this repository uses, defined in [`docs/glossary/`](docs/glossary/).

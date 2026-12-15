@@ -43,5 +43,8 @@ and names the family in `typography.families` or in a pack of its own.
 
 ## The site in template/
 
-`template/` sets no font pack, so it uses the `modern` pack and ships no font files of its own.
-The reference build lists both bundled files in `reference/urls.txt`.
+The Copier question `blog_font` names the pack in `params.hugoblox.typography.pack` of the stamp.
+Its default, `modern`, and `system` make no third-party request;
+its help text says so.
+`template/` ships no font files of its own.
+The reference build uses `modern` and lists both bundled files in `reference/urls.txt`.
