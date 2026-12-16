@@ -21,6 +21,42 @@ copier update --answers-file .copier-answers.blog.yml
 The answers file is the scaffold's own,
 so a repository stamped by the agentic template takes the blog on top, each stamp with its own updates.
 
+### Releases
+
+Each merge to `main` that brings a feature or a fix is a release:
+the job "release (semantic-release)" of [`release.yml`](.github/workflows/release.yml) reads the conventional commits since the last tag,
+and tags the next version as `v<version>` with a GitHub Release.
+
+A stamp carries the workflow `.github/workflows/blog-scaffold-update.yml`,
+which updates the blog to the newest release with `copier update`
+and opens a pull request from the branch `chore/blog-scaffold-update-<version>`.
+It runs when the release job tells the repository of a release, weekly, and by hand.
+The release job tells each repository of the scaffold's owner that carries `.copier-answers.blog.yml`,
+through the release bot; a blog of another owner gets the update on the weekly run.
+The workflow opens the pull request with `GITHUB_TOKEN`,
+so the repository needs the setting "Allow GitHub Actions to create and approve pull requests".
+A conflict of the update stays in its file as Copier's markers, for the pull request to resolve.
+
+## The answer sets
+
+CI renders each answer set of [`scripts/scaffold/answer-sets/`](scripts/scaffold/answer-sets) in a job of its own
+with [`scripts/scaffold/check_answer_set.py`](scripts/scaffold/check_answer_set.py):
+`copier copy`, then `npm test` and `npm run build` in the stamp,
+and the tests of the citation shortcodes and of the link hook with the layouts of the stamp.
+`npm run build` runs Hugo, the link validation and the search index.
+Together the answer sets take every hosting target, comments on and off, the docs section on and off,
+and each section on in one set and off in another; a test of `tests/scaffold/` keeps them so.
+To check an answer set by hand:
+
+```bash
+python3 scripts/scaffold/check_answer_set.py scripts/scaffold/answer-sets/static-publications.json
+```
+
+[`scripts/scaffold/check_update.py`](scripts/scaffold/check_update.py) stamps the release before `HEAD`,
+edits the stamp as a blog edits the pages the scaffold seeds,
+and fails when `copier update` to `HEAD` leaves a `.rej` file or a conflict marker.
+Before the first release, CI stamps the base of the pull request in its place, and says so in a warning.
+
 ## Authors
 
 A page names its authors by slug, in the `authors` list of its front matter.
