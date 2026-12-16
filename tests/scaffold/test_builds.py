@@ -3,6 +3,7 @@
 Needs Copier, the pinned Hugo ($HUGO), npm and Go, as the reference build does.
 """
 
+import base64
 import os
 import re
 import subprocess
@@ -156,11 +157,18 @@ class SectionBuildTest(BuildTestCase, unittest.TestCase):
         self.assertEqual(links_into(public, ["articles", "projects", "publications"]), [])
 
 
-def docs_repository(directory, files: dict[str, str]):
-    """Create a git repository in `directory` whose branch main holds `files`, path mapped to text; return its file:// URL."""
-    for name, text in files.items():
+# A PNG image of one pixel.
+PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+
+
+def docs_repository(directory, files: dict[str, str | bytes]):
+    """Create a git repository in `directory` whose branch main holds `files`, path mapped to text or bytes; return its file:// URL."""
+    for name, content in files.items():
         (directory / name).parent.mkdir(parents=True, exist_ok=True)
-        (directory / name).write_text(text)
+        if isinstance(content, bytes):
+            (directory / name).write_bytes(content)
+        else:
+            (directory / name).write_text(content)
     identity = ["-c", "user.name=Test", "-c", "user.email=test@example.org"]
     for command in (["init", "--quiet", "--initial-branch", "main"], ["add", "."], [*identity, "commit", "--quiet", "-m", "docs"]):
         subprocess.run(["git", "-C", str(directory), *command], check=True, capture_output=True, text=True)
@@ -178,6 +186,20 @@ class DocsSourceBuildTest(BuildTestCase, unittest.TestCase):
         self.assertIn("The docs of the tool.", (public / "docs" / "tool" / "index.html").read_text())
         self.assertTrue((public / "docs" / "tool" / "guide" / "install" / "index.html").is_file())
         self.assertEqual(broken_links(public, "docs/tool/guide/install/index.html"), [])
+
+
+    def test_a_page_shows_an_image_of_a_folder_above_its_own(self):
+        repo_url = docs_repository(
+            self.work / "tool",
+            {"docs/README.md": "# Tool docs\n", "docs/img/plot.png": PIXEL, "docs/guide/install.md": "# Install\n\n![A plot](../img/plot.png)\n"},
+        )
+        source = {"name": "tool", "title": "Tool", "repo_url": repo_url, "branch": "main", "dir": "docs"}
+        public = self.build(blog_docs=True, blog_docs_sources=[source]) / "public"
+        html = (public / "docs" / "tool" / "guide" / "install" / "index.html").read_text()
+        images = re.findall(r"""<img[^>]*\ssrc=["']?([^"' >]+)""", html)
+        self.assertNotEqual(images, [], html)
+        for src in images:
+            self.assertTrue(src.startswith("/") and (public / src.lstrip("/")).is_file(), src)
 
 
 class StaticBuildTest(BuildTestCase, unittest.TestCase):

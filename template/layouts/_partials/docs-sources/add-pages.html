@@ -9,11 +9,13 @@
     a page for each Markdown file of the source's docs folder;
     the section page of a folder from its README.md, or titled after the folder when it has none,
     and the source's title for the docs folder itself;
-    the images, PDF, text, CSV and JSON files of a folder as resources of each page of that folder and of its parent folders.
+    the images, PDF, text, CSV and JSON files of a folder as resources of each page of that folder and of its parent folders,
+    and each image that a page names in another folder as a resource of that page (docs-sources/add-images.html).
     A file or folder whose name starts with a dot is left out, and so is a file of another type.
   Errors:
     Fails the build when docs-sources/check.html fails,
-    or the docs folder holds no Markdown file: its fetch failed or its dir is wrong.
+    or the docs folder holds no Markdown file: its fetch failed or its dir is wrong,
+    or a page names an image that docs-sources/add-images.html cannot publish.
 */ -}}
 {{- $adapter := .adapter -}}
 {{- $source := .source -}}
@@ -83,4 +85,7 @@
   {{- $page := partial "docs-sources/page.html" (dict "source" $source "rel" .rel "text" .resource.Content) -}}
   {{- $adapter.AddPage $page -}}
   {{- partial "docs-sources/add-resources.html" (dict "adapter" $adapter "page" $page.path "folder" (path.Dir .rel) "files" $others) -}}
+  {{- partial "docs-sources/add-images.html" (dict
+    "adapter" $adapter "source" $source "page" $page.path "rel" .rel "text" $page.content.value "files" $others
+  ) -}}
 {{- end -}}

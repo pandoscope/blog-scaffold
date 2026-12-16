@@ -13,7 +13,10 @@
 */ -}}
 {{- /* DECISION:SCOPE — Each page of a folder carries its own copy of the folder's files,
   so a relative image path of any of its pages finds the image, as the theme's image hook looks it up among the page's resources.
-  Alternative: one copy per folder, and an image hook of the site's own that resolves the path as links/resolve-source.html does. */ -}}
+  An image in a folder above, such as ../img/plot.png, is copied to each page that names it, under that path
+  (docs-sources/add-images.html), and an image path that names no published file fails the build.
+  Alternative: one copy per folder, and an image hook of the site's own that resolves the path as links/resolve-source.html does,
+  which replaces the theme's hook and its responsive images on every page. */ -}}
 {{- $adapter := .adapter -}}
 {{- $page := .page -}}
 {{- $prefix := "" -}}

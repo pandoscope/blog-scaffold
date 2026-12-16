@@ -81,13 +81,14 @@ DOCS_SOURCES_MOUNT = {"source": "docs-sources", "target": "assets/extdocs"}
 # Each docs page renders as JSON: what the content adapter set, and the page's content.
 DOCS_LAYOUT = """\
 {{- $resources := slice -}}
-{{- range .Resources }}{{ $resources = $resources | append .RelPermalink }}{{ end -}}
+{{- $named := dict -}}
+{{- range .Resources }}{{ $resources = $resources | append .RelPermalink }}{{ $named = merge $named (dict .Name .RelPermalink) }}{{ end -}}
 {{- $pages := slice -}}
 {{- range .Pages }}{{ $pages = $pages | append .RelPermalink }}{{ end -}}
 {{- $date := "" -}}
 {{- if not .Date.IsZero }}{{ $date = .Date.Format "2006-01-02" }}{{ end -}}
 {{- dict "kind" .Kind "title" .Title "linkTitle" .LinkTitle "weight" .Weight "description" .Description
-  "date" $date "params" .Params "resources" $resources "pages" $pages "content" .Content | jsonify -}}
+  "date" $date "params" .Params "resources" $resources "named" $named "pages" $pages "content" .Content | jsonify -}}
 """
 
 
@@ -99,7 +100,7 @@ def build_sources_fixture(
     The site holds template/layouts/ and the content adapter of template/content/docs/,
     and mounts docs-sources/ as template/ does.
     Each page under /docs/ renders as JSON with its kind, title, link title, weight, description,
-    date, params, resources, child pages and content.
+    date, params, resources, its resources by name, child pages and content.
 
     Params:
         sources: the list of params.docs.sources, one mapping per source.

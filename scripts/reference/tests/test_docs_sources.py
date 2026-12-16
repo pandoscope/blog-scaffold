@@ -27,6 +27,8 @@ Some intro.
 # Install the tool
 
 Text.
+
+![A plot](../img/shared.png)
 """
 
 FRONT = """\
@@ -56,6 +58,7 @@ TREE = {
     "demo/docs/guide/front.md": FRONT,
     "demo/docs/guide/getting-started.md": "No heading here.\n",
     "demo/docs/guide/img/plot.png": "png",
+    "demo/docs/img/shared.png": "png",
     "demo/docs/guide/.hidden.png": "png",
     "demo/docs/guide/notes.txt": "notes",
     "demo/docs/conf.py": "project = 'demo'\n",
@@ -154,6 +157,14 @@ class SourcePagesTest(unittest.TestCase):
         self.assertIn("/docs/demo/guide/install/img/plot.png", page["resources"])
         self.assertTrue((self.out / "docs/demo/guide/install/img/plot.png").is_file())
 
+    def test_an_image_of_a_folder_above_is_a_resource_of_the_page_under_the_path_it_names(self):
+        url = self.page("/docs/demo/guide/install/")["named"]["../img/shared.png"]
+        self.assertTrue(url.startswith("/docs/demo/guide/install/"), url)
+        self.assertEqual((self.out / url.lstrip("/")).read_text(), "png")
+
+    def test_a_page_that_names_no_image_of_a_folder_above_carries_none(self):
+        self.assertNotIn("../img/shared.png", self.page("/docs/demo/guide/front/")["named"])
+
     def test_a_text_file_is_a_resource(self):
         self.assertIn("/docs/demo/guide/notes.txt", self.page("/docs/demo/guide/")["resources"])
 
@@ -187,6 +198,19 @@ class SourceGuardTest(unittest.TestCase):
     def test_a_source_without_a_repository_url_fails_the_build(self):
         source = {key: value for key, value in DEMO.items() if key != "repo_url"}
         self.assert_fails_naming([source], TREE, '"demo"', "repo_url")
+
+    def test_an_image_outside_the_docs_folder_fails_the_build_naming_the_page_and_the_path(self):
+        trees = {**TREE, "demo/docs/guide/install.md": "# Install\n\n![Logo](../../logo.png)\n"}
+        self.assert_fails_naming([DEMO], trees, "docs/guide/install.md", '"../../logo.png"', "outside the docs folder")
+
+    def test_an_image_path_to_no_published_file_fails_the_build_naming_the_page_and_the_path(self):
+        trees = {**TREE, "demo/docs/guide/install.md": "# Install\n\n![Missing](<../img/no such.png>)\n"}
+        self.assert_fails_naming([DEMO], trees, "docs/guide/install.md", '"../img/no such.png"', "docs/img/no such.png")
+
+    def test_an_image_path_in_code_fails_nothing(self):
+        text = "# Install\n\n```md\n![Missing](../img/missing.png)\n```\n\nWrite `![x](../x.png)` for an image.\n"
+        result, _ = build_sources_fixture([DEMO], {**TREE, "demo/docs/guide/install.md": text})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_a_source_name_that_is_no_url_segment_fails_the_build(self):
         self.assert_fails_naming([{**DEMO, "name": "De mo"}], TREE, '"De mo"', "name")

@@ -59,6 +59,9 @@ since a wrong `dir`, or a fetch that did not run, would leave its section empty.
   A file without a heading is titled after its name.
 - Images, PDF, text, CSV and JSON files become files of the pages of their folder,
   so a relative image path works as it does on the forge.
+  An image in another folder of the docs folder, such as `../img/plot.png`,
+  becomes a file of each page that shows it.
+  An image path that leaves the docs folder, or names no such file, fails the build.
 - Each page's edit link points to its file on the forge.
 
 ## Links
