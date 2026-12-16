@@ -1,0 +1,30 @@
+The differences of template/layouts/single.html from layouts/single.html of modules/blox (#7):
+the name in the byline under the title links to the author's page,
+the term page of the authors taxonomy that the partial "functions/get_author_page" returns,
+and the pager's switch is set in .Store, of which the deprecated Scratch is an alias since Hugo v0.138.0.
+scripts/scaffold/blox_layouts.py applies this patch; the scaffold's README says how to write it again.
+
+--- a/layouts/single.html
++++ b/layouts/single.html
+@@ -92,7 +92,11 @@
+                    class="inline-block h-4 w-4 rounded-full border border-current" 
+                    loading="lazy" />
+             {{ end }}
+-            <div>{{ $profile.title }}</div>
++            {{ with partial "functions/get_author_page" $profile.slug }}
++              <a href="{{ .RelPermalink }}">{{ $profile.title }}</a>
++            {{ else }}
++              <div>{{ $profile.title }}</div>
++            {{ end }}
+           </div>
+           {{/* Add author note tooltip if available */}}
+           {{- if isset $.Params "author_notes" -}}
+@@ -298,7 +302,7 @@
+       {{ partial "components/last-edited.html" . }}
+ 
+       <div class="container mx-auto prose prose-slate lg:prose-xl dark:prose-invert mt-5">
+-        {{ .Scratch.Set "invert_pager" true }}
++        {{ .Store.Set "invert_pager" true }}
+         {{ partial "page_footer" . }}
+       </div>
+ 

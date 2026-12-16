@@ -1,0 +1,25 @@
+The differences of template/layouts/_partials/page_author_card.html
+from layouts/_partials/page_author_card.html of modules/blox (#7):
+the name links to the author's page, the owner's included,
+the term page of the authors taxonomy that the partial "functions/get_author_page" returns.
+scripts/scaffold/blox_layouts.py applies this patch; the scaffold's README says how to write it again.
+
+--- a/layouts/_partials/page_author_card.html
++++ b/layouts/_partials/page_author_card.html
+@@ -1,13 +1,11 @@
+ {{ $profile := .profile }}
+ {{ $page := .page }}
+-{{ $site_type := site.Params.hugoblox.identity.type | humanize | default "Person" }}
+ {{ $avatar_shape := site.Params.hugoblox.layout.avatar_shape | default "circle" }}
+ 
+ {{ if $profile }}
+-  {{/* If it's a personal site and the profile is owner, link home */}}
+-  {{ $profile_url := printf "/authors/%s/" $profile.slug }}
+-  {{ if and (eq $site_type "Person") ($profile.is_owner) }}
+-    {{ $profile_url = site.BaseURL }}
++  {{ $profile_url := "" }}
++  {{ with partial "functions/get_author_page" $profile.slug }}
++    {{ $profile_url = .RelPermalink }}
+   {{ end }}
+ 
+   {{ $avatar := $profile.avatar }}
