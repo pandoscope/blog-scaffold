@@ -1,8 +1,9 @@
 {{/*
-    Overrides layouts/single.html of modules/blox v0.12.0, a copy of it with one change:
-    the name in the byline under the title links to the author's page.
+    Overrides layouts/single.html of modules/blox v0.12.0, a copy of it with two changes:
+    the name in the byline under the title links to the author's page,
+    and the pager's switch is set in .Store, of which the deprecated Scratch is an alias since Hugo v0.138.0.
     The author's page is the term page of the authors taxonomy, partial "functions/get_author_page".
-    On an upgrade of modules/blox, copy the module's file again and make the change again.
+    On an upgrade of modules/blox, copy the module's file again and make the changes again.
     DECISION:ARCH — The bylines link to the author's page, which modules/blox v0.12.0 leaves unlinked
     or, for the owner of a person's site, links to the home page (#7). A Hugo template can only be
     replaced, not extended. Alternative: keep the module's files, and leave the bylines without that link.
@@ -311,7 +312,7 @@
       {{ partial "components/last-edited.html" . }}
 
       <div class="container mx-auto prose prose-slate lg:prose-xl dark:prose-invert mt-5">
-        {{ .Scratch.Set "invert_pager" true }}
+        {{ .Store.Set "invert_pager" true }}
         {{ partial "page_footer" . }}
       </div>
 

@@ -23,7 +23,7 @@ class BuildError(Exception):
 
 
 def run_hugo(work: Path, params: dict | None = None, files: dict[str, str] | None = None) -> subprocess.CompletedProcess:
-    """Build a copy of the example site, with the layouts of template/, into `work`/public.
+    """Build a copy of the example site, with the layouts of template/ under its own, into `work`/public.
 
     Params:
         work: an empty directory that receives the copy of the site and its build.
@@ -39,8 +39,11 @@ def run_hugo(work: Path, params: dict | None = None, files: dict[str, str] | Non
     hugo = find_hugo(None)
     check_hugo(hugo, pinned_hugo_version(TEMPLATE))
     site = work / "site"
-    shutil.copytree(SITE, site)
-    shutil.copytree(TEMPLATE / "layouts", site / "layouts", dirs_exist_ok=True)
+    # The layouts of template/ go in first and the site's own over them:
+    # template/ overrides layouts of modules/blox such as single.html,
+    # and the tests read each page in the bare frame of the site's own layouts.
+    shutil.copytree(TEMPLATE / "layouts", site / "layouts")
+    shutil.copytree(SITE, site, dirs_exist_ok=True)
     for name, content in (files or {}).items():
         path = site / name
         path.parent.mkdir(parents=True, exist_ok=True)
