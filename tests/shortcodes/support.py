@@ -13,9 +13,11 @@ SITE = HERE / "site"
 TEMPLATE = ROOT / "template"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "scripts" / "reference"))
+sys.path.insert(0, str(ROOT / "scripts" / "scaffold"))
 
 import html_tree  # noqa: E402
 from build import check_hugo, find_hugo, pinned_hugo_version  # noqa: E402
+from stamp import StampError  # noqa: E402,F401
 
 
 class BuildError(Exception):

@@ -34,6 +34,20 @@ def find_copier(explicit: str | None) -> str:
     return found
 
 
+def layouts_under_test(template: Path) -> Path:
+    """Return the layouts that the tests of the shortcodes (#4) and of the link hook (#8) build with.
+
+    Params:
+        template: the template/ directory of this repository.
+    Returns:
+        The directory that $STAMP_LAYOUTS names, the layouts of a stamp (#10);
+        `template`/layouts when $STAMP_LAYOUTS is unset or empty.
+    Errors:
+        StampError when $STAMP_LAYOUTS names no directory.
+    """
+    raise NotImplementedError
+
+
 def stage_scaffold(root: Path, stage: Path) -> None:
     """Copy the scaffold of `root` to `stage`: copier.yml and the files of template/ that git does not ignore.
 
