@@ -1,6 +1,8 @@
 """The hosting target: Netlify, with its function and rules, or a static host (#7)."""
 
+import json
 import re
+import tomllib
 import unittest
 
 import support
@@ -24,6 +26,17 @@ class NetlifyTest(support.StampTestCase, unittest.TestCase):
 
     def test_imports_the_netlify_module(self):
         self.assertIn(NETLIFY_MODULE, (self.site / "config" / "_default" / "module.yaml").read_text())
+
+    def test_each_netlify_build_runs_the_steps_of_npm_run_build(self):
+        config = tomllib.loads((self.site / "netlify.toml").read_text())
+        build = json.loads((self.site / "package.json").read_text())["scripts"]["build"]
+        commands = {
+            "production": (config["build"]["command"], "$URL"),
+            "deploy-preview": (config["context"]["deploy-preview"]["command"], "$DEPLOY_PRIME_URL"),
+            "branch-deploy": (config["context"]["branch-deploy"]["command"], "$DEPLOY_PRIME_URL"),
+        }
+        for context, (command, url) in commands.items():
+            self.assertEqual(command, build.replace("hugo --gc --minify", f"hugo --gc --minify -b {url}", 1), context)
 
     def test_the_home_writes_headers_and_redirects(self):
         outputs = home_outputs((self.site / "config" / "_default" / "hugo.yaml").read_text())

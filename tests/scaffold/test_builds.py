@@ -3,6 +3,7 @@
 Needs Copier, the pinned Hugo ($HUGO), npm and Go, as the reference build does.
 """
 
+import os
 import subprocess
 import unittest
 
@@ -11,8 +12,6 @@ from build import check_hugo, find_hugo, find_npm, pinned_hugo_version
 
 
 def run(command: list[str], cwd, env: dict | None = None) -> subprocess.CompletedProcess:
-    import os
-
     return subprocess.run(
         command, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, **(env or {})}
     )
@@ -20,13 +19,14 @@ def run(command: list[str], cwd, env: dict | None = None) -> subprocess.Complete
 
 class BuildTestCase(support.StampTestCase):
     def build(self, **answers):
-        """Render a stamp with `answers`, install its packages, build it and validate the build; return the stamp."""
+        """Render a stamp with `answers`, install its packages and run its `npm run build` with the pinned Hugo; return the stamp."""
         site = self.stamp(**answers)
         hugo = find_hugo(None)
         check_hugo(hugo, pinned_hugo_version(support.TEMPLATE))
         npm = find_npm(None)
-        for command in [[npm, "ci", "--no-audit", "--no-fund"], [hugo, "--gc", "--minify"], [npm, "run", "validate-build"]]:
-            result = run(command, site)
+        path = {"PATH": f"{os.path.dirname(hugo)}{os.pathsep}{os.environ['PATH']}"}
+        for command in [[npm, "ci", "--no-audit", "--no-fund"], [npm, "run", "build"]]:
+            result = run(command, site, path)
             self.assertEqual(result.returncode, 0, f"{command} failed in a stamp of {answers}:\n{result.stdout}{result.stderr}")
         return site
 
@@ -47,6 +47,11 @@ class StaticBuildTest(BuildTestCase, unittest.TestCase):
         self.assertTrue((public / "purls.json").is_file())
         self.assertFalse((public / "_redirects").exists())
         self.assertFalse((public / "_headers").exists())
+
+    def test_a_static_stamp_builds_the_search_index(self):
+        public = self.build(blog_hosting="static") / "public"
+        self.assertTrue((public / "pagefind" / "pagefind.js").is_file())
+        self.assertTrue((public / "pagefind" / "pagefind-entry.json").is_file())
 
 
 class LanguagesBuildTest(BuildTestCase, unittest.TestCase):

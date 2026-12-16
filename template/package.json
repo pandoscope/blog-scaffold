@@ -6,7 +6,8 @@
     "generate-ids": "tsx scripts/generate-ids.ts",
     "test": "tsx --test 'tests/*.test.ts'",
     "validate-build": "tsx scripts/validate-build.ts",
-    "build": "hugo --gc --minify && npm run validate-build"
+    "index-search": "pagefind --site public",
+    "build": "hugo --gc --minify && npm run validate-build && npm run index-search"
   },
   "dependencies": {
     "@netlify/functions": "^4.1.15",
@@ -14,6 +15,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^24.1.0",
     "base-x": "^5.0.1",
+    "pagefind": "^1.6.0",
     "smol-toml": "^1.9.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.20.3",
