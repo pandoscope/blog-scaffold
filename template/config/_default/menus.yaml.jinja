@@ -1,0 +1,22 @@
+# Navigation Links
+#   The weight parameter defines the order that the links will appear in.
+
+main:
+  - name: Home
+    url: /
+    weight: 10
+{%- if 'posts' in blog_sections %}
+  - name: Blog
+    url: posts/
+    weight: 20
+{%- endif %}
+{%- if 'series' in blog_sections %}
+  - name: Series
+    url: series/
+    weight: 25
+{%- endif %}
+{%- if 'projects' in blog_sections %}
+  - name: Projects
+    url: projects/
+    weight: 30
+{%- endif %}

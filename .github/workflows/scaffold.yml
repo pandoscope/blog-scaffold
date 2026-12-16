@@ -1,0 +1,96 @@
+# The Copier scaffold (#7): the questions of copier.yml, the stamps they
+# render, builds of those stamps with the pinned Hugo, the layouts generated
+# from modules/blox, and the leak scan.
+name: Scaffold
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scaffold-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stamps:
+    name: "stamps of copier.yml render and build"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      # A stamp builds as the reference build does: Hugo modules need Go,
+      # and modules/blox builds its CSS with the Tailwind CLI from npm.
+      - name: Read the pinned Go and Node versions
+        id: pins
+        run: |
+          go_version="$(python3 -c 'import tomllib; print(tomllib.load(open("template/netlify.toml", "rb"))["build"]["environment"]["GO_VERSION"])')"
+          echo "go=$go_version" >> "$GITHUB_OUTPUT"
+          node_version="$(python3 -c 'import tomllib; print(tomllib.load(open("template/netlify.toml", "rb"))["build"]["environment"]["NODE_VERSION"])')"
+          echo "node=$node_version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: ${{ steps.pins.outputs.go }}
+          cache: false
+
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+
+      - name: Install the pinned Hugo
+        run: scripts/reference/install-hugo.sh "$RUNNER_TEMP/hugo"
+
+      - name: Install the pinned Copier
+        run: pipx install "copier==$(cat scripts/scaffold/copier-version)"
+
+      - name: Test the scaffold
+        env:
+          HUGO: ${{ runner.temp }}/hugo/hugo
+        run: python3 -m unittest discover -s tests/scaffold
+
+  # The layouts that change modules/blox are its files with a patch of the
+  # scaffold: the job generates them again from the module at the version
+  # go.mod.jinja pins, and fails on a patch that no longer applies or on a
+  # committed layout that differs from its generation.
+  layouts:
+    name: "theme layouts match modules/blox and their patches"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Read the pinned Go version
+        id: pins
+        run: |
+          go_version="$(python3 -c 'import tomllib; print(tomllib.load(open("template/netlify.toml", "rb"))["build"]["environment"]["GO_VERSION"])')"
+          echo "go=$go_version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: ${{ steps.pins.outputs.go }}
+          cache: false
+
+      - name: Generate the layouts again and compare
+        run: python3 scripts/scaffold/blox_layouts.py --check
+
+  # The identity strings are the entries of two secrets: PUSH_BLOCKLIST, which
+  # the agentic gates read, and SCAFFOLD_BLOCKLIST, the scan's own, with the
+  # strings of the blog the scaffold came from. The scan fails when
+  # PUSH_BLOCKLIST is missing, and warns and goes on when SCAFFOLD_BLOCKLIST is.
+  leaks:
+    name: "no identity string in the scaffold or its stamp"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Install the pinned Copier
+        run: pipx install "copier==$(cat scripts/scaffold/copier-version)"
+
+      - name: Scan the scaffold and a stamp
+        env:
+          PUSH_BLOCKLIST: ${{ secrets.PUSH_BLOCKLIST }}
+          SCAFFOLD_BLOCKLIST: ${{ secrets.SCAFFOLD_BLOCKLIST }}
+        run: python3 scripts/scaffold/leaks.py

@@ -1,7 +1,12 @@
-"""Shared fixtures: a small built site and a fake Hugo binary."""
+"""Shared fixtures: a small built site, a fake Hugo binary, and the stamp the reference is built from."""
 
+import atexit
+import functools
+import json
 import os
+import shutil
 import sys
+import tempfile
 import textwrap
 from pathlib import Path
 
@@ -9,6 +14,23 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT / "scripts" / "scaffold"))
+
+
+@functools.cache
+def reference_stamp() -> Path:
+    """Render template/ with the reference answers, once per test run; return the stamp.
+
+    Errors:
+        StampError when Copier ($COPIER or PATH) is missing or fails.
+    """
+    from record import ANSWERS
+    from stamp import find_copier, render_stamp
+
+    work = Path(tempfile.mkdtemp())
+    atexit.register(shutil.rmtree, work, ignore_errors=True)
+    render_stamp(work / "stamp", json.loads(ANSWERS.read_text()), find_copier(None), ROOT)
+    return work / "stamp"
 
 POST = textwrap.dedent(
     """\
@@ -161,6 +183,37 @@ def fake_hugo(tmp: Path, site: Path, version: str = PINNED) -> str:
     os.environ.pop("FAKE_HUGO_DOCS_SITE", None)
     os.environ.pop("HUGO_PARAMS_DOCS_ENABLE", None)
     return str(hugo)
+
+
+FAKE_COPIER = f"""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, {str(HERE)!r})
+import support
+if os.environ.get("FAKE_COPIER_FAIL"):
+    print("copier says no")
+    sys.exit(2)
+args = sys.argv[1:]
+stage, dest = Path(args[-2]), Path(args[-1])
+data_file = Path(args[args.index("--data-file") + 1])
+staged = sorted(path.relative_to(stage).as_posix() for path in stage.rglob("*") if path.is_file())
+log = {{"args": args, "answers": json.loads(data_file.read_text()), "staged": staged}}
+Path(os.environ["FAKE_COPIER_LOG"]).write_text(json.dumps(log))
+support.write_template(dest)
+"""
+
+
+def fake_copier(tmp: Path) -> str:
+    """Install a fake Copier in `tmp`; return its path.
+
+    The fake logs its arguments, the answers of its data file and the staged files to `tmp`/copier-log.json,
+    writes the minimal site of write_template as the stamp, and fails while $FAKE_COPIER_FAIL is set.
+    """
+    copier = tmp / "copier"
+    copier.write_text(FAKE_COPIER)
+    copier.chmod(0o755)
+    os.environ["FAKE_COPIER_LOG"] = str(tmp / "copier-log.json")
+    return str(copier)
 
 
 def fake_npm(tmp: Path) -> str:

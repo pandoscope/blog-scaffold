@@ -3,6 +3,7 @@
   "generate-ids": {
     "scripts/generate-ids.ts": true
   },
+  "index-search": {},
   "test": {},
   "validate-build": {
     "scripts/validate-build.ts": true

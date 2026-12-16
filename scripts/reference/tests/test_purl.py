@@ -57,8 +57,8 @@ class IdPageTest(unittest.TestCase):
 
     def test_no_content_file_writes_an_alias_by_hand(self):
         written = [
-            path.relative_to(TEMPLATE).as_posix()
-            for path in (TEMPLATE / "content").rglob("*.md")
+            path.relative_to(support.reference_stamp()).as_posix()
+            for path in (support.reference_stamp() / "content").rglob("*.md")
             if re.search(r"^aliases:", path.read_text().split("\n---", 1)[0], re.M)
         ]
         self.assertEqual(written, [])

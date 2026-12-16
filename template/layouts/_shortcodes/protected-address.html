@@ -1,5 +1,15 @@
+{{- /* The owner's postal address. The name is the owner's: the author profile of data/authors/ with is_owner: true. */ -}}
+{{- $owner := "" -}}
+{{- range $slug, $data := hugo.Data.authors -}}
+  {{- if $data.is_owner -}}
+    {{- $owner = (partial "functions/get_author_profile" $slug).title -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $owner -}}
+  {{- errorf "protected-address at %s: no author profile in data/authors/ has is_owner: true" .Position -}}
+{{- end -}}
 <p>
-  Jane Example<br>
+  {{ $owner }}<br>
   <span style="unicode-bidi: bidi-override; direction: rtl">
     teertS elpmaxE 1<br>
     nwotelpmaxE 00000

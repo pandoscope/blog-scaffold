@@ -1,0 +1,9 @@
+{
+  "name": "purl-resolver-function",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Netlify function of the self-healing links: the types it is written against. A Netlify stamp only.",
+  "devDependencies": {
+    "@netlify/functions": "^4.3.0"
+  }
+}

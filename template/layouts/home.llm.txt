@@ -1,5 +1,5 @@
 {{- /*
-  /llms.txt (#8): the theme's policy lines, then the docs pages and the posts,
+  /llms.txt (#8): the theme's policy lines, then the docs pages and the posts, where the site has posts,
   each with its title, URL and description.
   Overrides layouts/index.llm.txt of modules/blox v0.12.0.
   Empty while the docs switch is off, and Hugo writes no empty file.
@@ -30,9 +30,10 @@ disallow: {{ . }}
 {{ range sort (where site.Pages "Section" "docs") "RelPermalink" }}
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
 {{- end }}
-
+{{ with where site.RegularPages "Section" "posts" }}
 ## Posts
-{{ range where site.RegularPages "Section" "posts" }}
+{{ range . }}
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
 {{- end }}
+{{ end -}}
 {{ end -}}

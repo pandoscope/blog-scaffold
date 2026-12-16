@@ -1,0 +1,180 @@
+"""A stamp builds into a working blog with the pinned Hugo, and its self-healing links validate (#7).
+
+Needs Copier, the pinned Hugo ($HUGO), npm and Go, as the reference build does.
+"""
+
+import os
+import re
+import subprocess
+import unittest
+
+import support
+from build import check_hugo, find_hugo, find_npm, pinned_hugo_version
+
+
+def run(command: list[str], cwd, env: dict | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        command, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, **(env or {})}
+    )
+
+
+class BuildTestCase(support.StampTestCase):
+    def build(self, prepare=None, name="stamp", **answers):
+        """Render a stamp with `answers`, install its packages and run its `npm run build` with the pinned Hugo; return the stamp.
+
+        `prepare`, when given, is called with the stamp's directory before the build, to add pages of a test.
+        `name` names the stamp's directory, so that one test can build several stamps.
+        """
+        site, result = self.run_build(prepare, name, **answers)
+        self.assertEqual(result.returncode, 0, f"npm run build failed in a stamp of {answers}:\n{result.stdout}{result.stderr}")
+        return site
+
+    def failed_build(self, prepare=None, name="stamp", **answers) -> str:
+        """Build a stamp as `build` does, expecting `npm run build` to fail; return its output."""
+        _, result = self.run_build(prepare, name, **answers)
+        self.assertNotEqual(result.returncode, 0, f"npm run build passed in a stamp of {answers}:\n{result.stdout}")
+        return result.stdout + result.stderr
+
+    def run_build(self, prepare, name, **answers):
+        """Render a stamp, install its packages and run its `npm run build`; return the stamp and the build's process."""
+        site = self.stamp(name, **answers)
+        if prepare:
+            prepare(site)
+        hugo = find_hugo(None)
+        check_hugo(hugo, pinned_hugo_version(support.TEMPLATE))
+        npm = find_npm(None)
+        path = {"PATH": f"{os.path.dirname(hugo)}{os.pathsep}{os.environ['PATH']}"}
+        install = run([npm, "ci", "--no-audit", "--no-fund"], site, path)
+        self.assertEqual(install.returncode, 0, f"npm ci failed in a stamp of {answers}:\n{install.stdout}{install.stderr}")
+        return site, run([npm, "run", "build"], site, path)
+
+
+class DefaultBuildTest(BuildTestCase, unittest.TestCase):
+    def test_the_default_stamp_builds_and_validates(self):
+        site = self.build()
+        public = site / "public"
+        for page in ["index.html", "posts/index.html", "series/index.html", "articles/index.html", "purls.json", "_redirects"]:
+            self.assertTrue((public / page).is_file(), page)
+        self.assertFalse((public / "projects").exists())
+        self.assertFalse((public / "publications").exists())
+
+    def test_the_bylines_and_the_home_biography_link_to_the_page_of_the_author(self):
+        public = self.build() / "public"
+        self.assertTrue((public / "authors" / "pando" / "index.html").is_file())
+        posts = [path for path in (public / "posts").iterdir() if path.name.startswith("example-post-part-one")]
+        self.assertEqual(len(posts), 1, posts)
+        for page in [public / "index.html", posts[0] / "index.html"]:
+            # The build is minified: an attribute value without spaces carries no quotes.
+            self.assertRegex(page.read_text(), r'href="?/authors/pando/[" >]', page)
+
+
+class UnknownAuthorBuildTest(BuildTestCase, unittest.TestCase):
+    def test_a_page_that_names_an_author_without_a_page_fails_the_build_with_the_page_and_the_slug(self):
+        def add_page(site):
+            post = site / "content" / "posts" / "misspelled-author"
+            post.mkdir(parents=True)
+            (post / "index.md").write_text("---\ntitle: Misspelled author\ndate: 2024-01-01\nauthors:\n  - pando\n  - pandoo\n---\n\nText.\n")
+
+        output = self.failed_build(add_page)
+        self.assertIn('content/posts/misspelled-author/index.md names the author "pandoo" in authors', output)
+        self.assertIn("no author's page", output)
+        self.assertNotIn('the author "pando" in authors', output)
+
+
+class AddressBuildTest(BuildTestCase, unittest.TestCase):
+    def test_the_address_names_the_owner_of_the_author_profile(self):
+        def add_page(site):
+            (site / "content" / "address.md").write_text("---\ntitle: Address\n---\n\n{{< protected-address >}}\n")
+
+        page = (self.build(add_page, blog_author="Pando Collective") / "public" / "address" / "index.html").read_text()
+        self.assertIn("Pando Collective<br>", page)
+
+
+class FunctionPackageTest(support.StampTestCase, unittest.TestCase):
+    def test_npm_ci_installs_the_function_package_of_a_netlify_stamp(self):
+        functions = self.stamp(blog_hosting="netlify") / "netlify"
+        result = run([find_npm(None), "ci", "--no-audit", "--no-fund"], functions)
+        self.assertEqual(result.returncode, 0, f"npm ci failed in netlify/ of a Netlify stamp:\n{result.stdout}{result.stderr}")
+        self.assertTrue((functions / "node_modules" / "@netlify" / "functions" / "package.json").is_file())
+
+
+def links_into(public, sections) -> list[str]:
+    """Return "<file>: <section>" for each page or feed of `public` that links into one of `sections`."""
+    found = []
+    for path in sorted(public.rglob("*")):
+        if path.suffix not in (".html", ".xml", ".txt") or not path.is_file():
+            continue
+        text = path.read_text()
+        for section in sections:
+            if re.search(rf"""(?:href=|src=|<loc>|<link>|\]\()["']?(?:https://example\.org)?/{section}/""", text):
+                found.append(f"{path.relative_to(public).as_posix()}: {section}")
+    return found
+
+
+def broken_links(public, page: str) -> list[str]:
+    """Return each link of the built `page` to a path of the site that `public` has no file for."""
+    html = (public / page).read_text()
+    broken = []
+    for target in re.findall(r"""(?:href|src)=["']?(/[^"' >#?]*)""", html):
+        path = public / target.lstrip("/")
+        if not (path.is_file() or (path / "index.html").is_file()):
+            broken.append(target)
+    return broken
+
+
+class SectionBuildTest(BuildTestCase, unittest.TestCase):
+    def test_a_stamp_with_no_section_builds_and_validates(self):
+        site = self.build(blog_sections=[])
+        public = site / "public"
+        self.assertIn("A short biography goes here.", (public / "index.html").read_text())
+        self.assertEqual(broken_links(public, "index.html"), [])
+        self.assertEqual([section for section in support.ALL_SECTIONS if (public / section).exists()], [])
+        self.assertTrue((site / "content" / "privacy.md").is_file())
+        self.assertTrue((site / "content" / "imprint.md").is_file())
+        self.assertFalse((public / "docs").exists())
+        self.assertEqual(links_into(public, support.ALL_SECTIONS), [])
+
+    def test_a_stamp_with_no_section_and_the_docs_builds_and_validates(self):
+        public = self.build(blog_sections=[], blog_docs=True) / "public"
+        self.assertTrue((public / "docs" / "index.html").is_file())
+        self.assertEqual([section for section in support.ALL_SECTIONS if (public / section).exists()], [])
+        self.assertEqual(links_into(public, support.ALL_SECTIONS), [])
+        self.assertNotIn("## Posts", (public / "llms.txt").read_text())
+
+    def test_each_section_alone_builds_and_validates(self):
+        for choice in [["posts"], ["articles"], ["projects"], ["publications"]]:
+            with self.subTest(choice=choice):
+                public = self.build(name=choice[0], blog_sections=choice) / "public"
+                self.assertTrue((public / choice[0] / "index.html").is_file())
+                self.assertEqual(broken_links(public, "index.html"), [])
+                off = [section for section in support.ALL_SECTIONS if section not in choice]
+                self.assertEqual(links_into(public, off), [])
+
+    def test_posts_and_series_without_articles_build_and_validate(self):
+        public = self.build(blog_sections=["posts", "series"]) / "public"
+        self.assertTrue((public / "series" / "example-series" / "index.html").is_file())
+        self.assertEqual(links_into(public, ["articles", "projects", "publications"]), [])
+
+
+class StaticBuildTest(BuildTestCase, unittest.TestCase):
+    def test_a_static_stamp_builds_and_validates_without_netlify_files(self):
+        public = self.build(blog_hosting="static") / "public"
+        self.assertTrue((public / "purls.json").is_file())
+        self.assertFalse((public / "_redirects").exists())
+        self.assertFalse((public / "_headers").exists())
+
+    def test_a_static_stamp_builds_the_search_index(self):
+        public = self.build(blog_hosting="static") / "public"
+        self.assertTrue((public / "pagefind" / "pagefind.js").is_file())
+        self.assertTrue((public / "pagefind" / "pagefind-entry.json").is_file())
+
+
+class LanguagesBuildTest(BuildTestCase, unittest.TestCase):
+    def test_a_stamp_with_two_languages_builds_and_validates(self):
+        public = self.build(blog_languages="en-us, de-de") / "public"
+        self.assertTrue((public / "index.html").is_file())
+        self.assertTrue((public / "de" / "index.html").is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

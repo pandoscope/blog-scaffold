@@ -8,10 +8,15 @@
 /articles/claude-shannon/page/1/
 /articles/index.xml
 /articles/page/1/
+/authors/
+/authors/index.xml
+/authors/pando/
+/authors/pando/index.xml
+/authors/pando/page/1/
 /backlinks.json
 /categories/
 /categories/index.xml
-/css/_entry.f0bed3e475d8d9071206d21cbec793b6cfa06f3dbecbc2764a50578d0e1a0b88.css
+/css/_entry.2903ca641afe41ac72a69ef492d0ca34d26b4643db11dbcba24c2340d022dc33.css
 /css/custom.min.8f6144914102671376423a2452eeef4121777ed8c388a0a0605751f63745aa00.css
 /dist/font/Inter.var.woff2
 /dist/font/JetBrainsMono.var.ttf

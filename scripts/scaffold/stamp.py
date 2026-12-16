@@ -1,0 +1,92 @@
+"""Render a stamp of the scaffold: what `copier copy` makes of copier.yml and template/."""
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class StampError(Exception):
+    """Copier is missing, or it failed to render the stamp."""
+
+
+def find_copier(explicit: str | None) -> str:
+    """Return the Copier binary to run.
+
+    Params:
+        explicit: a path given on the command line, or None.
+    Returns:
+        `explicit`, else $COPIER, else the `copier` found on PATH.
+    Errors:
+        StampError when none of them names an executable.
+    """
+    candidate = explicit or os.environ.get("COPIER") or "copier"
+    found = shutil.which(candidate)
+    if found is None:
+        raise StampError(
+            f"Copier not found: copier={candidate!r} (from --copier, $COPIER or PATH). "
+            "Install the version that _min_copier_version of copier.yml allows, e.g. pipx install copier"
+        )
+    return found
+
+
+def stage_scaffold(root: Path, stage: Path) -> None:
+    """Copy the scaffold of `root` to `stage`: copier.yml and the files of template/ that git does not ignore.
+
+    The stage is no git repository, so Copier renders its files as they are,
+    not the newest tag of the repository.
+
+    Params:
+        root: a checkout of this repository.
+        stage: the destination, created when missing.
+    Errors:
+        CalledProcessError when git cannot list the files of `root`.
+    """
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "template"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    stage.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(root / "copier.yml", stage / "copier.yml")
+    for name in filter(None, listed.split("\0")):
+        source = root / name
+        if not source.is_file():
+            continue
+        target = stage / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
+
+def render_stamp(dest: Path, answers: dict, copier: str, root: Path = ROOT) -> None:
+    """Render the scaffold of `root` into `dest` with `answers`, as `copier copy` does.
+
+    The stamp is a git repository, as a blog's is, so git tells its ignored files apart.
+
+    Params:
+        dest: the stamp's directory; it may hold files already, as a repository stamped by the agentic template does.
+        answers: the answers to Copier's questions; a question left out takes its default.
+        copier: the Copier binary, from find_copier.
+        root: a checkout of this repository.
+    Errors:
+        StampError with Copier's output when Copier exits non-zero.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        stage = Path(tmp) / "scaffold"
+        stage_scaffold(root, stage)
+        # JSON is YAML, so Copier reads the answers without a YAML writer here.
+        data_file = Path(tmp) / "answers.json"
+        data_file.write_text(json.dumps(answers))
+        command = [copier, "copy", "--defaults", "--quiet", "--data-file", str(data_file), str(stage), str(dest)]
+        result = subprocess.run(command, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if result.returncode != 0:
+        raise StampError(
+            f"Copier failed to render the stamp: dest={dest} answers={answers} exit={result.returncode}\n"
+            f"{result.stdout}{result.stderr}"
+        )
+    subprocess.run(["git", "init", "-q", str(dest)], check=True)

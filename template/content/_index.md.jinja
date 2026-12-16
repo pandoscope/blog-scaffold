@@ -1,0 +1,46 @@
+{# Hugo's shortcodes sit in raw blocks, apart from Jinja's tags (#7). #}{% raw %}---
+title: 'Home'
+date: 2025-01-01
+type: landing
+sections:
+  - block: resume-biography-3
+    content:
+      # The author profile to show: the slug of a file in data/authors/.
+      username: {% endraw %}{{ blog_author_slug }}{% raw %}
+      text: ""
+{% endraw %}{% if blog_sections | select('in', ['posts', 'articles', 'publications']) | list %}{% raw %}      # The button under the biography leads to the page of the author, which lists the pages that name the author.
+      button:
+        text: About the author
+        url: authors/{% endraw %}{{ blog_author_slug }}{% raw %}/
+{% endraw %}{% endif %}{% raw %}    design:
+      css_class: dark
+      background:
+        color: black
+{% endraw %}{% if 'posts' in blog_sections %}{% raw %}  - block: markdown
+    content:
+      title: 'About this site'
+      subtitle: ''
+      text: |-
+        This is an example site. It starts with an [example post]({{% relref "/posts/example-post-part-one" %}}){% endraw %}{% if 'series' in blog_sections %} that opens a short series{% endif %}{% raw %}, and a [second post]({{% relref "/posts/example-post-part-two" %}}) that shows citations and a bibliography.
+    design:
+      columns: '1'
+{% endraw %}{% endif %}{% if 'publications' in blog_sections %}  - block: collection
+    id: publications
+    content:
+      title: Research & Publications
+      text: 'Example publications'
+      filters:
+        folders:
+          - publications
+        featured_only: true
+      sort_by: 'Date'
+      sort_ascending: false
+      archive:
+        enable: true
+        text: 'View All Research'
+        link: 'publications/'
+    design:
+      view: grid
+      fill_image: false
+      columns: 1
+{% endif %}---

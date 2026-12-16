@@ -1,0 +1,115 @@
+# SITE SETUP
+# Schema: hugoblox.com/schema/v2
+# Guide: https://docs.hugoblox.com/tutorial/
+# Documentation: https://docs.hugoblox.com/
+# This file is formatted using YAML syntax - learn more at https://learnxinyminutes.com/docs/yaml/
+
+hugoblox:
+  schema: "2.0"
+
+  # Site identity, and the SEO settings that describe it
+  identity:
+    name: {{ blog_title | to_json(ensure_ascii=False) }}
+    organization: {{ (blog_author if blog_identity_type == 'organization' else '') | to_json(ensure_ascii=False) }}
+    type: {{ blog_identity_type }}
+    description: {{ blog_description | to_json(ensure_ascii=False) }}
+    social:
+      twitter: ''
+
+  # Appearance: the site's own colour, on Tailwind's palette scale.
+  theme:
+    mode: {{ blog_theme_mode }}
+    pack: "default"
+    colors:
+      primary: {{ blog_theme_color | to_json }}
+
+  # The font pack, a file in data/fonts/ of the module or of the site.
+  # modern, the module's default, and system load no font from a third-party host (docs/fonts.md of the scaffold).
+  typography:
+    pack: {{ blog_font | to_json }}
+
+  # Site header
+  header:
+    enable: true
+    style: navbar
+    search: true
+    theme_toggle: true
+
+  # Site footer
+  copyright:
+    notice: |
+      © {year} {{ blog_author }}.
+      This work is licensed under {license}.
+    license:
+      type: cc
+      allow_derivatives: {{ ('-nd' not in blog_content_licence) | lower }}
+      share_alike: {{ ('-sa' in blog_content_licence) | lower }}
+      allow_commercial: {{ ('-nc' not in blog_content_licence) | lower }}
+
+  # Localization
+  locale:
+    date_format: 'Jan 2, 2006'
+    time_format: '15:04'
+
+  # Site features
+  content:
+    math:
+      enable: true
+
+  search:
+    enable: true
+
+  comments:
+    # Choose a provider: giscus, disqus, or '' to disable commenting
+    enable: {{ (blog_comments != '') | lower }}
+    provider: {{ blog_comments | to_json }}
+    giscus:
+{%- if blog_comments == 'giscus' %}
+      repo: {{ blog_giscus_repo | to_json(ensure_ascii=False) }}
+      repo_id: {{ blog_giscus_repo_id | to_json(ensure_ascii=False) }}
+      category: {{ blog_giscus_category | to_json(ensure_ascii=False) }}
+      category_id: {{ blog_giscus_category_id | to_json(ensure_ascii=False) }}
+{%- else %}
+      repo: ''
+      repo_id: ''
+      category: ''
+      category_id: ''
+{%- endif %}
+      theme_light: noborder_light
+      theme_dark: noborder_gray
+      language_code: {{ blog_language_keys | first }}
+      mapping: url
+
+  analytics:
+    google:
+      measurement_id: {{ (blog_analytics_id if blog_analytics == 'google' else '') | to_json(ensure_ascii=False) }}
+    plausible:
+      domain: {{ (blog_analytics_id if blog_analytics == 'plausible' else '') | to_json(ensure_ascii=False) }}
+    fathom:
+      site_id: {{ (blog_analytics_id if blog_analytics == 'fathom' else '') | to_json(ensure_ascii=False) }}
+    pirsch:
+      site_id: {{ (blog_analytics_id if blog_analytics == 'pirsch' else '') | to_json(ensure_ascii=False) }}
+    baidu:
+      site_id: {{ (blog_analytics_id if blog_analytics == 'baidu' else '') | to_json(ensure_ascii=False) }}
+
+  verification:
+    google: ''
+    baidu: ''
+
+  repository:
+    enable: {{ (blog_repository != '') | lower }}
+    url: {{ blog_repository | to_json(ensure_ascii=False) }}
+    content_dir: content
+    branch: main
+
+  privacy:
+    enable: true
+
+# The docs section (#8): the pages of content/docs/, in the theme's docs layout.
+# On, the main menu gains a Docs entry, and /llms.txt lists the docs pages and the posts, where the site has posts.
+# Off, the site builds as it does without content/docs/.
+# DECISION:IFACE — A key of its own beside hugoblox, which the Copier question blog_docs sets,
+# and which the recorder turns on as HUGO_PARAMS_DOCS_ENABLE (scripts/reference/record.py).
+# Alternative: a key under hugoblox, the theme's namespace, which a theme upgrade may claim.
+docs:
+  enable: {{ blog_docs | lower }}

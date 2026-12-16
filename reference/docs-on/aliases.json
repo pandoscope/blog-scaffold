@@ -1,6 +1,7 @@
 {
   "/articles/claude-shannon/page/1/": "https://example.org/articles/claude-shannon/",
   "/articles/page/1/": "https://example.org/articles/",
+  "/authors/pando/page/1/": "https://example.org/authors/pando/",
   "/posts/72fzmb82r/": "https://example.org/posts/example-post-part-one--72fzmb82r/",
   "/posts/72icepdm5/": "https://example.org/posts/example-post-part-two--72icepdm5/",
   "/posts/page/1/": "https://example.org/posts/",

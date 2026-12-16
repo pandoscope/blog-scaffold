@@ -165,6 +165,28 @@ test('a 404 page without the map is an error', async () => {
   assert.match((await findBuildErrors(publicDir, contentDir)).join('\n'), /404\.html.*purl-map/);
 });
 
+test('a site that does not deploy to Netlify needs no _redirects', async () => {
+  const { publicDir, contentDir } = soundBuild([post]);
+  rmSync(path.join(publicDir, '_redirects'));
+  assert.deepEqual(await findBuildErrors(publicDir, contentDir, undefined, undefined, false), []);
+  assert.match((await findBuildErrors(publicDir, contentDir)).join('\n'), /_redirects is missing/);
+});
+
+test('validate-build checks _redirects only where the site root holds netlify.toml', () => {
+  const { publicDir, contentDir } = soundBuild([post]);
+  rmSync(path.join(publicDir, '_redirects'));
+  const site = path.dirname(publicDir);
+  // The run's working directory is the site, outside this package, so the run starts this package's tsx binary.
+  const tsx = path.resolve(path.dirname(SCRIPT), '..', 'node_modules', '.bin', 'tsx');
+  const run = () => spawnSync(tsx, [SCRIPT, publicDir, contentDir], { encoding: 'utf8', cwd: site });
+  const staticHost = run();
+  assert.equal(staticHost.status, 0, `${staticHost.stdout}${staticHost.stderr}`);
+  writeFileSync(path.join(site, 'netlify.toml'), '[build]\n');
+  const netlify = run();
+  assert.equal(netlify.status, 1, `${netlify.stdout}${netlify.stderr}`);
+  assert.match(netlify.stderr, /_redirects is missing/);
+});
+
 test('_redirects without the 301 of an ID or the rewrite of a parent path is an error', async () => {
   const { publicDir, contentDir } = soundBuild([post]);
   write(path.join(publicDir, '_redirects'), '');
