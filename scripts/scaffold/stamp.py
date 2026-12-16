@@ -45,7 +45,13 @@ def layouts_under_test(template: Path) -> Path:
     Errors:
         StampError when $STAMP_LAYOUTS names no directory.
     """
-    raise NotImplementedError
+    named = os.environ.get("STAMP_LAYOUTS")
+    if not named:
+        return template / "layouts"
+    layouts = Path(named)
+    if not layouts.is_dir():
+        raise StampError(f"STAMP_LAYOUTS={named} names no directory: give the layouts/ of a stamp, or unset it for template/layouts")
+    return layouts
 
 
 def stage_scaffold(root: Path, stage: Path) -> None:

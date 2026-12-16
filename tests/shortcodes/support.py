@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "scaffold"))
 
 import html_tree  # noqa: E402
 from build import check_hugo, find_hugo, pinned_hugo_version  # noqa: E402
-from stamp import StampError  # noqa: E402,F401
+from stamp import StampError, layouts_under_test  # noqa: E402,F401
 
 
 class BuildError(Exception):
@@ -26,6 +26,8 @@ class BuildError(Exception):
 
 def run_hugo(work: Path, params: dict | None = None, files: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     """Build a copy of the example site, with the layouts of template/ under its own, into `work`/public.
+
+    $STAMP_LAYOUTS, when set, names the layouts of a stamp to build with in place of those of template/ (#10).
 
     Params:
         work: an empty directory that receives the copy of the site and its build.
@@ -36,7 +38,8 @@ def run_hugo(work: Path, params: dict | None = None, files: dict[str, str] | Non
         Hugo's completed process, with its output in stdout and stderr.
     Errors:
         HugoError when Hugo ($HUGO, else hugo on PATH) is missing
-        or not the extended edition of the version template/netlify.toml pins.
+        or not the extended edition of the version template/netlify.toml pins;
+        StampError when $STAMP_LAYOUTS names no directory.
     """
     hugo = find_hugo(None)
     check_hugo(hugo, pinned_hugo_version(TEMPLATE))
@@ -44,7 +47,7 @@ def run_hugo(work: Path, params: dict | None = None, files: dict[str, str] | Non
     # The layouts of template/ go in first and the site's own over them:
     # template/ overrides layouts of modules/blox such as single.html,
     # and the tests read each page in the bare frame of the site's own layouts.
-    shutil.copytree(TEMPLATE / "layouts", site / "layouts")
+    shutil.copytree(layouts_under_test(TEMPLATE), site / "layouts")
     shutil.copytree(SITE, site, dirs_exist_ok=True)
     for name, content in (files or {}).items():
         path = site / name

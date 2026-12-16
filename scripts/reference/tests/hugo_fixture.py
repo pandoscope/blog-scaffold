@@ -12,6 +12,7 @@ from pathlib import Path
 
 import support
 from build import check_hugo, find_hugo, pinned_hugo_version
+from stamp import layouts_under_test
 
 TEMPLATE = support.ROOT / "template"
 
@@ -38,10 +39,14 @@ def pinned_hugo() -> str:
 def write_fixture(site: Path, content: dict[str, str]) -> None:
     """Write a site to `site`: template/layouts/, a page layout and `content`.
 
+    $STAMP_LAYOUTS, when set, names the layouts of a stamp to write in place of template/layouts/ (#10).
+
     Params:
         content: path under content/ mapped to the file's text.
+    Errors:
+        StampError when $STAMP_LAYOUTS names no directory.
     """
-    shutil.copytree(TEMPLATE / "layouts", site / "layouts")
+    shutil.copytree(layouts_under_test(TEMPLATE), site / "layouts")
     for kind in ("home", "list", "single"):
         (site / "layouts" / f"{kind}.html").write_text(PAGE_LAYOUT)
     (site / "hugo.yaml").write_text(CONFIG)
@@ -58,7 +63,8 @@ def build_fixture(content: dict[str, str]) -> tuple[subprocess.CompletedProcess,
         Hugo's completed process, whose output names any error,
         and the directory Hugo built into.
     Errors:
-        HugoError when the pinned Hugo is missing.
+        HugoError when the pinned Hugo is missing;
+        StampError when $STAMP_LAYOUTS names no directory.
     """
     hugo = pinned_hugo()
     site = Path(tempfile.mkdtemp())
@@ -114,7 +120,8 @@ def build_sources_fixture(
         Hugo's completed process, whose output names any error,
         and the directory Hugo built into.
     Errors:
-        HugoError when the pinned Hugo is missing.
+        HugoError when the pinned Hugo is missing;
+        StampError when $STAMP_LAYOUTS names no directory.
     """
     hugo = pinned_hugo()
     site = Path(tempfile.mkdtemp())
