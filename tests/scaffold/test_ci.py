@@ -1,4 +1,4 @@
-"""CI checks each answer set on every pull request (#10)."""
+"""CI checks each answer set, and an update from the previous release, on every pull request (#10)."""
 
 import re
 import unittest
@@ -47,6 +47,24 @@ class AnswerSetJobTest(unittest.TestCase):
                 self.assertIn(install, check)
                 self.assertLess(check.index(install), run)
         self.assertIn("HUGO: ${{ runner.temp }}/hugo/hugo", check)
+
+
+class UpdateJobTest(unittest.TestCase):
+    def setUp(self):
+        self.update = job(WORKFLOW.read_text(), "update")
+
+    def test_checks_out_the_history_with_its_tags(self):
+        self.assertRegex(self.update, r"actions/checkout@\S+.*\n\s+with:\n\s+fetch-depth: 0\n")
+
+    def test_checks_the_update_with_the_base_of_the_change_as_the_fallback(self):
+        self.assertIn(
+            'python3 scripts/scaffold/check_update.py --fallback-ref "${{ github.event.pull_request.base.sha || github.event.before }}"',
+            self.update,
+        )
+
+    def test_installs_the_pinned_copier_before_the_check(self):
+        install = self.update.index("scripts/scaffold/copier-version")
+        self.assertLess(install, self.update.index("check_update.py"))
 
 
 if __name__ == "__main__":
