@@ -54,6 +54,24 @@ def layouts_under_test(template: Path) -> Path:
     return layouts
 
 
+def built_stamp_under_test() -> Path | None:
+    """Return the built stamp that the tests of the self-healing links (#5) and of the docs section (#8) read.
+
+    Returns:
+        The directory that $STAMP names, a stamp after its `npm run build` (#10);
+        None when $STAMP is unset or empty, and the tests read the reference and template/.
+    Errors:
+        StampError when $STAMP names no directory with a public/ build in it.
+    """
+    named = os.environ.get("STAMP")
+    if not named:
+        return None
+    stamp = Path(named)
+    if not (stamp / "public").is_dir():
+        raise StampError(f"STAMP={named} names no built stamp: give a stamp after npm run build, with its public/, or unset it")
+    return stamp
+
+
 def stage_scaffold(root: Path, stage: Path) -> None:
     """Copy the scaffold of `root` to `stage`: copier.yml and the files of template/ that git does not ignore.
 

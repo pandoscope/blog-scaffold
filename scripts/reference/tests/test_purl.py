@@ -1,13 +1,20 @@
-"""The self-healing links of template/ (#5): the build's map, ID pages and Netlify rules, as reference/ records them."""
+"""The self-healing links of template/ (#5): the build's map, ID pages and Netlify rules, as reference/ records them.
+
+With $STAMP naming a built stamp of the Netlify host, the tests read the stamp's build and files instead (#10).
+"""
 
 import glob
 import json
+import os
 import re
 import tomllib
 import unittest
+from pathlib import Path
+from urllib.parse import urlsplit
 
 import support
 from compare import read_reference
+from stamp import built_stamp_under_test
 
 REFERENCE = support.ROOT / "reference"
 TEMPLATE = support.ROOT / "template"
@@ -19,7 +26,46 @@ IDS = {"72icepdm5", "72fzmb82r", "10.5555-example.12345678", "72fx4cdww"}
 
 
 def recorded(name: str) -> str:
-    return read_reference(REFERENCE)[name]
+    """Return the file `name` of the record: of the stamp's build under $STAMP, else of reference/."""
+    stamp = built_stamp_under_test()
+    if stamp is None:
+        return read_reference(REFERENCE)[name]
+    return support.stamp_record(stamp)[name]
+
+
+def persistent_ids() -> set[str]:
+    """Return the persistent IDs of the pages the project includes: the stamp's under $STAMP, else the reference's."""
+    stamp = built_stamp_under_test()
+    if stamp is None:
+        return IDS
+    return support.content_ids(stamp)
+
+
+def origin() -> str:
+    """Return the scheme and host of the site: of the stamp's baseURL under $STAMP, else of the reference."""
+    stamp = built_stamp_under_test()
+    if stamp is None:
+        return ORIGIN
+    parts = urlsplit(support.base_url(stamp))
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def base_path() -> str:
+    """Return the path of the site's baseURL: of the stamp under $STAMP, else of the reference."""
+    stamp = built_stamp_under_test()
+    if stamp is None:
+        return "/"
+    return urlsplit(support.base_url(stamp)).path
+
+
+def source() -> Path:
+    """Return the directory of the site's files: the stamp under $STAMP, else template/."""
+    return built_stamp_under_test() or TEMPLATE
+
+
+def content_stamp() -> Path:
+    """Return the stamp whose content/ the build reads: the stamp under $STAMP, else the reference stamp."""
+    return built_stamp_under_test() or support.reference_stamp()
 
 
 def entries() -> list[dict]:
@@ -37,7 +83,7 @@ def redirect_rules() -> list[list[str]]:
 
 class MapTest(unittest.TestCase):
     def test_lists_every_page_with_a_persistent_id_the_project_included(self):
-        self.assertEqual({entry["id"] for entry in entries()}, IDS)
+        self.assertEqual({entry["id"] for entry in entries()}, persistent_ids())
 
     def test_each_entry_names_its_canonical_path(self):
         urls = recorded("urls.txt").splitlines()
@@ -46,19 +92,19 @@ class MapTest(unittest.TestCase):
             self.assertIn(entry["path"], urls)
 
     def test_names_the_base_path(self):
-        self.assertEqual(json.loads(recorded("purls.json"))["basePath"], "/")
+        self.assertEqual(json.loads(recorded("purls.json"))["basePath"], base_path())
 
 
 class IdPageTest(unittest.TestCase):
     def test_each_id_has_a_static_redirect_page_to_its_canonical_path(self):
         aliases = json.loads(recorded("aliases.json"))
         for entry in entries():
-            self.assertEqual(aliases.get(f"{parent(entry['path'])}{entry['id']}/"), f"{ORIGIN}{entry['path']}")
+            self.assertEqual(aliases.get(f"{parent(entry['path'])}{entry['id']}/"), f"{origin()}{entry['path']}")
 
     def test_no_content_file_writes_an_alias_by_hand(self):
         written = [
-            path.relative_to(support.reference_stamp()).as_posix()
-            for path in (support.reference_stamp() / "content").rglob("*.md")
+            path.relative_to(content_stamp()).as_posix()
+            for path in (content_stamp() / "content").rglob("*.md")
             if re.search(r"^aliases:", path.read_text().split("\n---", 1)[0], re.M)
         ]
         self.assertEqual(written, [])
@@ -86,14 +132,14 @@ class RedirectsTest(unittest.TestCase):
 
 class NotFoundPageTest(unittest.TestCase):
     def test_the_404_page_carries_the_map_and_the_heal_script(self):
-        hook = (TEMPLATE / "layouts" / "_partials" / "hooks" / "head-end" / "purl-heal.html").read_text()
+        hook = (source() / "layouts" / "_partials" / "hooks" / "head-end" / "purl-heal.html").read_text()
         self.assertIn('id="purl-map"', hook)
         self.assertIn("js/purl/heal-page.ts", hook)
 
 
 class NetlifyConfigTest(unittest.TestCase):
     def config(self) -> dict:
-        return tomllib.loads((TEMPLATE / "netlify.toml").read_text())
+        return tomllib.loads((source() / "netlify.toml").read_text())
 
     def test_every_build_context_runs_the_validation(self):
         config = self.config()
@@ -117,13 +163,14 @@ class NetlifyConfigTest(unittest.TestCase):
 
 class NpmTestTest(unittest.TestCase):
     def test_npm_test_runs_test_files_that_exist(self):
-        script = json.loads((TEMPLATE / "package.json").read_text())["scripts"]["test"]
+        script = json.loads((source() / "package.json").read_text())["scripts"]["test"]
         patterns = re.findall(r"'([^']+)'", script)
         self.assertNotEqual(patterns, [], script)
         for pattern in patterns:
-            self.assertNotEqual(glob.glob(pattern, root_dir=TEMPLATE), [], pattern)
+            self.assertNotEqual(glob.glob(pattern, root_dir=source()), [], pattern)
 
 
+@unittest.skipIf(os.environ.get("STAMP"), "the CI workflow of the scaffold, which a stamp does not carry")
 class ContinuousIntegrationTest(unittest.TestCase):
     def test_ci_runs_the_template_tests(self):
         workflow = WORKFLOW.read_text()

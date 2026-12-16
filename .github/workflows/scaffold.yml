@@ -73,8 +73,10 @@ jobs:
   # DECISION:SCOPE — Four answer sets, each section on in one and off in another,
   # rather than every combination of the choices, which would be 2 x 2 x 2 x 32 jobs.
   # Renders the answer set with copier copy, runs npm test and npm run build
-  # (Hugo, the link validation) in the stamp, and the tests of the citation
-  # shortcodes (#4) and of the link hook (#8) with the stamp's layouts.
+  # (Hugo, the link validation) in the stamp, the tests of the citation
+  # shortcodes (#4) and of the link hook (#8) with the stamp's layouts, and on
+  # the built stamp the tests of the healing and the aliases (#5) when its host
+  # is Netlify and of the docs section (#8) when the section is on.
   answer-set:
     name: "answer set ${{ matrix.answer_set }} renders, builds and passes the tests"
     needs: answer-sets

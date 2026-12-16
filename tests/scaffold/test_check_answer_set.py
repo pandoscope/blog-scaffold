@@ -11,9 +11,15 @@ import unittest
 
 import support
 from build import find_hugo
+from check_answer_set import REFERENCE_TESTS, stamp_test_steps
 
 SCRIPT = support.ROOT / "scripts" / "scaffold" / "check_answer_set.py"
-ANSWER_SET = support.ROOT / "scripts" / "scaffold" / "answer-sets" / "static-publications.json"
+ANSWER_SETS = support.ROOT / "scripts" / "scaffold" / "answer-sets"
+ANSWER_SET = ANSWER_SETS / "static-publications.json"
+NETLIFY_ANSWER_SET = ANSWER_SETS / "netlify-every-section.json"
+
+HEAL_STEP = "the tests of the self-healing links and of the aliases (#5)"
+DOCS_STEP = "the tests of the docs section, its llms.txt and its feeds (#8)"
 
 # Records each call, and on `npm run build` removes the file of the stamp that $FAKE_NPM_REMOVE names;
 # exits 1 when its arguments are $FAKE_NPM_FAIL.
@@ -29,14 +35,14 @@ sys.exit(1 if " ".join(sys.argv[1:]) == os.environ.get("FAKE_NPM_FAIL") else 0)
 
 
 class CheckAnswerSetTest(support.StampTestCase, unittest.TestCase):
-    def check(self, fail: str = "", remove: str = "") -> tuple[subprocess.CompletedProcess, list[dict]]:
-        """Check ANSWER_SET with the fake npm; return the check's process and the calls of npm."""
+    def check(self, fail: str = "", remove: str = "", answer_set=ANSWER_SET) -> tuple[subprocess.CompletedProcess, list[dict]]:
+        """Check `answer_set` with the fake npm; return the check's process and the calls of npm."""
         npm = self.work / "npm"
         npm.write_text(FAKE_NPM)
         npm.chmod(0o755)
         log = self.work / "npm.log"
         env = {**os.environ, "NPM": str(npm), "FAKE_NPM_LOG": str(log), "FAKE_NPM_FAIL": fail, "FAKE_NPM_REMOVE": remove}
-        command = [sys.executable, str(SCRIPT), str(ANSWER_SET), "--work", str(self.work / "check")]
+        command = [sys.executable, str(SCRIPT), str(answer_set), "--work", str(self.work / "check")]
         result = subprocess.run(command, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
         calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
         return result, calls
@@ -73,6 +79,60 @@ class CheckAnswerSetTest(support.StampTestCase, unittest.TestCase):
         result, _ = self.check(remove=str(self.stamp / "layouts" / "_markup" / "render-link.html"))
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("the tests of the link hook (#8)", result.stderr)
+
+    def test_a_static_answer_set_without_docs_runs_neither_the_heal_nor_the_docs_tests(self):
+        result, _ = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn(HEAL_STEP, result.stdout)
+        self.assertNotIn(DOCS_STEP, result.stdout)
+
+    def test_a_netlify_answer_set_runs_the_heal_tests_on_the_built_stamp(self):
+        # The fake npm builds nothing, so the heal tests find no public/ in the stamp that $STAMP names.
+        result, _ = self.check(answer_set=NETLIFY_ANSWER_SET)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"the step {HEAL_STEP} failed", result.stderr)
+        self.assertIn(f"STAMP={self.stamp} names no built stamp", result.stderr)
+
+
+class StampTestStepsTest(unittest.TestCase):
+    """The steps that run the tests of the scaffold on the built stamp, by the answers of the stamp."""
+
+    STAMP = support.ROOT / "stamp"
+
+    def steps(self, hosting: str, docs: bool) -> dict[str, tuple]:
+        answers = {"blog_hosting": hosting, "blog_docs": docs}
+        return {name: (command, cwd, env) for name, command, cwd, env in stamp_test_steps(answers, self.STAMP, "/pinned/hugo")}
+
+    def test_every_answer_set_runs_the_tests_of_the_shortcodes_and_of_the_link_hook_with_the_stamps_layouts(self):
+        steps = self.steps("static", False)
+        self.assertEqual(list(steps), ["the tests of the citation shortcodes (#4)", "the tests of the link hook (#8)"])
+        for _, _, env in steps.values():
+            self.assertEqual(env, {"HUGO": "/pinned/hugo", "STAMP_LAYOUTS": str(self.STAMP / "layouts")})
+
+    def test_the_netlify_host_runs_the_heal_and_alias_tests_on_the_built_stamp(self):
+        command, cwd, env = self.steps("netlify", False)[HEAL_STEP]
+        self.assertEqual(command, [sys.executable, "-m", "unittest", "test_purl", "test_aliases"])
+        self.assertEqual(cwd, REFERENCE_TESTS)
+        self.assertEqual(env, {"HUGO": "/pinned/hugo", "STAMP": str(self.STAMP)})
+
+    def test_the_docs_section_runs_the_docs_llms_txt_and_feed_tests_on_the_built_stamp(self):
+        command, cwd, env = self.steps("static", True)[DOCS_STEP]
+        self.assertEqual(command, [sys.executable, "-m", "unittest", "test_extract_docs", "test_reference.DocsSwitchOnTest"])
+        self.assertEqual(cwd, REFERENCE_TESTS)
+        self.assertEqual(env, {"HUGO": "/pinned/hugo", "STAMP": str(self.STAMP)})
+
+    def test_a_static_host_runs_no_heal_tests(self):
+        self.assertNotIn(HEAL_STEP, self.steps("static", True))
+
+    def test_the_docs_section_off_runs_no_docs_tests(self):
+        self.assertNotIn(DOCS_STEP, self.steps("netlify", False))
+
+    def test_netlify_with_docs_runs_both_after_the_tests_with_the_layouts(self):
+        self.assertEqual(list(self.steps("netlify", True))[2:], [HEAL_STEP, DOCS_STEP])
+
+    def test_answers_without_a_host_fail_naming_the_question(self):
+        with self.assertRaisesRegex(KeyError, "blog_hosting"):
+            stamp_test_steps({"blog_docs": False}, self.STAMP, "/pinned/hugo")
 
 
 class BuildScriptTest(unittest.TestCase):

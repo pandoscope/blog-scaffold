@@ -44,6 +44,9 @@ with [`scripts/scaffold/check_answer_set.py`](scripts/scaffold/check_answer_set.
 `copier copy`, then `npm test` and `npm run build` in the stamp,
 and the tests of the citation shortcodes and of the link hook with the layouts of the stamp.
 `npm run build` runs Hugo, the link validation and the search index.
+On the built stamp of the Netlify host, the tests of the self-healing links and of the aliases follow,
+and with the docs section on, the tests of the docs section, its `llms.txt` and its feeds;
+those tests read the stamp that `$STAMP` names, and the reference and `template/` without it.
 Together the answer sets take every hosting target, comments on and off, the docs section on and off,
 and each section on in one set and off in another; a test of `tests/scaffold/` keeps them so.
 To check an answer set by hand:
