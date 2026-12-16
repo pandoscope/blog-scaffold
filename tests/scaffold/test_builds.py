@@ -64,6 +64,14 @@ class AddressBuildTest(BuildTestCase, unittest.TestCase):
         self.assertIn("Pando Collective<br>", page)
 
 
+class FunctionPackageTest(support.StampTestCase, unittest.TestCase):
+    def test_npm_ci_installs_the_function_package_of_a_netlify_stamp(self):
+        functions = self.stamp(blog_hosting="netlify") / "netlify"
+        result = run([find_npm(None), "ci", "--no-audit", "--no-fund"], functions)
+        self.assertEqual(result.returncode, 0, f"npm ci failed in netlify/ of a Netlify stamp:\n{result.stdout}{result.stderr}")
+        self.assertTrue((functions / "node_modules" / "@netlify" / "functions" / "package.json").is_file())
+
+
 class StaticBuildTest(BuildTestCase, unittest.TestCase):
     def test_a_static_stamp_builds_and_validates_without_netlify_files(self):
         public = self.build(blog_hosting="static") / "public"

@@ -10,7 +10,6 @@
     "build": "hugo --gc --minify && npm run validate-build && npm run index-search"
   },
   "dependencies": {
-    "@netlify/functions": "^4.1.15",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^24.1.0",

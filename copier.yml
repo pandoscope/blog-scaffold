@@ -27,8 +27,8 @@ _exclude:
   - "{% if blog_hosting != 'netlify' %}netlify{% endif %}"
   - "{% if blog_hosting != 'netlify' %}tests/netlify.test.ts{% endif %}"
   - "{% if blog_hosting != 'netlify' %}layouts/index.redirects{% endif %}"
-  # DECISION:SCOPE — package.json and its lock stay whole on a static host, @netlify/functions included:
-  # a package.json rendered per host would leave package-lock.json out of step. Alternative: a lock per hosting target.
+  # netlify/ holds a package of its own, with @netlify/functions and its lock, so package.json and package-lock.json
+  # are one and the same on both hosting targets and a static stamp names no Netlify package.
   # The example content, the docs pages of #8 included, is seeded once and then belongs to the stamped repository:
   # an update renders none of it, so it neither overwrites an edit nor brings back a deleted page.
   - "{% if _copier_operation == 'update' %}content/_index.md{% endif %}"
