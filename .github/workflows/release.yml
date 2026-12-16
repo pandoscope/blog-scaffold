@@ -1,0 +1,97 @@
+# Releases of the scaffold (#10): semantic-release reads the conventional
+# commits on main since the last tag and, for a feature or a fix, cuts the
+# next tag v<version> with a GitHub Release. A stamp updates to the newest
+# tag, and the update check of scaffold.yml starts from the one before.
+#
+# DECISION:IRREV — A merge to main with a feat or fix commit now publishes a tag and a GitHub Release,
+# and dispatches to the stamped repositories of the owner; the first such merge cuts v1.0.0,
+# semantic-release's first version. Alternative: tags cut by hand.
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+# One run at a time, queued rather than cancelled, so each push to main is
+# judged and none that is releasable is skipped.
+concurrency:
+  group: release
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: "release (semantic-release)"
+    runs-on: ubuntu-latest
+    permissions:
+      # Tags and GitHub Releases only: .releaserc.json comments on no issue
+      # and labels no pull request.
+      contents: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          # semantic-release finds the last release among the tags and reads
+          # the commits since it.
+          fetch-depth: 0
+
+      - name: Record the newest tag before the release
+        id: before
+        run: echo "tag=$(git tag --list 'v*' --sort=-v:refname | head -1)" >> "$GITHUB_OUTPUT"
+
+      - name: Release
+        run: npx --yes semantic-release@24
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Find out whether a release was cut
+        id: released
+        env:
+          BEFORE: ${{ steps.before.outputs.tag }}
+        run: |
+          set -euo pipefail
+          after="$(git tag --list 'v*' --sort=-v:refname | head -1)"
+          if [ "$after" != "$BEFORE" ]; then
+            echo "tag=$after" >> "$GITHUB_OUTPUT"
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No new tag: no feature or fix since $BEFORE."
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A release published with GITHUB_TOKEN starts no other workflow, so the
+      # stamped repositories hear of it from here, through the release bot.
+      - name: Mint a token of the release bot
+        if: steps.released.outputs.released == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      # A repository is a stamp when it carries the answers file of the
+      # scaffold. Its update workflow, which each stamp carries, opens the
+      # pull request of the update. Stamps of other owners update weekly.
+      - name: Tell each stamped repository of the owner that a release is out
+        if: steps.released.outputs.released == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          OWNER: ${{ github.repository_owner }}
+          SELF: ${{ github.repository }}
+          TAG: ${{ steps.released.outputs.tag }}
+        run: |
+          set -euo pipefail
+          failed=0
+          for repo in $(gh repo list "$OWNER" --limit 200 --json nameWithOwner --jq '.[].nameWithOwner'); do
+            [ "$repo" = "$SELF" ] && continue
+            gh api "repos/$repo/contents/.copier-answers.blog.yml" --jq .name >/dev/null 2>&1 || continue
+            if gh api --method POST "repos/$repo/dispatches" -f "event_type=blog-scaffold-released" -f "client_payload[tag]=$TAG"; then
+              echo "Told $repo of $TAG."
+            else
+              echo "::error::The dispatch of $TAG to $repo failed."
+              failed=1
+            fi
+          done
+          exit "$failed"
