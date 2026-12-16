@@ -1,0 +1,12 @@
+{{- /*
+  The text of a Markdown file of a docs source without its fenced code blocks (#9),
+  so that a line in a code block is read as neither a heading nor an image.
+
+  Params:
+    the Markdown text.
+  Returns:
+    the text without each block fenced by ``` or ~~~.
+*/ -}}
+{{- $prose := replaceRE "(?ms)^ {0,3}```.*?^ {0,3}```[ \t]*$" "" . -}}
+{{- $prose = replaceRE "(?ms)^ {0,3}~~~.*?^ {0,3}~~~[ \t]*$" "" $prose -}}
+{{- return $prose -}}

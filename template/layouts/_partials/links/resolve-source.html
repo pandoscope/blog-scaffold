@@ -1,0 +1,105 @@
+{{- /*
+  Resolve a relative link of a page that a docs source makes (#9), against the path of the source's file.
+
+  Params:
+    page: the page whose Markdown holds the link; its params docs_source and docs_file name the source and the file.
+    url: the parsed destination, a path relative to that file, e.g. "../guide/install.md#run-it",
+      or a fragment alone, e.g. "#run-it", which names a heading of the page itself.
+    destination: the destination as written, for messages.
+  Returns:
+    For a link inside the source's docs folder, as links/resolve-relative.html resolves a link of content/:
+    the target page's URL, with the query and fragment of the link, where a README.md is its folder's page;
+    the URL of the target file as a resource of a page of its folder,
+    or its URL on the forge, <repo_url>/blob/<branch>/<path>, when the file is of a type the site does not publish;
+    without the fragment when it names the heading that became the target's title and left its body.
+    For a link that leaves the docs folder: the file's URL on the forge, <repo_url>/blob/<branch>/<path>,
+    with the query and fragment of the link; the repository's URL for its root.
+    The destination unchanged when it is a fragment alone.
+  Errors:
+    Fails the build, naming the linking file and the destination,
+    when the link leaves the repository, the linked Markdown file does not exist,
+    no page renders from the target, the docs folder holds no such file,
+    or the target or the page itself lacks the linked heading.
+*/ -}}
+{{- $page := .page -}}
+{{- $url := .url -}}
+{{- $destination := .destination -}}
+{{- $href := $destination -}}
+{{- $name := $page.Params.docs_source -}}
+{{- $source := index (where site.Params.docs.sources "name" $name) 0 -}}
+{{- $linking := printf "%s of the docs source %q" (path.Join $source.dir $page.Params.docs_file) $name -}}
+{{- $suffix := "" -}}
+{{- with $url.RawQuery -}}
+  {{- $suffix = printf "?%s" . -}}
+{{- end -}}
+{{- if not $url.Path -}}
+  {{- $anchor := $url.Fragment -}}
+  {{- if and (ne $anchor $page.Params.docs_dropped_anchor) (not ($page.Fragments.Identifiers.Contains $anchor)) -}}
+    {{- errorf "The link %q in %s points to the heading #%s, which %s lacks" $destination $linking $anchor $linking -}}
+  {{- end -}}
+{{- else -}}
+  {{- $file := path.Join (path.Dir $page.Params.docs_file) $url.Path -}}
+  {{- if or (eq $file "..") (strings.HasPrefix $file "../") -}}
+    {{- $inRepository := path.Join $source.dir $file -}}
+    {{- if or (eq $inRepository "..") (strings.HasPrefix $inRepository "../") -}}
+      {{- errorf "The link %q in %s leaves the repository %s" $destination $linking $source.repo_url -}}
+    {{- end -}}
+    {{- /* DECISION:SCOPE — A link that leaves the docs folder is not checked: the fetch holds the docs folder only.
+      Alternative: fetch the whole repository, and fail on a link to a file it lacks. */ -}}
+    {{- $href = strings.TrimSuffix "/" $source.repo_url -}}
+    {{- if ne $inRepository "." -}}
+      {{- $href = printf "%s/blob/%s/%s" $href $source.branch $inRepository -}}
+    {{- end -}}
+    {{- $href = printf "%s%s" $href $suffix -}}
+    {{- with $url.Fragment -}}
+      {{- $href = printf "%s#%s" $href . -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $extension := path.Ext $file -}}
+    {{- $mounted := path.Join "extdocs" $name $source.dir $file -}}
+    {{- /* A file of the docs folder that a link can name: resources.Get also finds a folder, which holds files. */ -}}
+    {{- $isFile := and (ne (lower $extension) ".md") (not (strings.HasSuffix $url.Path "/")) (resources.Get $mounted) (not (resources.Match (printf "%s/**" $mounted))) -}}
+    {{- $found := false -}}
+    {{- if $isFile -}}
+      {{- $found = partial "links/find-file.html" (path.Join "docs" $name $file) -}}
+    {{- end -}}
+    {{- if $found -}}
+      {{- $href = printf "%s%s" $found.RelPermalink $suffix -}}
+      {{- with $url.Fragment -}}
+        {{- $href = printf "%s#%s" $href . -}}
+      {{- end -}}
+    {{- else if $isFile -}}
+      {{- /* A file of the docs folder that is no resource of a page, as docs-sources/add-pages.html publishes none of its type. */ -}}
+      {{- $href = printf "%s/blob/%s/%s%s" (strings.TrimSuffix "/" $source.repo_url) $source.branch (path.Join $source.dir $file) $suffix -}}
+      {{- with $url.Fragment -}}
+        {{- $href = printf "%s#%s" $href . -}}
+      {{- end -}}
+    {{- else if or (not $extension) (eq (lower $extension) ".md") -}}
+      {{- $logical := strings.TrimSuffix $extension $file -}}
+      {{- if eq (lower (path.Base $file)) "readme.md" -}}
+        {{- $logical = path.Dir $file -}}
+      {{- end -}}
+      {{- if and $extension (not (resources.Get $mounted)) -}}
+        {{- errorf "The link %q in %s points to %s, which does not exist" $destination $linking (path.Join $source.dir $file) -}}
+      {{- end -}}
+      {{- $target := site.GetPage (printf "/docs/%s" (path.Join $name $logical)) -}}
+      {{- if not $target -}}
+        {{- errorf "The link %q in %s points to %s, from which no page renders" $destination $linking (path.Join $source.dir $file) -}}
+      {{- else -}}
+        {{- $href = printf "%s%s" $target.RelPermalink $suffix -}}
+        {{- with $url.Fragment -}}
+          {{- if $target.Fragments.Identifiers.Contains . -}}
+            {{- $href = printf "%s#%s" $href . -}}
+          {{- else if ne . $target.Params.docs_dropped_anchor -}}
+            {{- $targetName := $target.Path -}}
+            {{- with $target.Params.docs_file }}{{ $targetName = path.Join $source.dir . }}{{ end -}}
+            {{- errorf "The link %q in %s points to the heading #%s, which %s lacks" $destination $linking . $targetName -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else -}}
+      {{- errorf "The link %q in %s points to %s, which is no file of the docs folder" $destination $linking (path.Join $source.dir $file) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $href -}}

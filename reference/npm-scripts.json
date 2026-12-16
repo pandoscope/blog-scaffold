@@ -1,5 +1,8 @@
 {
   "build": {},
+  "fetch-docs-sources": {
+    "scripts/fetch-docs-sources.ts": true
+  },
   "generate-ids": {
     "scripts/generate-ids.ts": true
   },

@@ -1,6 +1,6 @@
 # Each context runs the steps of `npm run build` in package.json, with the URL of its deploy as Hugo's base URL.
 [build]
-  command = "hugo --gc --minify -b $URL && npm run validate-build && npm run index-search"
+  command = "npm run fetch-docs-sources && hugo --gc --minify -b $URL && npm run validate-build && npm run index-search"
   publish = "public"
 
 [build.environment]
@@ -15,7 +15,7 @@
   HUGO_ENV = "production"
 
 [context.deploy-preview]
-  command = "hugo --gc --minify -b $DEPLOY_PRIME_URL && npm run validate-build && npm run index-search"
+  command = "npm run fetch-docs-sources && hugo --gc --minify -b $DEPLOY_PRIME_URL && npm run validate-build && npm run index-search"
 
 # A deploy preview builds future pages. The variable, not the --buildFuture flag, sets it,
 # so validate-build, which reads it too, checks those pages against purls.json.
@@ -23,7 +23,7 @@
   HUGO_BUILDFUTURE = "true"
 
 [context.branch-deploy]
-  command = "hugo --gc --minify -b $DEPLOY_PRIME_URL && npm run validate-build && npm run index-search"
+  command = "npm run fetch-docs-sources && hugo --gc --minify -b $DEPLOY_PRIME_URL && npm run validate-build && npm run index-search"
 
 [[plugins]]
   package = "netlify-plugin-hugo-cache-resources"

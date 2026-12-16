@@ -1,0 +1,94 @@
+{{- /*
+  Add the pages of one docs source to the docs section (#9), from its files mounted below assets/extdocs/<name>/.
+
+  Params:
+    adapter: the content adapter of content/docs/.
+    source: an entry of params.docs.sources, which docs-sources/check.html describes.
+  Returns:
+    nothing; adds to the section, below /docs/<name>/:
+    a page for each Markdown file of the source's docs folder;
+    the section page of a folder from its README.md, or titled after the folder when it has none,
+    and the source's title for the docs folder itself;
+    the images, PDF, text, CSV and JSON files of a folder as resources of each page of that folder and of its parent folders,
+    and each image that a page names in another folder as a resource of that page (docs-sources/add-images.html).
+    A file or folder whose name starts with a dot is left out, and so is a file of another type.
+  Errors:
+    Fails the build when docs-sources/check.html fails,
+    or the docs folder holds no Markdown file: its fetch failed or its dir is wrong,
+    or a page names an image that docs-sources/add-images.html cannot publish.
+*/ -}}
+{{- $adapter := .adapter -}}
+{{- $source := .source -}}
+{{- partial "docs-sources/check.html" $source -}}
+{{- $name := $source.name -}}
+{{- $mounted := path.Join "extdocs" $name $source.dir -}}
+{{- $root := printf "/%s/" $mounted -}}
+{{- /* DECISION:SCOPE — Only files of these types become resources: a content adapter fails on a media type
+  the site does not configure, such as text/x-python for a conf.py. A link to any other file points to the forge.
+  The images are every image type Hugo configures, and ICO, which config/_default/hugo.yaml configures;
+  content/docs/sources.md names them. Change the three together.
+  Alternative: configure a media type for each extension a docs folder may hold. */ -}}
+{{- $published := slice
+  "image/png" "image/jpeg" "image/gif" "image/svg+xml" "image/webp"
+  "image/avif" "image/bmp" "image/tiff" "image/heic" "image/heif" "image/vnd.microsoft.icon"
+  "application/pdf" "text/plain" "text/csv" "application/json"
+-}}
+{{- $markdown := slice -}}
+{{- $others := slice -}}
+{{- range resources.Match (printf "%s/**" $mounted) -}}
+  {{- $file := dict "rel" (strings.TrimPrefix $root .Name) "resource" . -}}
+  {{- if findRE `(^|/)\.` $file.rel -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- if eq (lower (path.Ext $file.rel)) ".md" -}}
+    {{- $markdown = $markdown | append $file -}}
+  {{- else if in $published .MediaType.Type -}}
+    {{- $others = $others | append $file -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $markdown -}}
+  {{- errorf "The docs source %q has no Markdown file in docs-sources/%s: fetch it with npm run fetch-docs-sources, or correct its dir" $name (path.Join $name $source.dir) -}}
+{{- end -}}
+{{- /* The folders that hold a Markdown file, with their parents, and those of them that hold a README.md. */ -}}
+{{- $folders := slice -}}
+{{- $readmeFolders := slice -}}
+{{- range $markdown -}}
+  {{- $folder := path.Dir .rel -}}
+  {{- if eq (lower (path.Base .rel)) "readme.md" -}}
+    {{- $readmeFolders = $readmeFolders | append $folder -}}
+  {{- end -}}
+  {{- $folders = $folders | append $folder -}}
+  {{- range seq (len (split $folder "/")) -}}
+    {{- $folder = path.Dir $folder -}}
+    {{- $folders = $folders | append $folder -}}
+  {{- end -}}
+{{- end -}}
+{{- range uniq $folders -}}
+  {{- $folder := . -}}
+  {{- if in $readmeFolders $folder -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- $title := $source.title -}}
+  {{- if ne $folder "." -}}
+    {{- $title = path.Base $folder | humanize -}}
+  {{- end -}}
+  {{- $page := dict
+    "kind" "section"
+    "path" (path.Join $name $folder)
+    "title" $title
+    "params" (dict "docs_source" $name "docs_folder" $folder)
+  -}}
+  {{- if eq $folder "." -}}
+    {{- $page = merge $page (dict "weight" ($source.weight | default 0)) -}}
+  {{- end -}}
+  {{- $adapter.AddPage $page -}}
+  {{- partial "docs-sources/add-resources.html" (dict "adapter" $adapter "page" $page.path "folder" $folder "files" $others) -}}
+{{- end -}}
+{{- range $markdown -}}
+  {{- $page := partial "docs-sources/page.html" (dict "source" $source "rel" .rel "text" .resource.Content) -}}
+  {{- $adapter.AddPage $page -}}
+  {{- partial "docs-sources/add-resources.html" (dict "adapter" $adapter "page" $page.path "folder" (path.Dir .rel) "files" $others) -}}
+  {{- partial "docs-sources/add-images.html" (dict
+    "adapter" $adapter "source" $source "page" $page.path "rel" .rel "text" $page.content.value "files" $others
+  ) -}}
+{{- end -}}

@@ -118,6 +118,10 @@ minify:
 mediaTypes:
   "application/json":
     suffixes: ["json"]
+  # An ICO image of a docs source (#9), which the content adapter of content/docs/ publishes only with its type configured;
+  # the type is the one Go gives .ico. layouts/_partials/docs-sources/add-pages.html lists the published types.
+  "image/vnd.microsoft.icon":
+    suffixes: ["ico"]
   # Defined by the Netlify module too; the project's redefinition of its redirects format needs it here.
   "text/netlify":
     delimiter: ""

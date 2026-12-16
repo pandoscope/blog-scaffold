@@ -86,6 +86,7 @@
 /docs/
 /docs/getting-started/
 /docs/index.xml
+/docs/sources/
 /docs/writing/
 /docs/writing/index.xml
 /docs/writing/links/

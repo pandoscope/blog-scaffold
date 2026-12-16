@@ -1,5 +1,6 @@
 {{- /*
   Resolve a relative link of a page's Markdown to the page or file it points to.
+  A page that a docs source makes resolves it with links/resolve-source.html (#9).
 
   Params:
     page: the page whose Markdown holds the link; it needs a file to resolve against.
@@ -27,7 +28,9 @@
 {{- with $page.File -}}
   {{- $source = .Path -}}
 {{- end -}}
-{{- if not $url.Path -}}
+{{- if $page.Params.docs_source -}}
+  {{- $href = partial "links/resolve-source.html" . -}}
+{{- else if not $url.Path -}}
   {{- if not ($page.Fragments.Identifiers.Contains $url.Fragment) -}}
     {{- $linking := $page.Path -}}
     {{- with $source }}{{ $linking = printf "content/%s" . }}{{ end -}}
@@ -39,7 +42,9 @@
   {{- $joined := path.Join $page.File.Dir $url.Path -}}
   {{- $ext := path.Ext $joined -}}
   {{- if or (eq $joined "..") (strings.HasPrefix $joined "../") -}}
-    {{- /* DECISION:SCOPE — A link that leaves the content tree fails until #9 decides where it points. */ -}}
+    {{- /* DECISION:SCOPE — A link of content/ that leaves the content tree fails;
+      only a docs source's link that leaves its docs folder points to the forge (#9, links/resolve-source.html).
+      Alternative: point it to the blog's own repository, params.hugoblox.repository.url. */ -}}
     {{- errorf "The link %q in content/%s leaves the content tree" $destination $source -}}
   {{- else -}}
     {{- /* DECISION:SCOPE — A file of the site is a file of the content tree, which Hugo makes a page resource,

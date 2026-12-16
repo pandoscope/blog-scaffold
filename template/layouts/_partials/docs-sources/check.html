@@ -1,0 +1,28 @@
+{{- /*
+  Check one entry of params.docs.sources, a docs source (#9).
+
+  Params:
+    the entry: a mapping with
+      name: the source's URL segment below /docs/ and its folder below docs-sources/, e.g. "pandoscope";
+      title: the source's title in the docs sidebar;
+      repo_url: the repository's URL on the forge, e.g. "https://github.com/acme/tool";
+      branch: the branch the docs are fetched from and link to;
+      dir: the docs folder in the repository, e.g. "docs";
+      weight: optional, the source's place in the sidebar.
+  Returns:
+    nothing.
+  Errors:
+    Fails the build, naming the source and the key,
+    when a key other than weight is missing or empty,
+    or the name is no URL segment: lower-case letters, digits and hyphens.
+*/ -}}
+{{- $source := . -}}
+{{- $name := $source.name | default "" -}}
+{{- range slice "name" "title" "repo_url" "branch" "dir" -}}
+  {{- if not (index $source .) -}}
+    {{- errorf "The docs source %q of params.docs.sources lacks the key %s: %v" $name . $source -}}
+  {{- end -}}
+{{- end -}}
+{{- if not (findRE `^[a-z0-9][a-z0-9-]*$` (string $name)) -}}
+  {{- errorf "The docs source %q of params.docs.sources has a name that is no URL segment: use lower-case letters, digits and hyphens" $name -}}
+{{- end -}}

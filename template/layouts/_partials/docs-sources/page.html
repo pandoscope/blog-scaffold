@@ -1,0 +1,84 @@
+{{- /*
+  The page that a Markdown file of a docs source makes (#9).
+
+  Params:
+    source: an entry of params.docs.sources, which docs-sources/check.html describes.
+    rel: the file's path relative to the source's docs folder, e.g. "guide/install.md".
+    text: the file's text.
+  Returns:
+    The mapping that the content adapter's AddPage takes:
+    path: <name>/<rel> without ".md"; a README.md is the section page of its folder.
+    title: the front matter's title, else the first heading, else the file's name,
+      or for a README.md the folder's name, or the source's title for the docs folder.
+      A heading that opens the file and gives the title leaves the body, since the layout prints the title.
+    linkTitle, description, weight and dates: from the front matter;
+      the README.md of the docs folder takes the source's title as link title, and its weight.
+    params: the other keys of the front matter, and
+      docs_source, the source's name; docs_file, rel;
+      docs_dropped_anchor, the anchor of the heading that left the body, or "";
+      editable and edit_url, which make the theme's edit link point to the file on the forge.
+    content: the body as Markdown.
+*/ -}}
+{{- $source := .source -}}
+{{- $rel := .rel -}}
+{{- $parsed := partial "docs-sources/parse.html" .text -}}
+{{- $frontMatter := $parsed.front_matter -}}
+{{- $isReadme := eq (lower (path.Base $rel)) "readme.md" -}}
+{{- $folder := path.Dir $rel -}}
+{{- $logical := strings.TrimSuffix (path.Ext $rel) $rel -}}
+{{- if $isReadme -}}
+  {{- $logical = $folder -}}
+{{- end -}}
+{{- $body := $parsed.body -}}
+{{- $dropped := "" -}}
+{{- $title := path.Base $logical | humanize -}}
+{{- if and $isReadme (eq $folder ".") -}}
+  {{- $title = $source.title -}}
+{{- end -}}
+{{- with $frontMatter.title -}}
+  {{- $title = . -}}
+{{- else -}}
+  {{- with $parsed.heading -}}
+    {{- $title = . -}}
+    {{- with $parsed.lead -}}
+      {{- $body = strings.TrimPrefix . $body -}}
+      {{- $dropped = anchorize $title -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $own := slice "title" "linktitle" "description" "weight" "date" "lastmod" "publishdate" "expirydate" -}}
+{{- $params := dict -}}
+{{- range $key, $value := $frontMatter -}}
+  {{- if not (in $own $key) -}}
+    {{- $params = merge $params (dict $key $value) -}}
+  {{- end -}}
+{{- end -}}
+{{- $file := path.Join $source.dir $rel -}}
+{{- $params = merge $params (dict
+  "docs_source" $source.name
+  "docs_file" $rel
+  "docs_dropped_anchor" $dropped
+  "editable" true
+  "edit_url" (printf "%s/edit/%s/%s" (strings.TrimSuffix "/" $source.repo_url) $source.branch $file)
+) -}}
+{{- $dates := dict -}}
+{{- range $key := slice "date" "lastmod" "publishDate" "expiryDate" -}}
+  {{- with index $frontMatter (lower $key) -}}
+    {{- $dates = merge $dates (dict $key (time.AsTime .)) -}}
+  {{- end -}}
+{{- end -}}
+{{- $page := dict
+  "kind" (cond $isReadme "section" "page")
+  "path" (path.Join $source.name $logical)
+  "title" $title
+  "params" $params
+  "dates" $dates
+  "content" (dict "mediaType" "text/markdown" "value" $body)
+-}}
+{{- with $frontMatter.linktitle }}{{ $page = merge $page (dict "linkTitle" .) }}{{ end -}}
+{{- with $frontMatter.description }}{{ $page = merge $page (dict "description" .) }}{{ end -}}
+{{- with $frontMatter.weight }}{{ $page = merge $page (dict "weight" .) }}{{ end -}}
+{{- if and $isReadme (eq $folder ".") -}}
+  {{- $page = merge $page (dict "linkTitle" $source.title "weight" ($source.weight | default 0)) -}}
+{{- end -}}
+{{- return $page -}}

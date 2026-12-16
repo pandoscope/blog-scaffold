@@ -1,0 +1,67 @@
+{{- /*
+  Add each image that a page of a docs source names by a path outside its folder's files as a resource of the page (#9),
+  under the path its Markdown gives, e.g. ../img/plot.png from guide/install.md.
+
+  Params:
+    adapter: the content adapter of content/docs/.
+    source: an entry of params.docs.sources, which docs-sources/check.html describes.
+    page: the page's path in the docs section, e.g. "demo/guide/install".
+    rel: the Markdown file's path relative to the source's docs folder, e.g. "guide/install.md".
+    text: the page's Markdown body.
+    files: the files of the docs folder that the docs section publishes, as docs-sources/add-resources.html takes them.
+  Returns:
+    nothing; the image docs/img/plot.png that guide/install.md names as ../img/plot.png
+    becomes the resource of the page named ../img/plot.png, published below the page's URL at _docs/img/plot.png.
+    The theme's image hook finds it by that name.
+    An image the page names by its path below the page's folder is a resource of the page already, and is left alone,
+    and so is an image with a scheme, a host or an absolute path.
+  Errors:
+    Fails the build, naming the Markdown file, the image's path and the file it resolves to,
+    when the path leaves the docs folder, which the fetch leaves out,
+    names no file that the docs section publishes,
+    or the folder holds a file at the path the copy would take.
+*/ -}}
+{{- $adapter := .adapter -}}
+{{- $source := .source -}}
+{{- $page := .page -}}
+{{- $files := .files -}}
+{{- $folder := path.Dir .rel -}}
+{{- $prefix := "" -}}
+{{- if ne $folder "." -}}
+  {{- $prefix = printf "%s/" $folder -}}
+{{- end -}}
+{{- $linking := printf "%s of the docs source %q" (path.Join $source.dir .rel) $source.name -}}
+{{- /* DECISION:SCOPE — The images of Markdown's ![alt](path) and ![alt](<path>), outside code; a reference-style image
+  and an HTML <img> are not read. Alternative: render the body and read its <img> elements,
+  which a content adapter cannot do before it adds the page. */ -}}
+{{- $prose := partial "docs-sources/prose.html" .text -}}
+{{- $prose = replaceRE "`[^`\n]*`" "" $prose -}}
+{{- $named := slice -}}
+{{- range findRESubmatch `!\[[^\]\n]*\]\([ \t]*(?:<([^>\n]+)>|([^\s)]+))` $prose -}}
+  {{- $named = $named | append (or (index . 1) (index . 2)) -}}
+{{- end -}}
+{{- range uniq $named -}}
+  {{- $destination := . -}}
+  {{- $url := urls.Parse $destination -}}
+  {{- if or $url.Scheme $url.Host (not $url.Path) (strings.HasPrefix $url.Path "/") -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- $file := path.Join $folder $url.Path -}}
+  {{- $copy := path.Join $folder "_docs" $file -}}
+  {{- if or (eq $file "..") (strings.HasPrefix $file "../") -}}
+    {{- errorf "The image %q in %s lies outside the docs folder %s, which the fetch of the docs source leaves out" $destination $linking $source.dir -}}
+  {{- else if not (where $files "rel" $file) -}}
+    {{- errorf "The image %q in %s points to %s, which is no file that the docs section publishes" $destination $linking (path.Join $source.dir $file) -}}
+  {{- else if and (strings.HasPrefix $file $prefix) (eq $destination (strings.TrimPrefix $prefix $file)) -}}
+    {{- continue -}}
+  {{- else if where $files "rel" $copy -}}
+    {{- errorf "The image %q in %s needs the path %s for its copy, where the docs folder holds a file" $destination $linking (path.Join $source.dir $copy) -}}
+  {{- else -}}
+    {{- $resource := (index (where $files "rel" $file) 0).resource -}}
+    {{- $adapter.AddResource (dict
+      "path" (path.Join $page "_docs" $file)
+      "name" $destination
+      "content" (dict "mediaType" $resource.MediaType.Type "value" $resource.Content)
+    ) -}}
+  {{- end -}}
+{{- end -}}
