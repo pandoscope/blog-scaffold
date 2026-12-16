@@ -5,13 +5,13 @@ type: landing
 sections:
   - block: resume-biography-3
     content:
-      # Choose a user profile to display (a folder name within `content/authors/`)
-      username: admin
+      # The author profile to show: the slug of a file in data/authors/.
+      username: {% endraw %}{{ blog_author_slug }}{% raw %}
       text: ""
-      # Show a call-to-action button under your biography? (optional)
+      # The button under the biography leads to the page of the author.
       button:
-        text: Read the blog
-        url: "posts/"
+        text: About the author
+        url: authors/{% endraw %}{{ blog_author_slug }}{% raw %}/
     design:
       css_class: dark
       background:

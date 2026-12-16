@@ -1,0 +1,16 @@
+# The site's author profile, in the author schema of Hugo Blox.
+# A page names this author with `authors: [{{ blog_author_slug }}]`, and the author's page is /authors/{{ blog_author_slug }}/.
+schema: hugoblox/author/v1
+slug: {{ blog_author_slug }}
+is_owner: true
+name:
+  display: {{ blog_author | to_json(ensure_ascii=False) }}
+bio: A short biography goes here.
+links:
+  - icon: rss
+    url: ./posts/index.xml
+    label: Subscribe to the blog via RSS feed
+
+interests:
+  - Example Topic One
+  - Example Topic Two

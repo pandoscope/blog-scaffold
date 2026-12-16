@@ -1,0 +1,9 @@
+{{- /*
+  Return the page of an author: the term page of the authors taxonomy, /authors/<slug>/ in the page's language.
+
+  Params:
+    . — the author's slug, as the authors entry of a page or the slug of data/authors/<slug>.yaml names it.
+  Returns:
+    The term page, or nil when no page of the site's language names the author.
+*/ -}}
+{{- return site.GetPage (printf "/authors/%s" (. | urlize)) -}}

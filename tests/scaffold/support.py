@@ -21,7 +21,7 @@ from stamp import StampError, find_copier, render_stamp, stage_scaffold  # noqa:
 REQUIRED = {
     "blog_title": "Example Blog",
     "blog_base_url": "https://example.org/",
-    "blog_author": "Jane Example",
+    "blog_author": "Pando",
 }
 
 ANSWERS_FILE = ".copier-answers.blog.yml"

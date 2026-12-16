@@ -30,16 +30,16 @@ class SiteTest(ConfigTestCase, unittest.TestCase):
 
 class IdentityTest(ConfigTestCase, unittest.TestCase):
     def test_a_person_owns_the_copyright(self):
-        params = self.config("params.yaml", blog_author="Ada Example")
+        params = self.config("params.yaml", blog_author="Pando")
         self.assertEqual(yaml_scalar(params, "hugoblox.identity.type"), "person")
         self.assertEqual(yaml_scalar(params, "hugoblox.identity.organization"), "")
-        self.assertIn("© {year} Ada Example.", params)
+        self.assertIn("© {year} Pando.", params)
 
     def test_an_organisation_is_the_identity_and_owns_the_copyright(self):
-        params = self.config("params.yaml", blog_author="Example Org", blog_identity_type="organization")
+        params = self.config("params.yaml", blog_author="Pando Collective", blog_identity_type="organization")
         self.assertEqual(yaml_scalar(params, "hugoblox.identity.type"), "organization")
-        self.assertEqual(yaml_scalar(params, "hugoblox.identity.organization"), "Example Org")
-        self.assertIn("© {year} Example Org.", params)
+        self.assertEqual(yaml_scalar(params, "hugoblox.identity.organization"), "Pando Collective")
+        self.assertIn("© {year} Pando Collective.", params)
 
 
 class RepositoryTest(ConfigTestCase, unittest.TestCase):

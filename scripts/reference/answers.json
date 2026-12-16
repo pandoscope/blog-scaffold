@@ -3,7 +3,7 @@
   "blog_base_url": "https://example.org/",
   "blog_description": "An example blog.",
   "blog_identity_type": "person",
-  "blog_author": "Jane Example",
+  "blog_author": "Pando",
   "blog_repository": "https://github.com/example/example-blog/",
   "blog_theme_color": "#ff8000",
   "blog_theme_mode": "dark",

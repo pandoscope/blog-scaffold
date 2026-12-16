@@ -18,9 +18,14 @@ def run(command: list[str], cwd, env: dict | None = None) -> subprocess.Complete
 
 
 class BuildTestCase(support.StampTestCase):
-    def build(self, **answers):
-        """Render a stamp with `answers`, install its packages and run its `npm run build` with the pinned Hugo; return the stamp."""
+    def build(self, prepare=None, **answers):
+        """Render a stamp with `answers`, install its packages and run its `npm run build` with the pinned Hugo; return the stamp.
+
+        `prepare`, when given, is called with the stamp's directory before the build, to add pages of a test.
+        """
         site = self.stamp(**answers)
+        if prepare:
+            prepare(site)
         hugo = find_hugo(None)
         check_hugo(hugo, pinned_hugo_version(support.TEMPLATE))
         npm = find_npm(None)
@@ -39,6 +44,24 @@ class DefaultBuildTest(BuildTestCase, unittest.TestCase):
             self.assertTrue((public / page).is_file(), page)
         self.assertFalse((public / "projects").exists())
         self.assertFalse((public / "publications").exists())
+
+    def test_the_bylines_and_the_home_biography_link_to_the_page_of_the_author(self):
+        public = self.build() / "public"
+        self.assertTrue((public / "authors" / "pando" / "index.html").is_file())
+        posts = [path for path in (public / "posts").iterdir() if path.name.startswith("example-post-part-one")]
+        self.assertEqual(len(posts), 1, posts)
+        for page in [public / "index.html", posts[0] / "index.html"]:
+            # The build is minified: an attribute value without spaces carries no quotes.
+            self.assertRegex(page.read_text(), r'href="?/authors/pando/[" >]', page)
+
+
+class AddressBuildTest(BuildTestCase, unittest.TestCase):
+    def test_the_address_names_the_owner_of_the_author_profile(self):
+        def add_page(site):
+            (site / "content" / "address.md").write_text("---\ntitle: Address\n---\n\n{{< protected-address >}}\n")
+
+        page = (self.build(add_page, blog_author="Pando Collective") / "public" / "address" / "index.html").read_text()
+        self.assertIn("Pando Collective<br>", page)
 
 
 class StaticBuildTest(BuildTestCase, unittest.TestCase):

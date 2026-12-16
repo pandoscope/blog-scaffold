@@ -85,11 +85,11 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
 
     def test_this_scaffold_fails_on_a_string_it_holds(self):
-        code, out = self.run_main("Jane Example=pb:author")
+        code, out = self.run_main("Pando=pb:author")
         self.assertEqual(code, 1)
         self.assertIn("pb:author", out)
         self.assertIn("stamp: ", out)
-        self.assertNotIn("Jane Example", out)
+        self.assertNotIn("Pando", out)
 
 
 if __name__ == "__main__":

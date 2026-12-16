@@ -235,12 +235,12 @@ class DocsSectionTest(unittest.TestCase):
 
 class AuthorsTest(unittest.TestCase):
     def test_author_lives_in_data_authors(self):
-        author = (TEMPLATE / "data" / "authors" / "admin.yaml").read_text()
+        author = (support.reference_stamp() / "data" / "authors" / "pando.yaml").read_text()
         self.assertEqual(yaml_value(author, "schema"), "hugoblox/author/v1")
-        self.assertEqual(yaml_value(author, "name.display"), "Jane Example")
+        self.assertEqual(yaml_value(author, "name.display"), "Pando")
 
     def test_no_author_page_under_content(self):
-        self.assertFalse((TEMPLATE / "content" / "authors" / "admin").exists())
+        self.assertFalse((support.reference_stamp() / "content" / "authors" / "pando").exists())
 
 
 class CustomLayerTest(unittest.TestCase):

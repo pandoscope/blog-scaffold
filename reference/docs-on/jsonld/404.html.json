@@ -27,12 +27,22 @@
         {
           "@type": "ListItem",
           "item": {
+            "@id": "https://example.org/authors/pando/",
+            "@type": "WebPage",
+            "name": "Pando",
+            "url": "https://example.org/authors/pando/"
+          },
+          "position": 2
+        },
+        {
+          "@type": "ListItem",
+          "item": {
             "@id": "https://example.org/tags/information-theory/",
             "@type": "WebPage",
             "name": "Information Theory",
             "url": "https://example.org/tags/information-theory/"
           },
-          "position": 2
+          "position": 3
         },
         {
           "@type": "ListItem",
@@ -42,7 +52,7 @@
             "name": "Example Post, Part Two",
             "url": "https://example.org/posts/example-post-part-two--72icepdm5/"
           },
-          "position": 3
+          "position": 4
         },
         {
           "@type": "ListItem",
@@ -52,7 +62,7 @@
             "name": "Example",
             "url": "https://example.org/tags/example/"
           },
-          "position": 4
+          "position": 5
         },
         {
           "@type": "ListItem",
@@ -62,7 +72,7 @@
             "name": "Citations",
             "url": "https://example.org/tags/citations/"
           },
-          "position": 5
+          "position": 6
         },
         {
           "@type": "ListItem",
@@ -72,25 +82,15 @@
             "name": "Blog",
             "url": "https://example.org/posts/"
           },
-          "position": 6
-        },
-        {
-          "@type": "ListItem",
-          "item": {
-            "@id": "",
-            "@type": "WebPage",
-            "name": "Admin",
-            "url": ""
-          },
           "position": 7
         },
         {
           "@type": "ListItem",
           "item": {
-            "@id": "",
+            "@id": "https://example.org/authors/",
             "@type": "WebPage",
-            "name": "",
-            "url": ""
+            "name": "Authors",
+            "url": "https://example.org/authors/"
           },
           "position": 8
         },

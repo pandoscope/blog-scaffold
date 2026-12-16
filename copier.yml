@@ -72,12 +72,25 @@ blog_identity_type:
     organisation: organization
   default: person
 
-# DECISION:SCOPE — The owner names the site's identity and its copyright notice; the author profile of
-# data/authors/admin.yaml stays example content, seeded once like the posts. Alternative: render the profile's name too.
 blog_author:
   type: str
-  help: The name of the person or organisation the site belongs to; the copyright notice names it.
+  help: >-
+    The name of the person or organisation the site belongs to.
+    It names the author profile that the example posts are bylined with, and the copyright notice.
   validator: "{% if not blog_author.strip() %}The site needs an owner.{% endif %}"
+
+# The slug of the author profile: data/authors/<slug>.yaml, the authors entry of the example pages and the author's page.
+# DECISION:IFACE — Derived from the name, and asked only when the name holds a character beyond printable ASCII,
+# which the derivation drops: the question then offers what is left, empty for a name of no ASCII letter or digit.
+# Alternative: always derived, which refuses or mangles such a name.
+blog_author_slug:
+  type: str
+  help: The slug of the author's page, /authors/<slug>/, in lower-case letters a to z, digits and single hyphens.
+  default: "{{ blog_author | lower | regex_replace('[^a-z0-9]+', '-') | regex_replace('^-+|-+$', '') }}"
+  when: "{{ (blog_author | regex_search('[^ -~]')) is not none }}"
+  validator: >-
+    {% if not blog_author_slug | regex_search('^[a-z0-9]+(-[a-z0-9]+)*$') %}Give a slug of a to z, digits and single hyphens,
+    such as pando-team.{% endif %}
 
 blog_repository:
   type: str
