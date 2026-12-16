@@ -51,8 +51,10 @@ jobs:
           HUGO: ${{ runner.temp }}/hugo/hugo
         run: python3 -m unittest discover -s tests/scaffold
 
-  # The identity strings are the entries of PUSH_BLOCKLIST, the secret the
-  # agentic gates read; the scan fails when the secret is missing.
+  # The identity strings are the entries of two secrets: PUSH_BLOCKLIST, which
+  # the agentic gates read, and SCAFFOLD_BLOCKLIST, the scan's own, with the
+  # strings of the blog the scaffold came from. The scan fails when
+  # PUSH_BLOCKLIST is missing, and warns and goes on when SCAFFOLD_BLOCKLIST is.
   leaks:
     name: "no identity string in the scaffold or its stamp"
     runs-on: ubuntu-latest
@@ -65,4 +67,5 @@ jobs:
       - name: Scan the scaffold and a stamp
         env:
           PUSH_BLOCKLIST: ${{ secrets.PUSH_BLOCKLIST }}
+          SCAFFOLD_BLOCKLIST: ${{ secrets.SCAFFOLD_BLOCKLIST }}
         run: python3 scripts/scaffold/leaks.py

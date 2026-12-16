@@ -21,6 +21,18 @@ copier update --answers-file .copier-answers.blog.yml
 The answers file is the scaffold's own,
 so a repository stamped by the agentic template takes the blog on top, each stamp with its own updates.
 
+## The leak scan
+
+The CI job "no identity string in the scaffold or its stamp" runs [`scripts/scaffold/leaks.py`](scripts/scaffold/leaks.py).
+It fails when `copier.yml`, `template/` or a stamp holds an entry of either of two repository secrets,
+each a `|`-separated list in one format:
+
+- `PUSH_BLOCKLIST`, which the agentic gates read on every pull request.
+- `SCAFFOLD_BLOCKLIST`, the scan's own, with the identity strings of the blog the scaffold came from.
+  With it unset, the scan says so and looks for the entries of `PUSH_BLOCKLIST` alone.
+
+A hit names its file and line and the entry's name, never the string.
+
 ## Glossary
 
 Terms this repository uses, defined in [`docs/glossary/`](docs/glossary/).

@@ -1,6 +1,7 @@
 """The leak scan fails on an identity string in the scaffold or in a stamp rendered from it (#7).
 
-The strings come from PUSH_BLOCKLIST, a secret of the repository, so no list of them is committed here.
+The strings come from two secrets of the repository, PUSH_BLOCKLIST and SCAFFOLD_BLOCKLIST,
+so no list of them is committed here; the tests use made-up strings.
 """
 
 import contextlib
@@ -27,9 +28,8 @@ class ScanTest(support.StampTestCase, unittest.TestCase):
         (template / "static.txt").write_text("Nothing to see.\n")
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
 
-    def scan(self, answers=None, blocklist=f"{SECRET}=pb:person"):
-        values = [(blocklist.split("=")[0], blocklist.split("=")[1])]
-        return scan_scaffold(self.root, answers or {}, values, find_copier(None))
+    def scan(self, answers=None, entries=((SECRET, "pb:person", "PUSH_BLOCKLIST"),)):
+        return scan_scaffold(self.root, answers or {}, list(entries), find_copier(None))
 
     def test_a_clean_scaffold_and_stamp_pass(self):
         self.assertEqual(self.scan(), [])
@@ -58,15 +58,34 @@ class ScanTest(support.StampTestCase, unittest.TestCase):
         self.assertNotEqual(problems, [])
         self.assertEqual([line for line in problems if SECRET.lower() in line.lower()], [])
 
+    def test_a_hit_names_its_file_and_line(self):
+        (self.root / "template" / "static.txt").write_text(f"Nothing to see.\nKind regards,\n{SECRET}\n")
+        self.assertEqual(
+            self.scan(),
+            ["template/static.txt:3 carries PUSH_BLOCKLIST pb:person", "stamp: static.txt:3 carries PUSH_BLOCKLIST pb:person"],
+        )
+
+    def test_a_hit_names_the_secret_of_its_entry(self):
+        (self.root / "template" / "static.txt").write_text("Made by Zelda Unseen.\n")
+        entries = [(SECRET, "pb:person", "PUSH_BLOCKLIST"), ("Zelda Unseen", "sb:origin", "SCAFFOLD_BLOCKLIST")]
+        self.assertEqual(
+            self.scan(entries=entries),
+            ["template/static.txt:1 carries SCAFFOLD_BLOCKLIST sb:origin", "stamp: static.txt:1 carries SCAFFOLD_BLOCKLIST sb:origin"],
+        )
+
 
 class MainTest(unittest.TestCase):
-    def run_main(self, blocklist):
-        saved = os.environ.get("PUSH_BLOCKLIST")
-        self.addCleanup(lambda: os.environ.__setitem__("PUSH_BLOCKLIST", saved) if saved is not None else os.environ.pop("PUSH_BLOCKLIST", None))
-        if blocklist is None:
-            os.environ.pop("PUSH_BLOCKLIST", None)
+    def set_env(self, name, value):
+        saved = os.environ.get(name)
+        self.addCleanup(lambda: os.environ.__setitem__(name, saved) if saved is not None else os.environ.pop(name, None))
+        if value is None:
+            os.environ.pop(name, None)
         else:
-            os.environ["PUSH_BLOCKLIST"] = blocklist
+            os.environ[name] = value
+
+    def run_main(self, blocklist, own=None):
+        self.set_env("PUSH_BLOCKLIST", blocklist)
+        self.set_env("SCAFFOLD_BLOCKLIST", own)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = main([])
@@ -81,15 +100,46 @@ class MainTest(unittest.TestCase):
             self.run_main(" | ")
 
     def test_this_scaffold_passes_a_list_it_does_not_hold(self):
-        code, out = self.run_main("zz-no-such-identity-zz=pb:none")
+        code, out = self.run_main("zz-no-such-identity-zz=pb:none", own="zz-no-such-origin-zz=sb:none")
         self.assertEqual(code, 0, out)
 
     def test_this_scaffold_fails_on_a_string_it_holds(self):
         code, out = self.run_main("Pando=pb:author")
         self.assertEqual(code, 1)
-        self.assertIn("pb:author", out)
+        self.assertIn("PUSH_BLOCKLIST pb:author", out)
         self.assertIn("stamp: ", out)
         self.assertNotIn("Pando", out)
+
+    def test_without_its_own_list_says_so_and_passes(self):
+        code, out = self.run_main("zz-no-such-identity-zz=pb:none", own=None)
+        self.assertEqual(code, 0, out)
+        self.assertIn("SCAFFOLD_BLOCKLIST is unset or empty", out)
+
+    def test_an_empty_own_list_says_so_and_passes(self):
+        code, out = self.run_main("zz-no-such-identity-zz=pb:none", own=" | ")
+        self.assertEqual(code, 0, out)
+        self.assertIn("SCAFFOLD_BLOCKLIST is unset or empty", out)
+
+    def test_fails_on_a_string_of_its_own_list_that_the_scaffold_holds(self):
+        code, out = self.run_main("zz-no-such-identity-zz=pb:none", own="Pando=sb:mascot")
+        self.assertEqual(code, 1, out)
+        self.assertIn("SCAFFOLD_BLOCKLIST sb:mascot", out)
+        self.assertNotIn("Pando", out)
+        self.assertRegex(out, r"(?m)^\S[^\n]*:\d+ carries SCAFFOLD_BLOCKLIST sb:mascot$")
+
+    def test_the_own_list_reads_the_format_of_push_blocklist(self):
+        code, out = self.run_main("zz-no-such-identity-zz=pb:none", own="zz-none-zz | Pando")
+        self.assertEqual(code, 1, out)
+        self.assertIn("SCAFFOLD_BLOCKLIST entry 2", out)
+        self.assertNotIn("entry 1", out)
+
+
+class WorkflowTest(unittest.TestCase):
+    def test_the_ci_job_hands_the_scan_both_secrets(self):
+        workflow = (support.ROOT / ".github" / "workflows" / "scaffold.yml").read_text()
+        job = workflow[workflow.index("\n  leaks:\n") :]
+        self.assertIn("PUSH_BLOCKLIST: ${{ secrets.PUSH_BLOCKLIST }}", job)
+        self.assertIn("SCAFFOLD_BLOCKLIST: ${{ secrets.SCAFFOLD_BLOCKLIST }}", job)
 
 
 if __name__ == "__main__":
