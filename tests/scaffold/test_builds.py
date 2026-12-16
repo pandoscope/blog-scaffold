@@ -25,6 +25,18 @@ class BuildTestCase(support.StampTestCase):
         `prepare`, when given, is called with the stamp's directory before the build, to add pages of a test.
         `name` names the stamp's directory, so that one test can build several stamps.
         """
+        site, result = self.run_build(prepare, name, **answers)
+        self.assertEqual(result.returncode, 0, f"npm run build failed in a stamp of {answers}:\n{result.stdout}{result.stderr}")
+        return site
+
+    def failed_build(self, prepare=None, name="stamp", **answers) -> str:
+        """Build a stamp as `build` does, expecting `npm run build` to fail; return its output."""
+        _, result = self.run_build(prepare, name, **answers)
+        self.assertNotEqual(result.returncode, 0, f"npm run build passed in a stamp of {answers}:\n{result.stdout}")
+        return result.stdout + result.stderr
+
+    def run_build(self, prepare, name, **answers):
+        """Render a stamp, install its packages and run its `npm run build`; return the stamp and the build's process."""
         site = self.stamp(name, **answers)
         if prepare:
             prepare(site)
@@ -32,10 +44,9 @@ class BuildTestCase(support.StampTestCase):
         check_hugo(hugo, pinned_hugo_version(support.TEMPLATE))
         npm = find_npm(None)
         path = {"PATH": f"{os.path.dirname(hugo)}{os.pathsep}{os.environ['PATH']}"}
-        for command in [[npm, "ci", "--no-audit", "--no-fund"], [npm, "run", "build"]]:
-            result = run(command, site, path)
-            self.assertEqual(result.returncode, 0, f"{command} failed in a stamp of {answers}:\n{result.stdout}{result.stderr}")
-        return site
+        install = run([npm, "ci", "--no-audit", "--no-fund"], site, path)
+        self.assertEqual(install.returncode, 0, f"npm ci failed in a stamp of {answers}:\n{install.stdout}{install.stderr}")
+        return site, run([npm, "run", "build"], site, path)
 
 
 class DefaultBuildTest(BuildTestCase, unittest.TestCase):
@@ -55,6 +66,19 @@ class DefaultBuildTest(BuildTestCase, unittest.TestCase):
         for page in [public / "index.html", posts[0] / "index.html"]:
             # The build is minified: an attribute value without spaces carries no quotes.
             self.assertRegex(page.read_text(), r'href="?/authors/pando/[" >]', page)
+
+
+class UnknownAuthorBuildTest(BuildTestCase, unittest.TestCase):
+    def test_a_page_that_names_an_author_without_a_page_fails_the_build_with_the_page_and_the_slug(self):
+        def add_page(site):
+            post = site / "content" / "posts" / "misspelled-author"
+            post.mkdir(parents=True)
+            (post / "index.md").write_text("---\ntitle: Misspelled author\ndate: 2024-01-01\nauthors:\n  - pando\n  - pandoo\n---\n\nText.\n")
+
+        output = self.failed_build(add_page)
+        self.assertIn('content/posts/misspelled-author/index.md names the author "pandoo" in authors', output)
+        self.assertIn("no author's page", output)
+        self.assertNotIn('the author "pando" in authors', output)
 
 
 class AddressBuildTest(BuildTestCase, unittest.TestCase):

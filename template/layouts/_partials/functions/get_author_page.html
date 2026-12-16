@@ -5,5 +5,6 @@
     . — the author's slug, as the authors entry of a page or the slug of data/authors/<slug>.yaml names it.
   Returns:
     The term page, or nil when no page of the site's language names the author.
+    The hook hooks/head-end/authors.html fails the build when a page names an author with no author's page.
 */ -}}
 {{- return site.GetPage (printf "/authors/%s" (. | urlize)) -}}

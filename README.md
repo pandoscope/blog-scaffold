@@ -21,6 +21,18 @@ copier update --answers-file .copier-answers.blog.yml
 The answers file is the scaffold's own,
 so a repository stamped by the agentic template takes the blog on top, each stamp with its own updates.
 
+## Authors
+
+A page names its authors by slug, in the `authors` list of its front matter.
+The owner's slug comes from the answers, and `data/authors/<slug>.yaml` holds the owner's profile.
+An author with a profile has a page at `/authors/<slug>/`,
+and the byline and the author card of a page link each of its authors to that page.
+
+The build checks each slug: when a page names a slug with no profile,
+the build fails with an error that names the page and the slug,
+so a misspelled author cannot pass.
+Add the profile, or correct the slug.
+
 ## The layouts generated from modules/blox
 
 Some layouts of `template/` are layouts of Hugo Blox modules/blox with a change of the scaffold,

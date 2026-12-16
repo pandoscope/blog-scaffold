@@ -1,0 +1,19 @@
+{{- /*
+  Fails the build when an entry of the page's authors names a slug with no author's page (#7),
+  so that a misspelled author cannot pass: the byline and the author card link each author to that page.
+  An author's page is the term page of the authors taxonomy for an author with a profile, data/authors/<slug>.yaml.
+  Writes nothing into the page.
+  DECISION:SCOPE — The check is of the profile, not of the term page alone: Hugo makes a term page for any slug
+  a page names, so a misspelled slug has an empty term page of its own. A head-end hook runs on every page
+  that renders, whatever its layout. Alternative: a check in the byline of single.html, which other layouts skip.
+*/ -}}
+{{- $path := .Path -}}
+{{- with .File -}}
+  {{- $path = printf "content/%s" .Path -}}
+{{- end -}}
+{{- range $slug := .Params.authors -}}
+  {{- $profile := partial "functions/get_author_profile" $slug -}}
+  {{- if not (and $profile.has_data (partial "functions/get_author_page" $profile.slug)) -}}
+    {{- errorf "%s names the author %q in authors, who has no author's page: add data/authors/%s.yaml or correct the slug" $path $slug $profile.slug -}}
+  {{- end -}}
+{{- end -}}
