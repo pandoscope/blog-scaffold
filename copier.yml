@@ -29,10 +29,8 @@ _exclude:
   - "{% if blog_hosting != 'netlify' %}layouts/index.redirects{% endif %}"
   # DECISION:SCOPE — package.json and its lock stay whole on a static host, @netlify/functions included:
   # a package.json rendered per host would leave package-lock.json out of step. Alternative: a lock per hosting target.
-  # The example content is seeded once and then belongs to the stamped repository:
+  # The example content, the docs pages of #8 included, is seeded once and then belongs to the stamped repository:
   # an update renders none of it, so it neither overwrites an edit nor brings back a deleted page.
-  # DECISION:SCOPE — The docs pages of #8 describe the scaffold, not the example blog, so updates keep them current.
-  # Alternative: seed them once too, which leaves a blog with the docs of the scaffold version it was stamped from.
   - "{% if _copier_operation == 'update' %}content/_index.md{% endif %}"
   - "{% if _copier_operation == 'update' %}content/authors{% endif %}"
   - "{% if _copier_operation == 'update' %}content/tags{% endif %}"
@@ -41,6 +39,7 @@ _exclude:
   - "{% if _copier_operation == 'update' %}content/articles{% endif %}"
   - "{% if _copier_operation == 'update' %}content/projects{% endif %}"
   - "{% if _copier_operation == 'update' %}content/publications{% endif %}"
+  - "{% if _copier_operation == 'update' %}content/docs{% endif %}"
   # DECISION:SCOPE — The legal pages are a privacy policy and an imprint, drafts with a title and no text,
   # so no empty legal page is published. Alternative: published empty pages, or terms of use in place of the imprint.
   - "{% if _copier_operation == 'update' %}content/privacy.md{% endif %}"

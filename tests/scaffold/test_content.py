@@ -50,6 +50,8 @@ class SeededOnceTest(support.StampTestCase, unittest.TestCase):
 
     EDITED = "content/posts/example-post-part-one/index.md"
     UNTOUCHED = "content/posts/example-post-part-two/index.md"
+    EDITED_DOCS = "content/docs/getting-started.md"
+    DELETED_DOCS = "content/docs/writing/links.md"
 
     def setUp(self):
         super().setUp()
@@ -68,6 +70,8 @@ class SeededOnceTest(support.StampTestCase, unittest.TestCase):
         git(self.blog, "commit", "-q", "-m", "stamp")
         self.untouched = (self.blog / self.UNTOUCHED).read_text()
         (self.blog / self.EDITED).write_text("---\ntitle: My own post\n---\n\nMine.\n")
+        (self.blog / self.EDITED_DOCS).write_text("---\ntitle: My own docs\n---\n\nMine.\n")
+        (self.blog / self.DELETED_DOCS).unlink()
         shutil.rmtree(self.blog / "content" / "series")
         (self.blog / "content" / "privacy.md").unlink()
         git(self.blog, "add", "-A")
@@ -80,7 +84,7 @@ class SeededOnceTest(support.StampTestCase, unittest.TestCase):
         self.assertEqual(result.returncode, 0, f"copier {args} failed:\n{result.stdout}{result.stderr}")
 
     def release_v2(self):
-        """Change example content, a docs page and a file of the scaffold in the source, and tag v2."""
+        """Change example content, two docs pages and a file of the scaffold in the source, and tag v2."""
         template = self.source / "template"
         for name in [self.EDITED, self.UNTOUCHED]:
             source = template / f"{name}.jinja"
@@ -88,7 +92,8 @@ class SeededOnceTest(support.StampTestCase, unittest.TestCase):
         (template / "content" / "posts" / "new-example").mkdir()
         (template / "content" / "posts" / "new-example" / "index.md").write_text("---\ntitle: New in v2\n---\n")
         (template / "content" / "series" / "_index.md").write_text("---\ntitle: Series of v2\n---\n")
-        (template / "content" / "docs" / "getting-started.md").write_text("---\ntitle: Getting started in v2\n---\n")
+        for name in [self.EDITED_DOCS, self.DELETED_DOCS]:
+            (template / name).write_text("---\ntitle: Docs of v2\n---\n")
         (template / "README-citations.md").write_text((template / "README-citations.md").read_text() + "\nA line of v2.\n")
         git(self.source, "add", "-A")
         git(self.source, "commit", "-q", "-m", "v2")
@@ -109,8 +114,11 @@ class SeededOnceTest(support.StampTestCase, unittest.TestCase):
     def test_new_example_content_is_not_added(self):
         self.assertFalse((self.blog / "content" / "posts" / "new-example").exists())
 
-    def test_the_docs_pages_follow_the_scaffold(self):
-        self.assertEqual((self.blog / "content" / "docs" / "getting-started.md").read_text(), "---\ntitle: Getting started in v2\n---\n")
+    def test_an_edited_docs_page_stays_as_the_blog_has_it(self):
+        self.assertEqual((self.blog / self.EDITED_DOCS).read_text(), "---\ntitle: My own docs\n---\n\nMine.\n")
+
+    def test_a_deleted_docs_page_stays_deleted(self):
+        self.assertFalse((self.blog / self.DELETED_DOCS).exists())
 
     def test_the_rest_of_the_scaffold_follows_it(self):
         self.assertTrue((self.blog / "README-citations.md").read_text().endswith("\nA line of v2.\n"))
