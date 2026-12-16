@@ -28,6 +28,9 @@ docs:
 
 Each key but `weight` is required, and a build without one fails.
 
+The Copier question `blog_docs_sources` writes this list when the blog is stamped;
+its default is no source.
+
 ## How a build gets the files
 
 `npm run fetch-docs-sources` clones the branch of each source into `docs-sources/<name>/`,

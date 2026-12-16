@@ -10,7 +10,7 @@ import support
 
 # The questions #7 names: site title, base URL, description, author or organisation, repository,
 # theme colour and mode, font, comments with the giscus values, analytics, languages, sections,
-# hosting target, content licence and the docs section of #8.
+# hosting target, content licence, the docs section of #8 and its docs sources of #9.
 NAMED = {
     "blog_title",
     "blog_base_url",
@@ -33,6 +33,7 @@ NAMED = {
     "blog_hosting",
     "blog_content_licence",
     "blog_docs",
+    "blog_docs_sources",
 }
 
 
@@ -118,6 +119,12 @@ class ValidationTest(support.StampTestCase, unittest.TestCase):
 
     def test_refuses_an_empty_title(self):
         self.refuses(blog_title="")
+
+    def test_refuses_docs_sources_that_are_no_list(self):
+        self.refuses(blog_docs=True, blog_docs_sources="https://github.com/acme/tool")
+
+    def test_refuses_a_docs_source_that_is_no_mapping(self):
+        self.refuses(blog_docs=True, blog_docs_sources=["https://github.com/acme/tool"])
 
 
 if __name__ == "__main__":

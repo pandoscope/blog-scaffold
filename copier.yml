@@ -253,3 +253,20 @@ blog_docs:
   type: bool
   help: Whether the site has the docs section, with its pages in the main menu and in /llms.txt.
   default: false
+
+# The docs folders of other repositories that the docs section shows (#9): the list docs.sources of params.yaml,
+# whose keys layouts/_partials/docs-sources/check.html describes and checks on every build.
+# DECISION:IFACE — One YAML list, entry for entry the list of params.yaml, asked once the docs section is on.
+# Alternative: a question for each key of one source, which offers one source only.
+blog_docs_sources:
+  type: yaml
+  help: >-
+    The docs folders of other repositories that the docs section shows, as a YAML list with one entry per folder:
+    [{name: tool, title: Tool, repo_url: "https://github.com/acme/tool", branch: main, dir: docs}].
+    name is the URL segment below /docs/, and an optional weight places the folder in the sidebar.
+    [] for none.
+  default: []
+  when: "{{ blog_docs }}"
+  validator: >-
+    {% if blog_docs_sources is string or blog_docs_sources is not sequence
+    or blog_docs_sources | reject('mapping') | list %}Give a YAML list with one mapping per docs folder, or [] for none.{% endif %}

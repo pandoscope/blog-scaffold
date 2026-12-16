@@ -1,5 +1,6 @@
 """Each answer reaches the site's config (#7)."""
 
+import json
 import unittest
 
 import support
@@ -146,6 +147,17 @@ class DocsTest(ConfigTestCase, unittest.TestCase):
 
     def test_docs_are_off_by_default(self):
         self.assertEqual(yaml_scalar(self.config("params.yaml"), "docs.enable"), "false")
+
+    def test_the_docs_sources_answer_fills_docs_sources(self):
+        sources = [
+            {"name": "tool", "title": "Tool", "repo_url": "https://github.com/acme/tool", "branch": "main", "dir": "docs"},
+            {"name": "wiki", "title": "Wiki: \"notes\"", "weight": 20, "repo_url": "https://forge.example/acme/wiki", "branch": "trunk", "dir": "."},
+        ]
+        params = self.config("params.yaml", blog_docs=True, blog_docs_sources=sources)
+        self.assertEqual(json.loads(yaml_scalar(params, "docs.sources")), sources)
+
+    def test_the_docs_section_names_no_source_by_default(self):
+        self.assertEqual(yaml_scalar(self.config("params.yaml", blog_docs=True), "docs.sources"), "[]")
 
 
 if __name__ == "__main__":
