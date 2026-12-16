@@ -28,7 +28,7 @@ def authors(text: str) -> list[str]:
 class ProfileTest(support.StampTestCase, unittest.TestCase):
     def setUp(self):
         super().setUp()
-        self.site = self.stamp(blog_author="Pando Team", blog_sections=["projects", "publications"])
+        self.site = self.stamp(blog_author="Pando Team", blog_sections=support.ALL_SECTIONS)
 
     def profile(self) -> str:
         return (self.site / "data" / "authors" / "pando-team.yaml").read_text()

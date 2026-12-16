@@ -1,6 +1,6 @@
 {# Hugo's shortcodes sit in raw blocks, apart from Jinja's tags (#7). #}{% raw %}---
 title: Example Post, Part One
-subtitle: Opening an example series
+subtitle: {% endraw %}{% if 'series' in blog_sections %}Opening an example series{% else %}Links to pages and to Wikipedia{% endif %}{% raw %}
 date: "2025-01-10"
 draft: false
 authors:
@@ -10,15 +10,15 @@ tags:
   - information-theory
 keywords:
   - example post
-  - example series
-description: The first of two example posts. It shows the series navigation and an internal link to the next part.
-summary: The first of two example posts, showing the series navigation and an internal link.
+{% endraw %}{% if 'series' in blog_sections %}  - example series
+{% endif %}{% raw %}description: The first of two example posts. It shows {% endraw %}{% if 'series' in blog_sections %}the series navigation and {% endif %}{% raw %}an internal link to the next part.
+summary: The first of two example posts, showing {% endraw %}{% if 'series' in blog_sections %}the series navigation and {% endif %}{% raw %}an internal link.
 {% endraw %}{% if 'projects' in blog_sections %}projects:
   - example-project
-{% endif %}{% raw %}series:
+{% endif %}{% if 'series' in blog_sections %}series:
   - example-series
 series_weight: 1
-params:
+{% endif %}{% raw %}params:
   purl:
     slug: example-post-part-one
     id: 72fzmb82r
@@ -29,15 +29,15 @@ params:
       wikipedia: Information_theory
 slug: example-post-part-one--72fzmb82r
 ---
-
+{% endraw %}{% if 'series' in blog_sections %}{% raw %}
 {{< series-nav >}}
-
-This is the first of two example posts. It belongs to a series, so the box above shows its position in that series.
+{% endraw %}{% endif %}{% raw %}
+This is the first of two example posts.{% endraw %}{% if 'series' in blog_sections %} It belongs to a series, so the box above shows its position in that series.{% endif %}{% raw %}
 
 ## What this post shows
 
-A post can link to a knowledge-base article, such as the one on {{< article "Claude Shannon" >}}, and to Wikipedia, for example to the entry on {{< wiki "Information theory" >}}.
+A post can link to {% endraw %}{% if 'articles' in blog_sections %}a knowledge-base article, such as the one on {% raw %}{{< article "Claude Shannon" >}}{% endraw %}, and to {% endif %}{% raw %}Wikipedia, for example to the entry on {{< wiki "Information theory" >}}.
 
 ## What comes next
 
-The [next post]({{% relref "/posts/example-post-part-two" %}}) in this series shows inline citations and a generated list of references.{% endraw %}{% if 'projects' in blog_sections %}{% raw %} Both posts belong to the [example project]({{% relref "/projects/example-project" %}}).{% endraw %}{% endif %}{% raw %}{% endraw %}
+The [next post]({{% relref "/posts/example-post-part-two" %}}){% endraw %}{% if 'series' in blog_sections %} in this series{% endif %}{% raw %} shows inline citations and a generated list of references.{% endraw %}{% if 'projects' in blog_sections %}{% raw %} Both posts belong to the [example project]({{% relref "/projects/example-project" %}}).{% endraw %}{% endif %}{% raw %}{% endraw %}

@@ -6,10 +6,12 @@ is_owner: true
 name:
   display: {{ blog_author | to_json(ensure_ascii=False) }}
 bio: A short biography goes here.
+{%- if 'posts' in blog_sections %}
 links:
   - icon: rss
     url: ./posts/index.xml
     label: Subscribe to the blog via RSS feed
+{%- endif %}
 
 interests:
   - Example Topic One

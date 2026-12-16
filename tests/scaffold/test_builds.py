@@ -4,6 +4,7 @@ Needs Copier, the pinned Hugo ($HUGO), npm and Go, as the reference build does.
 """
 
 import os
+import re
 import subprocess
 import unittest
 
@@ -18,12 +19,13 @@ def run(command: list[str], cwd, env: dict | None = None) -> subprocess.Complete
 
 
 class BuildTestCase(support.StampTestCase):
-    def build(self, prepare=None, **answers):
+    def build(self, prepare=None, name="stamp", **answers):
         """Render a stamp with `answers`, install its packages and run its `npm run build` with the pinned Hugo; return the stamp.
 
         `prepare`, when given, is called with the stamp's directory before the build, to add pages of a test.
+        `name` names the stamp's directory, so that one test can build several stamps.
         """
-        site = self.stamp(**answers)
+        site = self.stamp(name, **answers)
         if prepare:
             prepare(site)
         hugo = find_hugo(None)
@@ -70,6 +72,64 @@ class FunctionPackageTest(support.StampTestCase, unittest.TestCase):
         result = run([find_npm(None), "ci", "--no-audit", "--no-fund"], functions)
         self.assertEqual(result.returncode, 0, f"npm ci failed in netlify/ of a Netlify stamp:\n{result.stdout}{result.stderr}")
         self.assertTrue((functions / "node_modules" / "@netlify" / "functions" / "package.json").is_file())
+
+
+def links_into(public, sections) -> list[str]:
+    """Return "<file>: <section>" for each page or feed of `public` that links into one of `sections`."""
+    found = []
+    for path in sorted(public.rglob("*")):
+        if path.suffix not in (".html", ".xml", ".txt") or not path.is_file():
+            continue
+        text = path.read_text()
+        for section in sections:
+            if re.search(rf"""(?:href=|src=|<loc>|<link>|\]\()["']?(?:https://example\.org)?/{section}/""", text):
+                found.append(f"{path.relative_to(public).as_posix()}: {section}")
+    return found
+
+
+def broken_links(public, page: str) -> list[str]:
+    """Return each link of the built `page` to a path of the site that `public` has no file for."""
+    html = (public / page).read_text()
+    broken = []
+    for target in re.findall(r"""(?:href|src)=["']?(/[^"' >#?]*)""", html):
+        path = public / target.lstrip("/")
+        if not (path.is_file() or (path / "index.html").is_file()):
+            broken.append(target)
+    return broken
+
+
+class SectionBuildTest(BuildTestCase, unittest.TestCase):
+    def test_a_stamp_with_no_section_builds_and_validates(self):
+        site = self.build(blog_sections=[])
+        public = site / "public"
+        self.assertIn("A short biography goes here.", (public / "index.html").read_text())
+        self.assertEqual(broken_links(public, "index.html"), [])
+        self.assertEqual([section for section in support.ALL_SECTIONS if (public / section).exists()], [])
+        self.assertTrue((site / "content" / "privacy.md").is_file())
+        self.assertTrue((site / "content" / "imprint.md").is_file())
+        self.assertFalse((public / "docs").exists())
+        self.assertEqual(links_into(public, support.ALL_SECTIONS), [])
+
+    def test_a_stamp_with_no_section_and_the_docs_builds_and_validates(self):
+        public = self.build(blog_sections=[], blog_docs=True) / "public"
+        self.assertTrue((public / "docs" / "index.html").is_file())
+        self.assertEqual([section for section in support.ALL_SECTIONS if (public / section).exists()], [])
+        self.assertEqual(links_into(public, support.ALL_SECTIONS), [])
+        self.assertNotIn("## Posts", (public / "llms.txt").read_text())
+
+    def test_each_section_alone_builds_and_validates(self):
+        for choice in [["posts"], ["articles"], ["projects"], ["publications"]]:
+            with self.subTest(choice=choice):
+                public = self.build(name=choice[0], blog_sections=choice) / "public"
+                self.assertTrue((public / choice[0] / "index.html").is_file())
+                self.assertEqual(broken_links(public, "index.html"), [])
+                off = [section for section in support.ALL_SECTIONS if section not in choice]
+                self.assertEqual(links_into(public, off), [])
+
+    def test_posts_and_series_without_articles_build_and_validate(self):
+        public = self.build(blog_sections=["posts", "series"]) / "public"
+        self.assertTrue((public / "series" / "example-series" / "index.html").is_file())
+        self.assertEqual(links_into(public, ["articles", "projects", "publications"]), [])
 
 
 class StaticBuildTest(BuildTestCase, unittest.TestCase):

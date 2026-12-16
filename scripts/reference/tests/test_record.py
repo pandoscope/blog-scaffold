@@ -205,7 +205,7 @@ class ReferenceAnswersTest(unittest.TestCase):
         self.answers = json.loads(ANSWERS.read_text())
 
     def test_turn_on_every_optional_section(self):
-        self.assertEqual(sorted(self.answers["blog_sections"]), ["projects", "publications"])
+        self.assertEqual(self.answers["blog_sections"], ["posts", "series", "articles", "projects", "publications"])
 
     def test_deploy_to_netlify(self):
         self.assertEqual(self.answers["blog_hosting"], "netlify")

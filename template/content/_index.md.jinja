@@ -8,23 +8,23 @@ sections:
       # The author profile to show: the slug of a file in data/authors/.
       username: {% endraw %}{{ blog_author_slug }}{% raw %}
       text: ""
-      # The button under the biography leads to the page of the author.
+{% endraw %}{% if blog_sections | select('in', ['posts', 'articles', 'publications']) | list %}{% raw %}      # The button under the biography leads to the page of the author, which lists the pages that name the author.
       button:
         text: About the author
         url: authors/{% endraw %}{{ blog_author_slug }}{% raw %}/
-    design:
+{% endraw %}{% endif %}{% raw %}    design:
       css_class: dark
       background:
         color: black
-  - block: markdown
+{% endraw %}{% if 'posts' in blog_sections %}{% raw %}  - block: markdown
     content:
       title: 'About this site'
       subtitle: ''
       text: |-
-        This is an example site. It starts with an [example post]({{% relref "/posts/example-post-part-one" %}}) that opens a short series, and a [second post]({{% relref "/posts/example-post-part-two" %}}) that shows citations and a bibliography.
+        This is an example site. It starts with an [example post]({{% relref "/posts/example-post-part-one" %}}){% endraw %}{% if 'series' in blog_sections %} that opens a short series{% endif %}{% raw %}, and a [second post]({{% relref "/posts/example-post-part-two" %}}) that shows citations and a bibliography.
     design:
       columns: '1'
-{% endraw %}{% if 'publications' in blog_sections %}  - block: collection
+{% endraw %}{% endif %}{% if 'publications' in blog_sections %}  - block: collection
     id: publications
     content:
       title: Research & Publications

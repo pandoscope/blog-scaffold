@@ -60,7 +60,7 @@ class DelimiterTest(support.StampTestCase, unittest.TestCase):
         self.assertEqual(leaked, [])
 
     def test_a_stamp_keeps_each_hugo_tag_of_a_jinja_file(self):
-        stamp = self.stamp(blog_sections=["projects", "publications"])
+        stamp = self.stamp(blog_sections=support.ALL_SECTIONS)
         missing = []
         for path in JINJA_FILES:
             if COPIER_NAME.search(path.name):

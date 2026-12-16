@@ -8,7 +8,7 @@ weight: 10
 
 Set `docs.enable` to `true` in `config/_default/params.yaml`.
 The main menu then shows a Docs entry,
-and `/llms.txt` lists these pages and the posts.
+and `/llms.txt` lists these pages{% if 'posts' in blog_sections %} and the posts{% endif %}.
 
 ## Where to go next
 

@@ -5,7 +5,7 @@ recorded as the before state that every later change is compared against.
 CI builds `template/` on every pull request and fails when the build differs from this directory.
 The build is of a stamp:
 `template/` as Copier renders it with the answers of `scripts/reference/answers.json`,
-which turn on every optional section and deploy to Netlify.
+which turn on every section and deploy to Netlify.
 
 ## Files
 

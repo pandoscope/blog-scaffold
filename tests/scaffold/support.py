@@ -26,6 +26,10 @@ REQUIRED = {
 
 ANSWERS_FILE = ".copier-answers.blog.yml"
 
+# The sections of blog_sections, in the order of the question, and its default.
+ALL_SECTIONS = ["posts", "series", "articles", "projects", "publications"]
+DEFAULT_SECTIONS = ["posts", "series", "articles"]
+
 
 class StampTestCase:
     """A mixin that renders stamps into a temporary directory, removed after each test."""

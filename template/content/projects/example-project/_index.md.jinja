@@ -1,0 +1,17 @@
+{# Hugo's shortcodes sit in raw blocks, apart from Jinja's tags (#7). #}---
+title: Example Project
+summary: A placeholder project{% if 'posts' in blog_sections %} that groups the example posts{% endif %}.
+date: "2025-01-10"
+show_date: false
+tags:
+  - example
+params:
+  purl:
+    slug: example-project
+    id: 72fx4cdww
+draft: false
+project: example-project
+slug: example-project--72fx4cdww
+---
+
+This placeholder project{% if 'posts' in blog_sections %} groups the example posts. Start with the {% raw %}[first post]({{% relref "/posts/example-post-part-one/" %}}){% endraw %}{% if 'series' in blog_sections %} or browse the {% raw %}[series]({{% relref "/series/example-series" %}}){% endraw %}{% endif %}{% else %} stands in for a project of the site{% endif %}.

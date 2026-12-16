@@ -22,7 +22,7 @@ from stamp import find_copier, render_stamp  # noqa: E402
 TEMPLATE = ROOT / "template"
 REFERENCE = ROOT / "reference"
 RECORD_COMMAND = "python3 scripts/reference/record.py"
-# The answers the reference stamp is rendered with (#7): every optional section on, and Netlify,
+# The answers the reference stamp is rendered with (#7): every section on, and Netlify,
 # so the reference records the whole example site.
 ANSWERS = ROOT / "scripts" / "reference" / "answers.json"
 

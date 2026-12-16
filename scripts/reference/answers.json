@@ -11,7 +11,7 @@
   "blog_comments": "",
   "blog_analytics": "",
   "blog_languages": "en-us",
-  "blog_sections": ["projects", "publications"],
+  "blog_sections": ["posts", "series", "articles", "projects", "publications"],
   "blog_hosting": "netlify",
   "blog_content_licence": "cc-by-nc-nd",
   "blog_docs": false

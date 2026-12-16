@@ -10,6 +10,7 @@ baseURL: {{ blog_base_url | to_json }} # Website URL
 ## PAGE OPTIONS
 ############################
 
+{% if 'posts' in blog_sections -%}
 cascade:
   # Blog post options
   - target:
@@ -33,6 +34,7 @@ cascade:
     header:
       navbar:
         enable: true
+{%- endif %}
 
 ############################
 ## LANGUAGE
@@ -61,7 +63,9 @@ permalinks:
   authors: '/authors/:slug/'
   tags: '/tags/:slug/'
   categories: '/categories/:slug/'
+{%- if 'posts' in blog_sections %}
   posts: '/posts/:slug/'
+{%- endif %}
 {%- if 'projects' in blog_sections %}
   projects: '/projects/:slug/'
 {%- endif %}
@@ -88,8 +92,12 @@ taxonomies:
 {%- if 'publications' in blog_sections %}
   publication_type: publication_types
 {%- endif %}
+{%- if 'series' in blog_sections %}
   series: series
+{%- endif %}
+{%- if 'articles' in blog_sections %}
   article: articles
+{%- endif %}
 markup:
   _merge: deep
 related:

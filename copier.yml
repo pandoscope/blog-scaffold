@@ -19,7 +19,10 @@ _exclude:
   - .git
   - .DS_Store
   - .svn
-  # The optional sections.
+  # The sections that are off.
+  - "{% if 'posts' not in blog_sections %}content/posts{% endif %}"
+  - "{% if 'series' not in blog_sections %}content/series{% endif %}"
+  - "{% if 'articles' not in blog_sections %}content/articles{% endif %}"
   - "{% if 'projects' not in blog_sections %}content/projects{% endif %}"
   - "{% if 'publications' not in blog_sections %}content/publications{% endif %}"
   # The Netlify side of the self-healing links: the function, its test, the rules of _redirects and the build settings.
@@ -205,17 +208,22 @@ blog_language_keys:
   default: "{{ blog_language_codes | map('lower') | map('regex_replace', '-.*$', '') | list | to_json }}"
   when: false
 
-# DECISION:SCOPE — Posts, series and articles are in every stamp, and the choice is of projects and publications:
-# the example posts belong to a series and link an article. Alternative: all five sections by choice,
-# with the example posts following the choice of series and articles.
+# Each section is a choice. The example content and the home page name a section only where the stamp has it,
+# so no link points into a section that is off; a stamp with no section is the home page with the biography.
 blog_sections:
   type: str
-  help: The sections beyond posts, series and articles, which every stamp has.
+  help: >-
+    The site's sections: posts, the series that group posts, articles of a knowledge base,
+    projects, and publications. Series need posts.
   multiselect: true
   choices:
+    - posts
+    - series
+    - articles
     - projects
     - publications
-  default: []
+  default: [posts, series, articles]
+  validator: "{% if 'series' in blog_sections and 'posts' not in blog_sections %}Series need posts: choose posts too.{% endif %}"
 
 blog_hosting:
   type: str

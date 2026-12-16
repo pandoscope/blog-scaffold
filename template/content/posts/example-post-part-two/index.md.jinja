@@ -17,23 +17,23 @@ summary: The second of two example posts, showing inline citations and a generat
 description: The second of two example posts. It cites three public works and renders them as a list of references.
 {% endraw %}{% if 'projects' in blog_sections %}projects:
   - example-project
-{% endif %}{% raw %}series:
+{% endif %}{% if 'series' in blog_sections %}series:
   - example-series
 series_weight: 2
-params:
+{% endif %}{% raw %}params:
   purl:
     slug: example-post-part-two
     id: 72icepdm5
 slug: example-post-part-two--72icepdm5
 ---
-
+{% endraw %}{% if 'series' in blog_sections %}{% raw %}
 {{< series-nav >}}
-
-This is the second example post. It follows the [first post]({{% relref "/posts/example-post-part-one" %}}) of the same series.
+{% endraw %}{% endif %}{% raw %}
+This is the second example post. It follows the [first post]({{% relref "/posts/example-post-part-one" %}}){% endraw %}{% if 'series' in blog_sections %} of the same series{% endif %}{% raw %}.
 
 ## Citing sources
 
-The mathematical study of communication began with {{< citation key="shannonMathematicalTheoryCommunication1948" text="a paper on the theory of communication" >}}, written by {{< article "Claude Shannon" >}}. Two years later, the question whether machines can think was put in {{< citation key="turingComputingMachineryIntelligence1950" text="an essay on computing machinery and intelligence" >}}.
+The mathematical study of communication began with {{< citation key="shannonMathematicalTheoryCommunication1948" text="a paper on the theory of communication" >}}, written by {% endraw %}{% if 'articles' in blog_sections %}{% raw %}{{< article "Claude Shannon" >}}{% endraw %}{% else %}Claude Shannon{% endif %}{% raw %}. Two years later, the question whether machines can think was put in {{< citation key="turingComputingMachineryIntelligence1950" text="an essay on computing machinery and intelligence" >}}.
 
 A citation may also appear as a bare number {{< citation key="cyganiakRDF11Concepts2014" >}}, and a source cited twice keeps its number {{< citation key="shannonMathematicalTheoryCommunication1948" >}}.
 
@@ -41,8 +41,8 @@ A citation may also appear as a bare number {{< citation key="cyganiakRDF11Conce
 
 The `wiki` shortcode links a term to its Wikipedia entry, in short form as in {{< wiki "Turing test" >}} or in full form as in {{< wiki slug="Resource_Description_Framework" text="RDF" >}}.
 
-## Where to go from here
+{% endraw %}{% if 'projects' in blog_sections or 'series' in blog_sections %}{% raw %}## Where to go from here
 
-See the {% endraw %}{% if 'projects' in blog_sections %}{% raw %}[example project]({{% relref "/projects/example-project/" %}}) and the {% endraw %}{% endif %}{% raw %}[whole series]({{% relref "/series/example-series" %}}).
+See the {% endraw %}{% if 'projects' in blog_sections %}{% raw %}[example project]({{% relref "/projects/example-project/" %}}){% endraw %}{% if 'series' in blog_sections %} and the {% endif %}{% endif %}{% if 'series' in blog_sections %}{% raw %}[whole series]({{% relref "/series/example-series" %}}){% endraw %}{% endif %}{% raw %}.
 
-{{< bibliography >}}{% endraw %}
+{% endraw %}{% endif %}{% raw %}{{< bibliography >}}{% endraw %}
