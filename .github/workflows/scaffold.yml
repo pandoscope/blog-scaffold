@@ -1,6 +1,7 @@
 # The Copier scaffold (#7): the questions of copier.yml, the stamps they
 # render, builds of those stamps with the pinned Hugo, the layouts generated
-# from modules/blox, and the leak scan.
+# from modules/blox, and the leak scan. Each answer set of
+# scripts/scaffold/answer-sets/ is rendered, built and tested on its own (#10).
 name: Scaffold
 
 on:
@@ -51,6 +52,66 @@ jobs:
         env:
           HUGO: ${{ runner.temp }}/hugo/hugo
         run: python3 -m unittest discover -s tests/scaffold
+
+  # The answer sets, one job each: a file added to scripts/scaffold/answer-sets/
+  # is a job of the matrix below, with no change here.
+  answer-sets:
+    name: "list the answer sets"
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: List the answer sets
+        id: list
+        run: |
+          names="$(python3 -c 'import json, pathlib; print(json.dumps(sorted(path.name for path in pathlib.Path("scripts/scaffold/answer-sets").glob("*.json"))))')"
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+
+  # DECISION:SCOPE — Four answer sets, each section on in one and off in another,
+  # rather than every combination of the choices, which would be 2 x 2 x 2 x 32 jobs.
+  # Renders the answer set with copier copy, runs npm test and npm run build
+  # (Hugo, the link validation) in the stamp, and the tests of the citation
+  # shortcodes (#4) and of the link hook (#8) with the stamp's layouts.
+  answer-set:
+    name: "answer set ${{ matrix.answer_set }} renders, builds and passes the tests"
+    needs: answer-sets
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        answer_set: ${{ fromJSON(needs.answer-sets.outputs.names) }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Read the pinned Go and Node versions
+        id: pins
+        run: |
+          go_version="$(python3 -c 'import tomllib; print(tomllib.load(open("template/netlify.toml", "rb"))["build"]["environment"]["GO_VERSION"])')"
+          echo "go=$go_version" >> "$GITHUB_OUTPUT"
+          node_version="$(python3 -c 'import tomllib; print(tomllib.load(open("template/netlify.toml", "rb"))["build"]["environment"]["NODE_VERSION"])')"
+          echo "node=$node_version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: ${{ steps.pins.outputs.go }}
+          cache: false
+
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+
+      - name: Install the pinned Hugo
+        run: scripts/reference/install-hugo.sh "$RUNNER_TEMP/hugo"
+
+      - name: Install the pinned Copier
+        run: pipx install "copier==$(cat scripts/scaffold/copier-version)"
+
+      - name: Check the answer set
+        env:
+          HUGO: ${{ runner.temp }}/hugo/hugo
+        run: python3 scripts/scaffold/check_answer_set.py scripts/scaffold/answer-sets/${{ matrix.answer_set }}
 
   # The layouts that change modules/blox are its files with a patch of the
   # scaffold: the job generates them again from the module at the version
