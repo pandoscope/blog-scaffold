@@ -64,7 +64,8 @@ def top_level_keys(text: str) -> list[str]:
 
 
 def required_modules() -> dict[str, str]:
-    go_mod = (TEMPLATE / "go.mod").read_text()
+    """Return the modules the go.mod of the reference stamp requires, with their versions (#7)."""
+    go_mod = (support.reference_stamp() / "go.mod").read_text()
     return dict(re.findall(r"^\s*(github\.com/\S+)\s+(\S+)", go_mod, re.M))
 
 

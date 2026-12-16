@@ -35,6 +35,12 @@ def package_names(site) -> list[str]:
     return sorted(names)
 
 
+def required_modules(site) -> dict[str, str]:
+    """Return the modules the go.mod of `site` requires, with their versions, in a require block or on a require line."""
+    go_mod = (site / "go.mod").read_text()
+    return dict(re.findall(r"^(?:require\s+|\s+)(github\.com/\S+)\s+(\S+)", go_mod, re.M))
+
+
 def declared(package: dict) -> dict:
     """Return the dependencies a package.json, or the root entry of a lock, declares, by field."""
     fields = ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies")
@@ -56,6 +62,9 @@ class NetlifyTest(support.StampTestCase, unittest.TestCase):
 
     def test_imports_the_netlify_module(self):
         self.assertIn(NETLIFY_MODULE, (self.site / "config" / "_default" / "module.yaml").read_text())
+
+    def test_go_mod_requires_the_netlify_module(self):
+        self.assertIn(NETLIFY_MODULE, required_modules(self.site))
 
     def test_each_netlify_build_runs_the_steps_of_npm_run_build(self):
         config = tomllib.loads((self.site / "netlify.toml").read_text())
@@ -100,6 +109,10 @@ class StaticTest(support.StampTestCase, unittest.TestCase):
     def test_names_no_netlify_package(self):
         self.assertNotEqual(package_names(self.site), [])
         self.assertEqual([name for name in package_names(self.site) if "netlify" in name], [])
+        self.assertIn("github.com/HugoBlox/kit/modules/blox", required_modules(self.site))
+        for name in ["go.mod", "go.sum"]:
+            if (self.site / name).exists():
+                self.assertNotIn(NETLIFY_MODULE, (self.site / name).read_text(), name)
 
     def test_package_json_is_in_step_with_its_lock(self):
         package = json.loads((self.site / "package.json").read_text())
