@@ -25,9 +25,12 @@
 {{- $root := printf "/%s/" $mounted -}}
 {{- /* DECISION:SCOPE — Only files of these types become resources: a content adapter fails on a media type
   the site does not configure, such as text/x-python for a conf.py. A link to any other file points to the forge.
+  The images are every image type Hugo configures, and ICO, which config/_default/hugo.yaml configures;
+  content/docs/sources.md names them. Change the three together.
   Alternative: configure a media type for each extension a docs folder may hold. */ -}}
 {{- $published := slice
   "image/png" "image/jpeg" "image/gif" "image/svg+xml" "image/webp"
+  "image/avif" "image/bmp" "image/tiff" "image/heic" "image/heif" "image/vnd.microsoft.icon"
   "application/pdf" "text/plain" "text/csv" "application/json"
 -}}
 {{- $markdown := slice -}}

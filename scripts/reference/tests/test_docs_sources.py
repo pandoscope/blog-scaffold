@@ -1,12 +1,13 @@
 """The content adapter builds the docs section from the docs folders of other repositories (#9)."""
 
 import json
+import re
 import subprocess
 import tomllib
 import unittest
 
 import support
-from hugo_fixture import DOCS_SOURCES_MOUNT, TEMPLATE, build_sources_fixture, docs_page
+from hugo_fixture import DOCS_SOURCES_MOUNT, ICO_MEDIA_TYPE, TEMPLATE, build_sources_fixture, docs_page
 
 DEMO = {
     "name": "demo",
@@ -59,6 +60,13 @@ TREE = {
     "demo/docs/guide/getting-started.md": "No heading here.\n",
     "demo/docs/guide/img/plot.png": "png",
     "demo/docs/img/shared.png": "png",
+    "demo/docs/guide/img/banner.avif": "image",
+    "demo/docs/guide/img/diagram.bmp": "image",
+    "demo/docs/guide/img/scan.tiff": "image",
+    "demo/docs/guide/img/scan.tif": "image",
+    "demo/docs/guide/img/favicon.ico": "image",
+    "demo/docs/guide/img/photo.heic": "image",
+    "demo/docs/guide/img/photo.heif": "image",
     "demo/docs/guide/.hidden.png": "png",
     "demo/docs/guide/notes.txt": "notes",
     "demo/docs/conf.py": "project = 'demo'\n",
@@ -165,6 +173,11 @@ class SourcePagesTest(unittest.TestCase):
     def test_a_page_that_names_no_image_of_a_folder_above_carries_none(self):
         self.assertNotIn("../img/shared.png", self.page("/docs/demo/guide/front/")["named"])
 
+    def test_an_image_of_each_type_is_a_resource(self):
+        resources = self.page("/docs/demo/guide/install/")["resources"]
+        for name in ("banner.avif", "diagram.bmp", "scan.tiff", "scan.tif", "favicon.ico", "photo.heic", "photo.heif"):
+            self.assertIn(f"/docs/demo/guide/install/img/{name}", resources)
+
     def test_a_text_file_is_a_resource(self):
         self.assertIn("/docs/demo/guide/notes.txt", self.page("/docs/demo/guide/")["resources"])
 
@@ -223,6 +236,12 @@ class TemplateWiringTest(unittest.TestCase):
         module = (TEMPLATE / "config" / "_default" / "module.yaml.jinja").read_text()
         mount = f"  - source: {DOCS_SOURCES_MOUNT['source']}\n    target: {DOCS_SOURCES_MOUNT['target']}\n"
         self.assertIn(mount, module)
+
+    def test_the_site_configures_the_media_type_of_an_ico_image(self):
+        hugo = (TEMPLATE / "config" / "_default" / "hugo.yaml.jinja").read_text()
+        [(media_type, config)] = ICO_MEDIA_TYPE.items()
+        suffixes = ", ".join(f'"{suffix}"' for suffix in config["suffixes"])
+        self.assertRegex(hugo, rf'(?m)^mediaTypes:\n(?:  .*\n)*?  "{re.escape(media_type)}":\n    suffixes: \[{suffixes}\]$')
 
     def test_git_ignores_the_fetched_sources(self):
         path = "template/docs-sources/demo/docs/README.md"

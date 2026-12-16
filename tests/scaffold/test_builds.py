@@ -160,6 +160,21 @@ class SectionBuildTest(BuildTestCase, unittest.TestCase):
 # A PNG image of one pixel.
 PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
 
+# An image of one pixel of each type that the docs section publishes beside PNG, JPEG, GIF, SVG and WebP;
+# Hugo processes BMP and TIFF, so theirs are real images, and copies the others as they are.
+IMAGES = {
+    "banner.avif": b"avif",
+    "diagram.bmp": base64.b64decode("Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAADEDgAAxA4AAAAAAAAAAAAAAID/AA=="),
+    "scan.tiff": base64.b64decode(
+        "SUkqAAgAAAAKAAABBAABAAAAAQAAAAEBBAABAAAAAQAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAjAAAABUB"
+        "AwABAAAAAwAAABYBBAABAAAAAQAAABcBBAABAAAAAwAAABwBAwABAAAAAQAAAAAAAAAIAAgACAD/gAA="
+    ),
+    "favicon.ico": base64.b64decode(
+        "AAABAAEAAQEAAAAAIABFAAAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAABAAAAAQgCAAAAkHdT3gAAAAxJREFUeJxj+N/AAAAEAQGAxSoYXQAAAABJRU5ErkJggg=="
+    ),
+    "photo.heic": b"heic",
+}
+
 
 def docs_repository(directory, files: dict[str, str | bytes]):
     """Create a git repository in `directory` whose branch main holds `files`, path mapped to text or bytes; return its file:// URL."""
@@ -200,6 +215,19 @@ class DocsSourceBuildTest(BuildTestCase, unittest.TestCase):
         self.assertNotEqual(images, [], html)
         for src in images:
             self.assertTrue(src.startswith("/") and (public / src.lstrip("/")).is_file(), src)
+
+
+    def test_a_page_shows_an_image_of_each_published_type(self):
+        files = {f"docs/img/{name}": content for name, content in IMAGES.items()}
+        body = "".join(f"![{name}](img/{name})\n\n" for name in IMAGES)
+        repo_url = docs_repository(self.work / "tool", {**files, "docs/README.md": f"# Tool docs\n\n{body}"})
+        source = {"name": "tool", "title": "Tool", "repo_url": repo_url, "branch": "main", "dir": "docs"}
+        public = self.build(blog_docs=True, blog_docs_sources=[source]) / "public"
+        html = (public / "docs" / "tool" / "index.html").read_text()
+        images = re.findall(r"""<img[^>]*\ssrc=["']?(/docs/tool/[^"' >]+)""", html)
+        self.assertEqual(len(images), len(IMAGES), html)
+        for src in images:
+            self.assertTrue((public / src.lstrip("/")).is_file(), src)
 
 
 class StaticBuildTest(BuildTestCase, unittest.TestCase):

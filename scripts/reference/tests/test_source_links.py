@@ -16,6 +16,7 @@ LINKS = """\
 - [heading](front.md#other-heading)
 - [title](../decisions/0001-use-hugo.md#1-use-hugo)
 - [plot](img/plot.png)
+- [banner](img/banner.avif)
 - [query](front.md?tab=a#other-heading)
 - [code](../../src/main.go)
 - [repo readme](../../README.md#install)
@@ -63,6 +64,9 @@ class SourceLinksTest(unittest.TestCase):
 
     def test_resolves_a_link_to_a_file_of_the_folder(self):
         self.assert_link("/docs/demo/guide/img/plot.png", "plot")
+
+    def test_resolves_a_link_to_an_image_of_any_published_type_to_the_file(self):
+        self.assert_link("/docs/demo/guide/img/banner.avif", "banner")
 
     def test_keeps_the_query(self):
         self.assert_link("/docs/demo/guide/front/?tab=a#other-heading", "query")

@@ -78,6 +78,10 @@ def page(front_matter_title: str, body: str) -> str:
 # test_docs_sources.py checks that the template carries it.
 DOCS_SOURCES_MOUNT = {"source": "docs-sources", "target": "assets/extdocs"}
 
+# The media type of template/config/_default/hugo.yaml.jinja that lets the content adapter publish an ICO image (#9);
+# test_docs_sources.py checks that the template carries it.
+ICO_MEDIA_TYPE = {"image/vnd.microsoft.icon": {"suffixes": ["ico"]}}
+
 # Each docs page renders as JSON: what the content adapter set, and the page's content.
 DOCS_LAYOUT = """\
 {{- $resources := slice -}}
@@ -125,6 +129,7 @@ def build_sources_fixture(
         "baseURL": "https://example.org/",
         "disableKinds": ["taxonomy", "term", "sitemap", "robotstxt", "404"],
         "params": {"docs": {"enable": True, "sources": sources}},
+        "mediaTypes": ICO_MEDIA_TYPE,
         "module": {
             "mounts": [
                 {"source": "content", "target": "content"},
