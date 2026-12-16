@@ -1,0 +1,13 @@
+{
+  "blog_title": "Example Blog",
+  "blog_base_url": "https://example.org/",
+  "blog_author": "Pando",
+  "blog_hosting": "static",
+  "blog_comments": "giscus",
+  "blog_giscus_repo": "example/example-blog",
+  "blog_giscus_repo_id": "R_example",
+  "blog_giscus_category": "Comments",
+  "blog_giscus_category_id": "DIC_example",
+  "blog_docs": true,
+  "blog_sections": ["posts", "series"]
+}

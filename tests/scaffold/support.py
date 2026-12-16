@@ -61,6 +61,29 @@ def questions() -> list[str]:
     return [name for name in re.findall(r"^([A-Za-z][\w]*):", COPIER_YML.read_text(), re.M)]
 
 
+def choice_values(question: str) -> list:
+    """Return the values of the choices of `question` in copier.yml, in order.
+
+    Reads a choices list of plain values and a choices mapping of label to value;
+    a double-quoted value is read as JSON.
+    Errors:
+        ValueError naming the question when copier.yml has no such question or it offers no choices.
+    """
+    block = re.search(rf"^{question}:\n((?:[ \t].*\n|\n)*)", COPIER_YML.read_text(), re.M)
+    choices = block and re.search(r"^  choices:\n((?:    .*\n)*)", block.group(1), re.M)
+    if not choices:
+        raise ValueError(f"copier.yml offers no choices for question={question}")
+    values = []
+    for line in choices.group(1).splitlines():
+        item = line.strip()
+        if item.startswith("- "):
+            value = item[2:].strip()
+        else:
+            value = item.partition(":")[2].strip()
+        values.append(json.loads(value) if value.startswith('"') else value)
+    return values
+
+
 def yaml_scalar(text: str, dotted: str) -> str | None:
     """Return the scalar at `dotted` in a block-style YAML mapping.
 

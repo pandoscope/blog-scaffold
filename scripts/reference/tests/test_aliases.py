@@ -2,6 +2,7 @@
 
 The reference build has no alias written by hand, so this builds a small site of its own:
 the site config and the _redirects layout of template/, and one post with an alias of each kind.
+With $STAMP naming a built stamp of the Netlify host, the config and the layout are the stamp's (#10).
 It needs the pinned Hugo, from $HUGO or PATH, as record.py does.
 """
 
@@ -15,6 +16,7 @@ from pathlib import Path
 
 import support
 from build import HugoError, check_hugo, find_hugo, pinned_hugo_version
+from stamp import built_stamp_under_test
 
 TEMPLATE = support.ROOT / "template"
 TARGET = "posts/a-post--72fzmb82r/"
@@ -47,21 +49,34 @@ FIXTURE_CONFIG = textwrap.dedent(
 ALIAS_SOURCES = ["posts/old-name", "posts/older-name", "elsewhere/oldest", "absolute-old"]
 
 
+def config_stamp() -> Path:
+    """Return the stamp whose site config the small site builds with: the stamp under $STAMP, else the reference stamp."""
+    return built_stamp_under_test() or support.reference_stamp()
+
+
+def layouts_source() -> Path:
+    """Return the layouts whose _redirects layout the small site copies: the stamp's under $STAMP, else template/'s."""
+    stamp = built_stamp_under_test()
+    if stamp is None:
+        return TEMPLATE / "layouts"
+    return stamp / "layouts"
+
+
 def write_site(site: Path) -> None:
-    """Write the small site to `site`: the post, the fixture config, and template/'s _redirects layout with its partials."""
+    """Write the small site to `site`: the post, the fixture config, and the _redirects layout of layouts_source with its partials."""
     (site / "content" / "posts" / "a").mkdir(parents=True)
     (site / "content" / "posts" / "a" / "index.md").write_text(POST)
     (site / "fixture.yaml").write_text(FIXTURE_CONFIG)
     layouts = site / "layouts"
     (layouts / "_partials").mkdir(parents=True)
-    shutil.copy2(TEMPLATE / "layouts" / "index.redirects", layouts / "index.redirects")
-    shutil.copytree(TEMPLATE / "layouts" / "_partials" / "purl", layouts / "_partials" / "purl")
+    shutil.copy2(layouts_source() / "index.redirects", layouts / "index.redirects")
+    shutil.copytree(layouts_source() / "_partials" / "purl", layouts / "_partials" / "purl")
     (layouts / "single.html").write_text("{{ .Title }}")
     (layouts / "list.html").write_text("{{ .Title }}")
 
 
 def build(site: Path, base_url: str, env: dict[str, str]) -> Path:
-    """Build `site` with template/'s config under `base_url`; return the publish directory.
+    """Build `site` with the config of config_stamp under `base_url`; return the publish directory.
 
     Errors:
         HugoError with Hugo's output when the build exits non-zero.
@@ -69,7 +84,7 @@ def build(site: Path, base_url: str, env: dict[str, str]) -> Path:
     hugo = find_hugo(None)
     check_hugo(hugo, pinned_hugo_version(TEMPLATE))
     public = site / f"public-{len(list(site.glob('public-*')))}"
-    config = f"{support.reference_stamp() / 'config' / '_default' / 'hugo.yaml'},{site / 'fixture.yaml'}"
+    config = f"{config_stamp() / 'config' / '_default' / 'hugo.yaml'},{site / 'fixture.yaml'}"
     command = [hugo, "--source", str(site), "--config", config, "--baseURL", base_url, "--destination", str(public)]
     result = subprocess.run(command, capture_output=True, text=True, env={**os.environ, **env}, stdin=subprocess.DEVNULL)
     if result.returncode != 0:

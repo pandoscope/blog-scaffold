@@ -34,6 +34,44 @@ def find_copier(explicit: str | None) -> str:
     return found
 
 
+def layouts_under_test(template: Path) -> Path:
+    """Return the layouts that the tests of the shortcodes (#4) and of the link hook (#8) build with.
+
+    Params:
+        template: the template/ directory of this repository.
+    Returns:
+        The directory that $STAMP_LAYOUTS names, the layouts of a stamp (#10);
+        `template`/layouts when $STAMP_LAYOUTS is unset or empty.
+    Errors:
+        StampError when $STAMP_LAYOUTS names no directory.
+    """
+    named = os.environ.get("STAMP_LAYOUTS")
+    if not named:
+        return template / "layouts"
+    layouts = Path(named)
+    if not layouts.is_dir():
+        raise StampError(f"STAMP_LAYOUTS={named} names no directory: give the layouts/ of a stamp, or unset it for template/layouts")
+    return layouts
+
+
+def built_stamp_under_test() -> Path | None:
+    """Return the built stamp that the tests of the self-healing links (#5) and of the docs section (#8) read.
+
+    Returns:
+        The directory that $STAMP names, a stamp after its `npm run build` (#10);
+        None when $STAMP is unset or empty, and the tests read the reference and template/.
+    Errors:
+        StampError when $STAMP names no directory with a public/ build in it.
+    """
+    named = os.environ.get("STAMP")
+    if not named:
+        return None
+    stamp = Path(named)
+    if not (stamp / "public").is_dir():
+        raise StampError(f"STAMP={named} names no built stamp: give a stamp after npm run build, with its public/, or unset it")
+    return stamp
+
+
 def stage_scaffold(root: Path, stage: Path) -> None:
     """Copy the scaffold of `root` to `stage`: copier.yml and the files of template/ that git does not ignore.
 

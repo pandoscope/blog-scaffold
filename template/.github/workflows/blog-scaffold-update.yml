@@ -1,0 +1,88 @@
+# Brings each release of the blog scaffold to this blog: copier update with
+# the answers of .copier-answers.blog.yml, committed on a branch of the
+# release, and a pull request from it. The scaffold's release job dispatches
+# blog-scaffold-released to the repositories of its owner that carry the
+# answers file; the weekly run brings a release to every other blog.
+#
+# The pull request is opened with GITHUB_TOKEN, which needs the setting
+# "Allow GitHub Actions to create and approve pull requests" of the
+# repository; such a pull request starts no workflow of this repository.
+name: Blog scaffold update
+
+on:
+  repository_dispatch:
+    types: [blog-scaffold-released]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+# DECISION:SEC — GITHUB_TOKEN with write access to contents and pull requests, so a blog needs no app of its own.
+# Alternative: a GitHub App token, as the agentic template's update uses, whose pull request starts the blog's CI.
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: blog-scaffold-update
+
+jobs:
+  update:
+    name: "copier update (blog scaffold)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 0
+
+      # The version that scripts/scaffold/copier-version of the scaffold pins;
+      # a test of the scaffold keeps the two equal.
+      - name: Install the pinned Copier
+        run: pipx install "copier==9.19.1"
+
+      - name: Name the commits of the update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # Copier updates to the newest tag of the scaffold. A conflict stays in
+      # the file as Copier's inline markers, for the pull request to resolve.
+      - name: Update to the newest release of the scaffold
+        id: update
+        run: |
+          set -euo pipefail
+          answers=.copier-answers.blog.yml
+          old="$(awk '$1 == "_commit:" {print $2}' "$answers")"
+          copier update --defaults --answers-file "$answers" --conflict inline
+          new="$(awk '$1 == "_commit:" {print $2}' "$answers")"
+          {
+            echo "old=$old"
+            echo "new=$new"
+          } >> "$GITHUB_OUTPUT"
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The blog is on the newest release of the scaffold, $old."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open the pull request of the update
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD: ${{ steps.update.outputs.old }}
+          NEW: ${{ steps.update.outputs.new }}
+        run: |
+          set -euo pipefail
+          branch="chore/blog-scaffold-update-$NEW"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "The branch $branch exists: its pull request carries the update to $NEW."
+            exit 0
+          fi
+          git switch --create "$branch"
+          git add --all
+          git commit --message "chore: update the blog scaffold from $OLD to $NEW"
+          git push origin "$branch"
+          gh label create automated --color ededed --description "Opened by a workflow" --force
+          gh pr create --head "$branch" --label automated \
+            --title "chore: update the blog scaffold to $NEW" \
+            --body "copier update of the blog scaffold from $OLD to $NEW. A file with Copier's conflict markers needs its conflict resolved on this branch before the merge."

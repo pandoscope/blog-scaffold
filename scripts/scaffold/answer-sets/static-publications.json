@@ -1,0 +1,9 @@
+{
+  "blog_title": "Example Blog",
+  "blog_base_url": "https://example.org/",
+  "blog_author": "Pando",
+  "blog_hosting": "static",
+  "blog_comments": "",
+  "blog_docs": false,
+  "blog_sections": ["publications"]
+}

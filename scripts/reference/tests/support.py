@@ -4,6 +4,7 @@ import atexit
 import functools
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -31,6 +32,69 @@ def reference_stamp() -> Path:
     atexit.register(shutil.rmtree, work, ignore_errors=True)
     render_stamp(work / "stamp", json.loads(ANSWERS.read_text()), find_copier(None), ROOT)
     return work / "stamp"
+
+
+@functools.cache
+def stamp_record(stamp: Path) -> dict[str, str]:
+    """Return the record of the build of `stamp`, as extract.build_record makes it of `stamp`/public (#10).
+
+    Errors:
+        ExtractError when the build lacks purls.json or _redirects.
+    """
+    from extract import build_record
+
+    return build_record(stamp / "public")
+
+
+@functools.cache
+def stamp_docs_record(stamp: Path) -> dict[str, str]:
+    """Return the files of the record of `stamp`/public that the tests of the docs section read (#10).
+
+    They are urls.txt, the JSON-LD of each page, docs.json and llms.txt, as extract.build_record makes them;
+    the record leaves out purls.json and _redirects, which a stamp of the static host does not write.
+
+    Errors:
+        ExtractError when the build has no docs page or no llms.txt, or holds malformed JSON-LD.
+    """
+    from extract import ExtractError, jsonld, url_list
+    from extract_docs import docs_pages, llms_text
+
+    public = stamp / "public"
+    docs = docs_pages(public)
+    llms = llms_text(public)
+    if docs is None or llms is None:
+        raise ExtractError(f"The build in site_dir={public} lacks the docs section: docs pages={docs is not None} llms.txt={llms is not None}")
+    return {"urls.txt": url_list(public), **jsonld(public), "docs.json": docs, "llms.txt": llms}
+
+
+# The id of a params.purl mapping in block-style YAML front matter.
+PURL_ID = re.compile(r"^([ \t]*)purl:\n(?:\1[ \t]+\w+:.*\n)*?\1[ \t]+id:[ \t]*(\S+)", re.M)
+
+
+def content_ids(stamp: Path) -> set[str]:
+    """Return the persistent ID of each page under `stamp`/content, from params.purl.id of its front matter."""
+    ids = set()
+    for path in (stamp / "content").rglob("*.md"):
+        front_matter = path.read_text().split("\n---", 1)[0]
+        ids.update(match.group(2) for match in PURL_ID.finditer(front_matter))
+    return ids
+
+
+BASE_URL = re.compile(r"""^baseURL:[ \t]*["']?([^"'\s#]+)""", re.M)
+
+
+def base_url(stamp: Path) -> str:
+    """Return the baseURL of `stamp`/config/_default/hugo.yaml.
+
+    Errors:
+        ValueError naming the file when it sets no baseURL.
+    """
+    config = stamp / "config" / "_default" / "hugo.yaml"
+    match = BASE_URL.search(config.read_text())
+    if match is None:
+        raise ValueError(f"No baseURL in config={config}")
+    return match.group(1)
+
 
 POST = textwrap.dedent(
     """\
