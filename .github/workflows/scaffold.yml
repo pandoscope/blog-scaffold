@@ -1,7 +1,8 @@
 # The Copier scaffold (#7): the questions of copier.yml, the stamps they
 # render, builds of those stamps with the pinned Hugo, the layouts generated
 # from modules/blox, and the leak scan. Each answer set of
-# scripts/scaffold/answer-sets/ is rendered, built and tested on its own (#10).
+# scripts/scaffold/answer-sets/ is rendered, built and tested on its own, and
+# a stamp of the previous release is updated to this commit (#10).
 name: Scaffold
 
 on:
@@ -112,6 +113,24 @@ jobs:
         env:
           HUGO: ${{ runner.temp }}/hugo/hugo
         run: python3 scripts/scaffold/check_answer_set.py scripts/scaffold/answer-sets/${{ matrix.answer_set }}
+
+  # A stamp of the previous release, edited as a blog edits the pages the
+  # scaffold seeds, is updated to this commit with copier update; a .rej file
+  # or a conflict marker fails the job. Before the first release the stamp is
+  # of the base of the pull request, or of the commit before the push.
+  update:
+    name: "copier update from the previous release leaves no conflict file"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 0
+
+      - name: Install the pinned Copier
+        run: pipx install "copier==$(cat scripts/scaffold/copier-version)"
+
+      - name: Update a stamp of the previous release
+        run: python3 scripts/scaffold/check_update.py --fallback-ref "${{ github.event.pull_request.base.sha || github.event.before }}"
 
   # The layouts that change modules/blox are its files with a patch of the
   # scaffold: the job generates them again from the module at the version
