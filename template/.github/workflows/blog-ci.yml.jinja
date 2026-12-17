@@ -1,0 +1,79 @@
+{# GitHub's expressions sit in raw blocks, apart from Jinja's tags (#35). #}{% raw %}# Checks each pull request, and each push to main, with the blog's own tests and a full build:
+# npm ci, npm test, npm run build (Hugo, the link check of validate-build, the search index),
+# and the tests in the folders of tests/ that read the build, such as tests/site/*.test.ts.
+# It needs no secret and publishes nothing.
+# The scaffold's CI runs these steps on its stamps (scripts/scaffold/stamp_ci.py of the scaffold),
+# so a run script holds no ${{ }} expression: it reads the env below instead.
+# Each run step names `shell: bash`, which GitHub runs with -o pipefail, as that runner does.
+name: Blog CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new run of a pull request cancels its earlier run, whose result the new head makes moot.
+# Each push to main runs in a group of its own, so every commit on main keeps its check result:
+# a run waiting in a group is cancelled by the next one, whatever cancel-in-progress says.
+concurrency:
+  group: blog-ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# DECISION:SCOPE — The versions of [build.environment] of netlify.toml, which a stamp served as static files does not carry.
+# Mirrored pair: netlify.toml is the authority; a test of the scaffold keeps the two equal, and an update brings both.
+# Alternative: read netlify.toml at run time, on the Netlify host only.
+env:
+  HUGO_VERSION: "0.159.2"
+  GO_VERSION: "1.21.5"
+  NODE_VERSION: "21.1.0"
+
+jobs:
+  build:
+    name: "blog tests, build and link check"
+    runs-on: {% endraw %}{{ blog_actions_runner }}{% raw %}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      # Hugo modules need Go, and the theme builds its CSS with the Tailwind CLI from npm.
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install the pinned Hugo
+        shell: bash
+        run: |
+          bash scripts/install-hugo.sh "$HUGO_VERSION" "$RUNNER_TEMP/hugo"
+          echo "$RUNNER_TEMP/hugo" >> "$GITHUB_PATH"
+
+      - name: Install the packages
+        shell: bash
+        run: npm ci --no-audit --no-fund
+
+      - name: Run the tests
+        shell: bash
+        run: npm test
+
+      # The build fails when Hugo fails, and when validate-build finds a self-healing link that does not resolve.
+      - name: Build the site and check its links
+        shell: bash
+        run: npm run build
+
+      # npm test runs tests/*.test.ts, which build what they test; a test in a folder of tests/ reads public/.
+      - name: Run the tests that read the build
+        shell: bash
+        run: |
+          shopt -s nullglob
+          tests=(tests/*/*.test.ts)
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "No folder of tests/ holds a test of the build (tests/*/*.test.ts)."
+            exit 0
+          fi
+          npx tsx --test "${tests[@]}"{% endraw %}

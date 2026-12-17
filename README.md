@@ -37,6 +37,19 @@ The workflow opens the pull request with `GITHUB_TOKEN`,
 so the repository needs the setting "Allow GitHub Actions to create and approve pull requests".
 A conflict of the update stays in its file as Copier's markers, for the pull request to resolve.
 
+A stamp carries the workflow `.github/workflows/blog-ci.yml`,
+whose check "blog tests, build and link check" runs on each pull request and each push to `main`:
+`npm ci`, `npm test`, and `npm run build` with the Hugo, Go and Node versions of `netlify.toml`,
+which fails on a failing Hugo build and on a self-healing link that `validate-build` refuses.
+Last come the tests in the folders of `tests/`, such as `tests/site/*.test.ts`, which read the build in `public/`.
+The workflow needs no secret and publishes nothing.
+The tests of `tests/scaffold/` run its steps on stamps with [`scripts/scaffold/stamp_ci.py`](scripts/scaffold/stamp_ci.py),
+which runs each `run` step as a GitHub runner does and leaves each action to the job that calls it:
+
+```bash
+python3 scripts/scaffold/stamp_ci.py <stamp>
+```
+
 Every workflow of a stamp runs on the runner that the question `blog_actions_runner` names, `ubuntu-latest` by default.
 A private repository answers its self-hosted runners as a YAML flow list, such as `[self-hosted, linux]`,
 since a hosted runner of a private repository costs Actions minutes.

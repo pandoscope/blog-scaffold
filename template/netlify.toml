@@ -3,6 +3,8 @@
   command = "npm run fetch-docs-sources && hugo --gc --minify -b $URL && npm run validate-build && npm run index-search"
   publish = "public"
 
+# Mirrored pair: the env of .github/workflows/blog-ci.yml names the Hugo, Go and Node versions of this table, the authority.
+# Change both together; a test of the scaffold keeps them equal.
 [build.environment]
   # DECISION:SCOPE — The newest patch of the Hugo line that modules/blox v0.12.0 declares (0.158 to 0.159),
   # not the newest Hugo. Alternative: 0.159.1, the version upstream's blog template pins.
