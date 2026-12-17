@@ -4,7 +4,7 @@
 # Usage: scripts/reference/install-hugo.sh <dir>
 # Puts the `hugo` binary in <dir> with the installer that every stamp carries,
 # template/scripts/install-hugo.sh, which checks the archive against the
-# release's checksums. Linux amd64 only, which is what CI runs.
+# release's checksums, on Linux x86_64 or arm64.
 set -euo pipefail
 
 dest="${1:?usage: install-hugo.sh <dir>}"
