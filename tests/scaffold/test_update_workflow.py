@@ -19,7 +19,8 @@ class StampTest(support.StampTestCase, unittest.TestCase):
 
 class UpdateWorkflowTest(unittest.TestCase):
     def setUp(self):
-        self.workflow = (support.TEMPLATE / UPDATE_WORKFLOW).read_text()
+        # The template of the workflow: its runs-on is the answer to blog_actions_runner (#35).
+        self.workflow = (support.TEMPLATE / f"{UPDATE_WORKFLOW}.jinja").read_text()
         self.update = job(self.workflow, "update")
 
     def test_runs_when_the_release_job_dispatches_weekly_and_by_hand(self):

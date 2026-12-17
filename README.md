@@ -37,6 +37,10 @@ The workflow opens the pull request with `GITHUB_TOKEN`,
 so the repository needs the setting "Allow GitHub Actions to create and approve pull requests".
 A conflict of the update stays in its file as Copier's markers, for the pull request to resolve.
 
+Every workflow of a stamp runs on the runner that the question `blog_actions_runner` names, `ubuntu-latest` by default.
+A private repository answers its self-hosted runners as a YAML flow list, such as `[self-hosted, linux]`,
+since a hosted runner of a private repository costs Actions minutes.
+
 ## The answer sets
 
 CI renders each answer set of [`scripts/scaffold/answer-sets/`](scripts/scaffold/answer-sets) in a job of its own
