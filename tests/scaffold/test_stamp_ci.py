@@ -128,6 +128,12 @@ class WorkflowTest(support.StampTestCase, unittest.TestCase):
         self.assertIn("npm test", runs[STEP_TEST])
         self.assertIn("npm run build", runs[STEP_BUILD])
 
+    def test_each_run_step_names_shell_bash(self):
+        # GitHub runs a step that names `shell: bash` with -o pipefail, as stamp_ci.py does; its default shell runs without it.
+        runs = [step for step in self.steps if step.run is not None]
+        self.assertNotEqual(runs, [])
+        self.assertEqual([step.name for step in runs if step.shell != "bash"], [])
+
     def test_installs_go_and_node_and_hugo_before_the_packages(self):
         names = [step.uses or step.name for step in self.steps]
         install = names.index(STEP_INSTALL)
@@ -165,8 +171,10 @@ jobs:
         with:
           go-version: ${{ env.A }}
       - name: One line
+        shell: bash
         run: echo one
       - name: Block
+        shell: bash
         run: |
           echo a
             echo b
@@ -178,7 +186,7 @@ jobs:
         env, steps = read_workflow(self.WORKFLOW)
         self.assertEqual(env, {"A": "1", "B": "two"})
         self.assertEqual([(step.uses, step.run) for step in steps[:2]], [("actions/checkout@abc", None), ("actions/setup-go@def", None)])
-        self.assertEqual((steps[2].name, steps[2].run), ("One line", "echo one"))
+        self.assertEqual((steps[2].name, steps[2].run, steps[2].shell), ("One line", "echo one", "bash"))
         self.assertEqual((steps[3].name, steps[3].run), ("Block", "echo a\n  echo b\n\necho c\n"))
 
     def test_a_workflow_without_env_has_an_empty_env(self):
@@ -193,6 +201,10 @@ jobs:
         for key in ["if: always()", "shell: sh", "working-directory: x", "env:\n          C: d"]:
             with self.subTest(key=key), self.assertRaisesRegex(WorkflowError, key.split(":")[0]):
                 read_workflow(self.WORKFLOW.replace("        run: echo one", f"        {key}\n        run: echo one"))
+
+    def test_refuses_a_run_step_that_names_no_shell(self):
+        with self.assertRaisesRegex(WorkflowError, r"step=One line: .*shell: bash"):
+            read_workflow(self.WORKFLOW.replace("        shell: bash\n        run: echo one", "        run: echo one"))
 
     def test_reads_a_job_with_a_name(self):
         _, steps = read_workflow(self.WORKFLOW.replace("    runs-on:", '    name: "a check"\n    runs-on:'))
@@ -251,32 +263,32 @@ class RunStepsTest(unittest.TestCase):
     def test_runs_each_run_step_in_the_stamp_with_the_workflows_env_and_skips_the_actions(self):
         self.run_workflow(
             "      - uses: actions/checkout@abc\n"
-            "      - name: A\n        run: echo \"a $V $(pwd)\" >> log\n"
-            "      - name: B\n        run: echo b >> log\n",
+            "      - name: A\n        shell: bash\n        run: echo \"a $V $(pwd)\" >> log\n"
+            "      - name: B\n        shell: bash\n        run: echo b >> log\n",
             env="env:\n  V: \"1.2\"\n",
         )
         self.assertEqual(self.log.read_text(), f"a 1.2 {self.stamp.resolve()}\nb\n")
 
     def test_a_path_that_a_step_adds_to_github_path_comes_first_for_the_later_steps(self):
         self.run_workflow(
-            "      - name: Add\n        run: |\n          mkdir -p \"$RUNNER_TEMP/bin\"\n"
+            "      - name: Add\n        shell: bash\n        run: |\n          mkdir -p \"$RUNNER_TEMP/bin\"\n"
             "          printf '#!/bin/sh\\necho tool\\n' > \"$RUNNER_TEMP/bin/tool\"\n"
             "          chmod +x \"$RUNNER_TEMP/bin/tool\"\n          echo \"$RUNNER_TEMP/bin\" >> \"$GITHUB_PATH\"\n"
-            "      - name: Use\n        run: tool >> log\n"
+            "      - name: Use\n        shell: bash\n        run: tool >> log\n"
         )
         self.assertEqual(self.log.read_text(), "tool\n")
 
     def test_a_failing_line_fails_the_step_and_stops_the_later_steps(self):
         with self.assertRaisesRegex(StepError, r"step=Fail .*exit=3"):
             self.run_workflow(
-                "      - name: Fail\n        run: |\n          (exit 3)\n          echo after >> log\n"
-                "      - name: Later\n        run: echo later >> log\n"
+                "      - name: Fail\n        shell: bash\n        run: |\n          (exit 3)\n          echo after >> log\n"
+                "      - name: Later\n        shell: bash\n        run: echo later >> log\n"
             )
         self.assertFalse(self.log.exists())
 
     def test_a_failing_command_in_a_pipe_fails_the_step(self):
         with self.assertRaisesRegex(StepError, "step=Pipe"):
-            self.run_workflow("      - name: Pipe\n        run: false | cat\n")
+            self.run_workflow("      - name: Pipe\n        shell: bash\n        run: false | cat\n")
 
 
 class StampRunTest(support.StampTestCase, unittest.TestCase):

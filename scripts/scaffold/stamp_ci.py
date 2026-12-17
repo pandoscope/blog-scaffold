@@ -1,8 +1,9 @@
 """Run the steps of a stamp's CI workflow on the stamp, as a GitHub runner would (#32).
 
 The scaffold's CI runs this on stamps, so a change that breaks the workflow of every blog fails here first.
-Each `run` step runs in the stamp with bash, as GitHub's default shell does (`bash --noprofile --norc -eo pipefail`),
+Each `run` step names `shell: bash` and runs in the stamp as GitHub runs such a step (`bash --noprofile --norc -eo pipefail`),
 with the workflow's env, $RUNNER_TEMP, and $GITHUB_PATH applied to the later steps.
+A `run` step that names no shell is refused: GitHub runs it with `bash -e`, without pipefail.
 Each `uses` step is skipped: the job that runs this module sets up the same tools itself.
 A workflow that needs more than that, such as an expression in a script, a step's `if:`,
 or a job's `continue-on-error:`, is refused, not run in part.
@@ -25,7 +26,7 @@ from pathlib import Path
 WORKFLOW = Path(".github") / "workflows" / "blog-ci.yml"
 
 # The keys of a step that this runner runs or may ignore: `with` and `id` serve only the actions it skips.
-STEP_KEYS = {"name", "run", "uses", "with", "id"}
+STEP_KEYS = {"name", "run", "shell", "uses", "with", "id"}
 
 # The keys of the job that this runner honours or may ignore: a name and a runner change no step's outcome.
 JOB_KEYS = {"name", "runs-on", "steps"}
@@ -34,6 +35,7 @@ JOB_KEYS = {"name", "runs-on", "steps"}
 # the triggers, the token's permissions and the concurrency group decide when a run starts, not how its steps end.
 WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "env", "jobs"}
 
+# How GitHub runs a step that names `shell: bash`, the one shell this runner runs.
 SHELL = ["bash", "--noprofile", "--norc", "-eo", "pipefail"]
 
 
@@ -47,11 +49,12 @@ class StepError(Exception):
 
 @dataclass(frozen=True)
 class Step:
-    """One step of a job: a `run` script, or the `uses` of an action."""
+    """One step of a job: a `run` script and its shell, or the `uses` of an action."""
 
     name: str
     run: str | None
     uses: str | None
+    shell: str | None = None
 
 
 def scalar(value: str) -> str:
@@ -79,6 +82,7 @@ def read_step(lines: list[str]) -> Step:
 
     Errors:
         WorkflowError naming the step and the key when the step has a key outside STEP_KEYS,
+        a run script that does not name `shell: bash`,
         or a run script with a GitHub expression, which this runner does not evaluate.
     """
     keys: dict[str, str] = {}
@@ -94,14 +98,19 @@ def read_step(lines: list[str]) -> Step:
             body.append(lines[index])
             index += 1
         keys[key] = literal_block(body) if value == "|" else scalar(value) if value else ""
-    run, uses = keys.get("run"), keys.get("uses")
+    run, uses, shell = keys.get("run"), keys.get("uses"), keys.get("shell")
     name = keys.get("name") or uses or (run or "").split("\n")[0]
     unknown = sorted(set(keys) - STEP_KEYS)
     if unknown:
         raise WorkflowError(f"step={name}: this runner does not run a step with {', '.join(unknown)}")
+    if (run is not None or shell is not None) and shell != "bash":
+        raise WorkflowError(
+            f"step={name}: shell={shell}, but this runner runs only a run step that names `shell: bash`, "
+            "which GitHub runs with -o pipefail as this runner does"
+        )
     if run is not None and "${{" in run:
         raise WorkflowError(f"step={name}: the run script holds an expression ${{{{ }}}}, which this runner does not evaluate")
-    return Step(name=name, run=run, uses=uses)
+    return Step(name=name, run=run, uses=uses, shell=shell)
 
 
 def read_workflow(text: str) -> tuple[dict[str, str], list[Step]]:
@@ -113,11 +122,11 @@ def read_workflow(text: str) -> tuple[dict[str, str], list[Step]]:
         text: the workflow, as rendered into a stamp.
     Returns:
         The env, each value unquoted, empty when the workflow has none;
-        and each step in order, with its name (else its action, else the first line of its script), its script and its action.
+        and each step in order, with its name (else its action, else the first line of its script), its script, its action and its shell.
     Errors:
         WorkflowError when the workflow has a top-level key outside WORKFLOW_KEYS, has not exactly one job,
         the job has a key outside JOB_KEYS or no step that this reader finds,
-        or a step has a key or an expression that this runner does not run.
+        or a step has a key, a shell or an expression that this runner does not run.
     """
     unknown = sorted(set(re.findall(r"^([\w-]+):", text, re.M)) - WORKFLOW_KEYS)
     if unknown:

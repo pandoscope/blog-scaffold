@@ -4,6 +4,7 @@
 # It needs no secret and publishes nothing.
 # The scaffold's CI runs these steps on its stamps (scripts/scaffold/stamp_ci.py of the scaffold),
 # so a run script holds no ${{ }} expression: it reads the env below instead.
+# Each run step names `shell: bash`, which GitHub runs with -o pipefail, as that runner does.
 name: Blog CI
 
 on:
@@ -47,22 +48,27 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Install the pinned Hugo
+        shell: bash
         run: |
           bash scripts/install-hugo.sh "$HUGO_VERSION" "$RUNNER_TEMP/hugo"
           echo "$RUNNER_TEMP/hugo" >> "$GITHUB_PATH"
 
       - name: Install the packages
+        shell: bash
         run: npm ci --no-audit --no-fund
 
       - name: Run the tests
+        shell: bash
         run: npm test
 
       # The build fails when Hugo fails, and when validate-build finds a self-healing link that does not resolve.
       - name: Build the site and check its links
+        shell: bash
         run: npm run build
 
       # npm test runs tests/*.test.ts, which build what they test; a test in a folder of tests/ reads public/.
       - name: Run the tests that read the build
+        shell: bash
         run: |
           shopt -s nullglob
           tests=(tests/*/*.test.ts)
