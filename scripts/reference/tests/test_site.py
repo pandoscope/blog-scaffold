@@ -202,10 +202,11 @@ class ParametersTest(unittest.TestCase):
 class MenusTest(unittest.TestCase):
     def test_keeps_the_main_menu(self):
         menus = config("menus.yaml")
-        entries = re.findall(r"- name: (.+)\n\s+url: (.+)\n\s+weight: (\d+)", menus)
+        # A section's entry names its page, whose route the permalinks set (#33).
+        entries = re.findall(r"- name: (.+)\n\s+(?:url|pageRef): (.+)\n\s+weight: (\d+)", menus)
         self.assertEqual(
             entries,
-            [("Home", "/", "10"), ("Blog", "posts/", "20"), ("Series", "series/", "25"), ("Projects", "projects/", "30")],
+            [("Home", "/", "10"), ("Blog", "/posts", "20"), ("Series", "/series", "25"), ("Projects", "/projects", "30")],
         )
 
 

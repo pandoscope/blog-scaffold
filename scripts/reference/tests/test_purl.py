@@ -24,6 +24,9 @@ FUNCTION = "/.netlify/functions/purl-resolver"
 
 IDS = {"72icepdm5", "72fzmb82r", "10.5555-example.12345678", "72fx4cdww"}
 
+# The route of each section whose pages are not at /<section>/, by the route plan (#33).
+ROUTES = {"posts": "/blog/"}
+
 
 def recorded(name: str) -> str:
     """Return the file `name` of the record: of the stamp's build under $STAMP, else of reference/."""
@@ -88,7 +91,8 @@ class MapTest(unittest.TestCase):
     def test_each_entry_names_its_canonical_path(self):
         urls = recorded("urls.txt").splitlines()
         for entry in entries():
-            self.assertEqual(entry["path"], f"/{entry['section']}/{entry['slug']}/")
+            route = ROUTES.get(entry["section"], f"/{entry['section']}/")
+            self.assertEqual(entry["path"], f"{route}{entry['slug']}/")
             self.assertIn(entry["path"], urls)
 
     def test_names_the_base_path(self):
