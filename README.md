@@ -21,6 +21,16 @@ copier update --answers-file .copier-answers.blog.yml
 The answers file is the scaffold's own,
 so a repository stamped by the agentic template takes the blog on top, each stamp with its own updates.
 
+### Routes
+
+A stamp serves one route plan, set by the permalinks of [`config/_default/hugo.yaml`](template/config/_default/hugo.yaml.jinja):
+the posts at `/blog/`, the series at `/blog/series/`, the knowledge base at `/kb/articles/`,
+the docs at `/docs/` with one glossary of all docs sources at `/docs/glossary/`,
+and the projects and publications at `/projects/` and `/publications/`.
+The content keeps its folders, `content/posts/` among them, so an update moves a blog stamped before the plan,
+and its self-healing links redirect the routes it served before ([`docs/README-PURL.md`](template/docs/README-PURL.md)).
+[`scripts/reference/routes.py`](scripts/reference/routes.py) holds the plan that the test of each built stamp checks.
+
 ### Releases
 
 Each merge to `main` that brings a feature or a fix is a release:

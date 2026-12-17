@@ -65,6 +65,17 @@ since a wrong `dir`, or a fetch that did not run, would leave its section empty.
   An image path that leaves the docs folder, or names no such file, fails the build.
 - Each page's edit link points to its file on the forge.
 
+## The glossary
+
+The `glossary` folder at the top of each docs folder goes into one glossary for every source,
+below `/docs/glossary/`, and no source has a glossary of its own:
+`glossary/pando.md` of any source becomes `/docs/glossary/pando/`.
+A term that two sources hold with the same text is one page,
+with the edit link and the files of the first source in `docs.sources` that holds it.
+A term that two sources hold with differing texts fails the build, which names both files.
+A link to a term, or from a term to another, points into the one glossary,
+and a source cannot take the name `glossary`.
+
 ## Links
 
 A relative link resolves as it does in this site's own pages; see [links between pages](writing/links.md).

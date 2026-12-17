@@ -96,20 +96,25 @@ cat public/purls.json
 A path names a page under the page's own parent path, so a base URL with a path and a language prefix need nothing more.
 Tokens match in any case.
 
-1. **Canonical**: `/posts/original-slug--ID/` serves the page
-2. **ID only**: `/posts/ID/` redirects to the canonical URL
-3. **Changed slug**: `/posts/old-slug--ID/` redirects; the ID follows the last `--`, so a slug may contain `--`
-4. **Human slug**: `/posts/original-slug/` redirects, when no other page under `/posts/` has that slug
-5. **Truncated ID**: `/posts/original-slug--PART/` redirects, when PART is 4 or more characters and the start of exactly one ID
+1. **Canonical**: `/blog/original-slug--ID/` serves the page
+2. **ID only**: `/blog/ID/` redirects to the canonical URL
+3. **Changed slug**: `/blog/old-slug--ID/` redirects; the ID follows the last `--`, so a slug may contain `--`
+4. **Human slug**: `/blog/original-slug/` redirects, when no other page under `/blog/` has that slug
+5. **Truncated ID**: `/blog/original-slug--PART/` redirects, when PART is 4 or more characters and the start of exactly one ID
+6. **Old route**: a path below the route a section had before its permalink moved it,
+   the path of its content folder such as `/posts/`, `/series/` or `/articles/`,
+   redirects as the same path below the new route would, such as `/posts/ID/` to the canonical URL;
+   a path there that names no page with an ID, such as a list, a feed or a series, moves to the same path below the new route
 
 A wrong ID after `--` does not redirect, even when the slug before it is right.
+The map lists each old route and its new route under `moves`.
 
 ## How a Stale URL Heals
 
 - **Any static host**: an ID-only URL reaches its static redirect page.
   Any other stale URL gets the 404 page, whose script resolves it and replaces the location, keeping the query and the fragment.
 - **Netlify**: an ID-only URL gets a forced 301.
-  A path under a parent path with persistent IDs and without a file reaches the function,
+  A path under a parent path with persistent IDs or under an old route, and without a file, reaches the function,
   which answers a 301 to the canonical URL, or a 404.
   The function imports the `purls.json` of its own build when Netlify bundles it after the build command,
   so it fetches nothing, and a deploy preview answers from its own map.
@@ -127,7 +132,7 @@ npm run validate-build
 The validation fails the build when a content file's ID is missing from `purls.json`
 (unless the page is a draft, scheduled or expired, and the build left it out),
 when an entry lacks its canonical page or its ID page,
-when the resolver does not heal an entry's stale paths,
+when the resolver does not heal an entry's stale paths or an old route,
 when a 404 page lacks the map, or when `_redirects` lacks a rule.
 It reads which pages the build left out from `HUGO_BUILDDRAFTS`, `HUGO_BUILDFUTURE` and `HUGO_BUILDEXPIRED`, as Hugo does,
 so a build that includes drafts, future or expired pages sets the variable, not the flag:
