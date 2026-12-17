@@ -11,4 +11,4 @@
 import map from '../../public/purls.json';
 import { createHandler } from '../purl-handler';
 
-export const handler = createHandler(map.entries);
+export const handler = createHandler(map.entries, map.moves);

@@ -9,13 +9,15 @@
 
 import { existsSync, promises as fs } from 'fs';
 import path from 'path';
-import { createResolver, type PurlEntry } from '../assets/js/purl/resolve';
+import { createResolver, type Move, type PurlEntry } from '../assets/js/purl/resolve';
 import { readFrontMatter } from './front-matter';
 
 interface PurlMap {
   /** The path of the base URL, e.g. "/" or "/blog/": the part of a page's path that is not in the publish directory. */
   basePath: string;
   entries: PurlEntry[];
+  /** The old routes of the sections whose route the route plan changed (#33), each with the route that replaced it. */
+  moves: Move[];
 }
 
 const FIELDS = ['section', 'id', 'slug', 'originalSlug', 'path'] as const;
@@ -40,10 +42,22 @@ async function readIfExists(file: string): Promise<string | null> {
 
 function shapeErrors(map: unknown): string[] {
   const candidate = map as Partial<PurlMap> | null;
-  if (typeof candidate?.basePath !== 'string' || !Array.isArray(candidate.entries)) {
-    return [`purls.json is not an object with a basePath string and an entries list: ${JSON.stringify(map).slice(0, 200)}`];
+  if (typeof candidate?.basePath !== 'string' || !Array.isArray(candidate.entries) || !Array.isArray(candidate.moves)) {
+    return [`purls.json is not an object with a basePath string, an entries list and a moves list: ${JSON.stringify(map).slice(0, 200)}`];
   }
   return [];
+}
+
+function moveErrors(map: PurlMap): string[] {
+  const errors: string[] = [];
+  for (const move of map.moves) {
+    const routes = [move.from, move.to];
+    const underBase = routes.every((route) => typeof route === 'string' && route.startsWith(map.basePath) && route.endsWith('/'));
+    if (!underBase || move.from.toLowerCase() === move.to.toLowerCase()) {
+      errors.push(`Move from=${move.from} to=${move.to}: an old and a new route differ, and each is a path under basePath=${map.basePath} ending in "/"`);
+    }
+  }
+  return errors;
 }
 
 function entryErrors(map: PurlMap): string[] {
@@ -191,8 +205,14 @@ async function pageErrors(publicDir: string, map: PurlMap): Promise<string[]> {
 }
 
 function resolverErrors(map: PurlMap): string[] {
-  const resolve = createResolver(map.entries);
+  const resolve = createResolver(map.entries, map.moves);
   const errors: string[] = [];
+  for (const move of map.moves) {
+    const resolution = resolve(move.from);
+    if (resolution.kind !== 'moved' || resolution.location !== move.to) {
+      errors.push(`The resolver does not heal the old route ${move.from} to ${move.to}: ${JSON.stringify(resolution)}`);
+    }
+  }
   for (const entry of map.entries) {
     const parent = parentOf(entry);
     if (resolve(entry.path).kind !== 'canonical') {
@@ -233,9 +253,12 @@ async function notFoundPageErrors(publicDir: string, map: PurlMap): Promise<stri
   const errors: string[] = [];
   for (const page of pages) {
     const element = MAP_ELEMENT.exec(await fs.readFile(page, 'utf8'));
-    const entries = element ? (JSON.parse(element[1]) as Partial<PurlMap>).entries : undefined;
-    if (!Array.isArray(entries) || entries.length !== map.entries.length) {
+    const carried = element ? (JSON.parse(element[1]) as Partial<PurlMap>) : {};
+    if (!Array.isArray(carried.entries) || carried.entries.length !== map.entries.length) {
       errors.push(`${page}: no purl-map element with the ${map.entries.length} entries of purls.json`);
+    }
+    if (!Array.isArray(carried.moves) || carried.moves.length !== map.moves.length) {
+      errors.push(`${page}: no purl-map element with the ${map.moves.length} moves of purls.json`);
     }
   }
   return errors;
@@ -253,6 +276,9 @@ async function redirectsErrors(publicDir: string, map: PurlMap): Promise<string[
     wanted.add(`${parentOf(entry)}${entry.id}/ ${entry.path} 301!`);
     wanted.add(`${parentOf(entry)}* ${FUNCTION} 200`);
   }
+  for (const move of map.moves) {
+    wanted.add(`${move.from}* ${FUNCTION} 200`);
+  }
   return [...wanted].filter((rule) => !rules.has(rule)).map((rule) => `_redirects lacks the rule "${rule}"`);
 }
 
@@ -265,11 +291,13 @@ async function redirectsErrors(publicDir: string, map: PurlMap): Promise<string[
  * @param now - the time a page's dates are compared with.
  * @param netlify - whether the site deploys to Netlify, which routes stale links through _redirects.
  * @returns one message per problem found, each naming the file or entry and the values involved; empty when the build is sound.
- *   It checks that purls.json is an object with basePath and entries, each entry well formed and its ID unique under its parent path;
+ *   It checks that purls.json is an object with basePath, entries and moves, each entry well formed and its ID unique under its parent path,
+ *   each move from one route under basePath to another (#33);
  *   that each content file with an ID that the build includes has its entry;
  *   that each entry has its canonical page and its ID page, which redirects to the canonical path;
- *   that the resolver heals each entry's stale paths;
- *   that each 404 page carries the map; and, on Netlify, that _redirects holds the 301 of each ID and the rewrite of each parent path.
+ *   that the resolver heals each entry's stale paths and each old route;
+ *   that each 404 page carries the map; and, on Netlify, that _redirects holds the 301 of each ID
+ *   and the rewrite of each parent path and of each old route.
  * @throws Error when purls.json is missing or is not JSON.
  */
 export async function findBuildErrors(
@@ -292,12 +320,14 @@ export async function findBuildErrors(
     return shape;
   }
   const entries = entryErrors(map);
+  const moves = moveErrors(map);
   return [
     ...entries,
+    ...moves,
     ...(await contentErrors(contentDir, map, included, now)),
     ...(await pageErrors(publicDir, map)),
-    // The resolver refuses a map with a malformed entry or a shared ID; entryErrors names those.
-    ...(entries.length === 0 ? resolverErrors(map) : []),
+    // The resolver refuses a map with a malformed entry, a shared ID or a malformed move; entryErrors and moveErrors name those.
+    ...(entries.length === 0 && moves.length === 0 ? resolverErrors(map) : []),
     ...(await notFoundPageErrors(publicDir, map)),
     ...(netlify ? await redirectsErrors(publicDir, map) : []),
   ];
