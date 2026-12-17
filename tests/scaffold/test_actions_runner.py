@@ -67,6 +67,11 @@ class RunnerTest(support.StampTestCase, unittest.TestCase):
     def test_a_stamp_without_the_answer_runs_on_ubuntu_latest(self):
         self.assert_every_job_runs_on(self.stamp(), "ubuntu-latest")
 
+    def test_reads_the_ci_workflow_of_the_stamp(self):
+        runners = stamp_runners(self.stamp(blog_actions_runner="own-runner"))
+        self.assertIn("blog-ci.yml:build", runners)
+        self.assertEqual(runners["blog-ci.yml:build"], "own-runner")
+
     def test_the_answers_file_records_the_runner(self):
         answers = (self.stamp(blog_actions_runner=SELF_HOSTED) / support.ANSWERS_FILE).read_text()
         self.assertIn(f"blog_actions_runner: '{SELF_HOSTED}'", answers)
