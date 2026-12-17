@@ -151,12 +151,12 @@ class RealDocsFolderTest(unittest.TestCase):
         self.assertEqual(self.result.returncode, 0, self.result.stdout + self.result.stderr)
 
     def test_a_glossary_entry_takes_its_heading_as_title(self):
-        page = docs_page(self.out, "/docs/blog-scaffold/glossary/principal/")
+        page = docs_page(self.out, "/docs/glossary/principal/")
         self.assertEqual(page["title"], "Principal")
 
     def test_a_glossary_entry_links_another_entry(self):
-        page = docs_page(self.out, "/docs/blog-scaffold/glossary/principal/")
-        self.assertIn('<a href="/docs/blog-scaffold/glossary/org/">org</a>', page["content"])
+        page = docs_page(self.out, "/docs/glossary/principal/")
+        self.assertIn('<a href="/docs/glossary/org/">org</a>', page["content"])
 
 
 if __name__ == "__main__":
