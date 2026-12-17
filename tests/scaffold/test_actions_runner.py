@@ -1,6 +1,7 @@
 """The runner of every workflow of a stamp is the answer to blog_actions_runner (#35)."""
 
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -35,10 +36,13 @@ def job_runners(workflow: str) -> dict[str, str | None]:
 def stamp_runners(stamp: Path) -> dict[str, str | None]:
     """Return the runs-on value of each job of each workflow of `stamp`, keyed as `<workflow file>:<job>`.
 
+    Reads every file that GitHub runs as a workflow: each `*.yml` and `*.yaml` file of `.github/workflows/`.
+
     Errors:
         AssertionError when the stamp has no workflow, or a workflow has no `jobs:` key.
     """
-    workflows = sorted((stamp / ".github" / "workflows").glob("*.yml"))
+    folder = stamp / ".github" / "workflows"
+    workflows = sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")])
     if not workflows:
         raise AssertionError(f"the stamp has no workflow: stamp={stamp}")
     runners = {}
@@ -88,6 +92,17 @@ class JobRunnersTest(unittest.TestCase):
     def test_a_workflow_without_jobs_fails(self):
         with self.assertRaises(AssertionError):
             job_runners("on: push\n")
+
+
+class StampRunnersTest(unittest.TestCase):
+    def test_reads_every_workflow_file_github_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workflows = Path(tmp) / ".github" / "workflows"
+            workflows.mkdir(parents=True)
+            (workflows / "a.yml").write_text("jobs:\n  a:\n    runs-on: x\n")
+            (workflows / "b.yaml").write_text("jobs:\n  b:\n    runs-on: ubuntu-latest\n")
+            (workflows / "notes.md").write_text("jobs:\n  c:\n    runs-on: y\n")
+            self.assertEqual(stamp_runners(Path(tmp)), {"a.yml:a": "x", "b.yaml:b": "ubuntu-latest"})
 
 
 if __name__ == "__main__":
