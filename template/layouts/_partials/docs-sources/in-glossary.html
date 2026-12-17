@@ -1,0 +1,9 @@
+{{- /*
+  Whether a file or folder of a docs source belongs to the one glossary at /docs/glossary/ (#33).
+
+  Params:
+    the path relative to the source's docs folder, e.g. "glossary/pando.md", "glossary", "guide/install.md" or ".".
+  Returns:
+    true for the glossary folder at the top of the docs folder and what it holds; false for any other path.
+*/ -}}
+{{- return (or (eq . "glossary") (strings.HasPrefix . "glossary/")) -}}

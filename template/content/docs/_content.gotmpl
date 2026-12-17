@@ -1,7 +1,8 @@
 {{- /*
   The switch of the docs section: params.docs.enable of config/_default/params.yaml (#8).
   This adapter adds the section page of content/docs/,
-  and the pages of each docs source in params.docs.sources (#9): docs-sources/add-pages.html.
+  and the pages of each docs source in params.docs.sources (#9): docs-sources/add-pages.html,
+  with the one glossary of all sources at /docs/glossary/ (#33): docs-sources/add-glossary.html.
   On, the section gains a Docs entry in the main menu.
   Off, neither the section nor a page below it renders,
   or shows in a list, a feed, the sitemap or llms.txt.
@@ -26,4 +27,5 @@
   {{- range site.Params.docs.sources -}}
     {{- partial "docs-sources/add-pages.html" (dict "adapter" $ "source" .) -}}
   {{- end -}}
+  {{- partial "docs-sources/add-glossary.html" (dict "adapter" $) -}}
 {{- end -}}

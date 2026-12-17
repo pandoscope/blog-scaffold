@@ -14,7 +14,8 @@
   Errors:
     Fails the build, naming the source and the key,
     when a key other than weight is missing or empty,
-    or the name is no URL segment: lower-case letters, digits and hyphens.
+    or the name is no URL segment: lower-case letters, digits and hyphens,
+    or the name is glossary, the segment of the one glossary of all sources (#33).
 */ -}}
 {{- $source := . -}}
 {{- $name := $source.name | default "" -}}
@@ -25,4 +26,7 @@
 {{- end -}}
 {{- if not (findRE `^[a-z0-9][a-z0-9-]*$` (string $name)) -}}
   {{- errorf "The docs source %q of params.docs.sources has a name that is no URL segment: use lower-case letters, digits and hyphens" $name -}}
+{{- end -}}
+{{- if eq $name "glossary" -}}
+  {{- errorf "The docs source %q of params.docs.sources takes the name of the glossary at /docs/glossary/: give it another name" $name -}}
 {{- end -}}

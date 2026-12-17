@@ -7,7 +7,8 @@
     text: the file's text.
   Returns:
     The mapping that the content adapter's AddPage takes:
-    path: <name>/<rel> without ".md"; a README.md is the section page of its folder.
+    path: <name>/<rel> without ".md", or below the one glossary for a file of the glossary folder (docs-sources/section-path.html);
+      a README.md is the section page of its folder.
     title: the front matter's title, else the first heading, else the file's name,
       or for a README.md the folder's name, or the source's title for the docs folder.
       A heading that opens the file and gives the title leaves the body, since the layout prints the title.
@@ -69,7 +70,7 @@
 {{- end -}}
 {{- $page := dict
   "kind" (cond $isReadme "section" "page")
-  "path" (path.Join $source.name $logical)
+  "path" (partial "docs-sources/section-path.html" (dict "name" $source.name "logical" $logical))
   "title" $title
   "params" $params
   "dates" $dates
