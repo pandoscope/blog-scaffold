@@ -13,6 +13,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import support
 from stamp_ci import WORKFLOW, StepError, WorkflowError, read_workflow, run_steps
@@ -45,6 +46,25 @@ def check_names(workflow: str) -> list[str]:
     return names
 
 
+def expand(value: str, github: dict[str, str]) -> str:
+    """Return `value` with each ${{ }} expression evaluated against the context `github`, as GitHub expands it.
+
+    Reads the expressions that a concurrency group needs: `github.<key>`, '…' strings, ==, !=, && and ||;
+    a true or false comes out in lower case, and a value without an expression comes back unquoted.
+    Errors:
+        AttributeError naming the key when an expression reads a key that `github` lacks;
+        SyntaxError or NameError when an expression holds anything else.
+    """
+
+    def evaluate(match: re.Match) -> str:
+        python = match.group(1).replace("&&", " and ").replace("||", " or ")
+        # The expression is the workflow's own text, read by a test: no builtins, and only the context `github`.
+        result = eval(python, {"__builtins__": {}}, {"github": SimpleNamespace(**github)})
+        return str(result).lower() if isinstance(result, bool) else str(result)
+
+    return re.sub(r"\$\{\{(.*?)\}\}", evaluate, value.strip().strip("\"'"))
+
+
 class WorkflowTest(support.StampTestCase, unittest.TestCase):
     def setUp(self):
         super().setUp()
@@ -64,6 +84,29 @@ class WorkflowTest(support.StampTestCase, unittest.TestCase):
     def test_needs_no_secret_and_may_only_read_the_repository(self):
         self.assertNotIn("secrets.", self.text)
         self.assertRegex(self.text, r"(?m)^permissions:\n  contents: read\n\n")
+
+    def concurrency(self, **github) -> tuple[str, str]:
+        """Return the workflow's concurrency group and cancel-in-progress for a run whose `github` context is `github`."""
+        block = re.search(r"^concurrency:\n((?:  .*\n)*)", self.text, re.M).group(1)
+        keys = {key: value.strip() for key, value in re.findall(r"^  ([\w-]+):(.*)$", block, re.M)}
+        return expand(keys["group"], github), expand(keys["cancel-in-progress"], github)
+
+    def test_a_new_run_of_a_pull_request_cancels_its_earlier_run(self):
+        first = self.concurrency(event_name="pull_request", ref="refs/pull/7/merge", run_id="1")
+        second = self.concurrency(event_name="pull_request", ref="refs/pull/7/merge", run_id="2")
+        other = self.concurrency(event_name="pull_request", ref="refs/pull/8/merge", run_id="3")
+        self.assertEqual(first[0], second[0])
+        self.assertEqual(second[1], "true")
+        self.assertNotEqual(first[0], other[0])
+
+    def test_each_push_to_main_keeps_its_own_run(self):
+        # A run waiting in a group is cancelled by the next one, whatever cancel-in-progress says: two pushes share no group.
+        first = self.concurrency(event_name="push", ref="refs/heads/main", run_id="1")
+        second = self.concurrency(event_name="push", ref="refs/heads/main", run_id="2")
+        pull_request = self.concurrency(event_name="pull_request", ref="refs/pull/7/merge", run_id="3")
+        self.assertNotEqual(first[0], second[0])
+        self.assertNotEqual(first[0], pull_request[0])
+        self.assertEqual(first[1], "false")
 
     def test_deploys_nothing(self):
         self.assertNotRegex(self.text.lower(), r"deploy|netlify-cli|gh-pages|upload-pages-artifact")

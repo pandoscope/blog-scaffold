@@ -14,9 +14,12 @@ on:
 permissions:
   contents: read
 
+# A new run of a pull request cancels its earlier run, whose result the new head makes moot.
+# Each push to main runs in a group of its own, so every commit on main keeps its check result:
+# a run waiting in a group is cancelled by the next one, whatever cancel-in-progress says.
 concurrency:
-  group: blog-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: blog-ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # DECISION:SCOPE — The versions of [build.environment] of netlify.toml, which a stamp served as static files does not carry.
 # Mirrored pair: netlify.toml is the authority; a test of the scaffold keeps the two equal, and an update brings both.
