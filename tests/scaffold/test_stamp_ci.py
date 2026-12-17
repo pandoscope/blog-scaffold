@@ -228,6 +228,12 @@ jobs:
         with self.assertRaisesRegex(WorkflowError, "steps"):
             read_workflow("jobs:\n  build:\n    runs-on: x\n")
 
+    def test_refuses_a_job_in_which_it_finds_no_step(self):
+        # Dashes at the indent of `steps:` are valid YAML that this reader does not read; an empty list has no step to run.
+        for steps in ["    steps:\n    - name: A\n      run: echo a\n", "    steps: []\n", "    steps:\n"]:
+            with self.subTest(steps=steps), self.assertRaisesRegex(WorkflowError, "job build has no step"):
+                read_workflow(f"jobs:\n  build:\n    runs-on: x\n{steps}")
+
 
 class RunStepsTest(unittest.TestCase):
     def setUp(self):

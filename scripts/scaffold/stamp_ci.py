@@ -116,7 +116,7 @@ def read_workflow(text: str) -> tuple[dict[str, str], list[Step]]:
         and each step in order, with its name (else its action, else the first line of its script), its script and its action.
     Errors:
         WorkflowError when the workflow has a top-level key outside WORKFLOW_KEYS, has not exactly one job,
-        the job has a key outside JOB_KEYS or no steps,
+        the job has a key outside JOB_KEYS or no step that this reader finds,
         or a step has a key or an expression that this runner does not run.
     """
     unknown = sorted(set(re.findall(r"^([\w-]+):", text, re.M)) - WORKFLOW_KEYS)
@@ -133,14 +133,16 @@ def read_workflow(text: str) -> tuple[dict[str, str], list[Step]]:
     if unknown:
         raise WorkflowError(f"the job {jobs[0][0]} has {', '.join(unknown)}, which this runner does not honour")
     steps_block = re.search(r"^    steps:\n((?:(?:      .*)?\n)*)", jobs[0][1], re.M)
-    if not steps_block:
-        raise WorkflowError(f"the job {jobs[0][0]} has no steps")
     items: list[list[str]] = []
-    for line in steps_block.group(1).splitlines():
+    for line in steps_block.group(1).splitlines() if steps_block else []:
         if line.startswith("      - "):
             items.append([f"        {line[8:]}"])
         elif items:
             items[-1].append(line)
+    # A steps list this reader cannot read, such as one with its dashes at the indent of `steps:`, yields no step:
+    # refused, so that a workflow it cannot run does not pass with no step run.
+    if not items:
+        raise WorkflowError(f"the job {jobs[0][0]} has no step that this runner reads: its steps are items at six spaces under `steps:`")
     return env, [read_step(item) for item in items]
 
 
