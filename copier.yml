@@ -245,7 +245,11 @@ blog_actions_runner:
     or a YAML flow list of labels such as [self-hosted, linux] for self-hosted runners.
     A hosted runner of a private repository costs Actions minutes.
   default: ubuntu-latest
-  validator: "{% if not blog_actions_runner.strip() %}Give a runner label, or a list of labels such as [self-hosted, linux].{% endif %}"
+  # An answer names no runner when nothing is left of it without its brackets, commas, quotes and blanks:
+  # an empty string, or a list such as [] or [''] that leaves the runs-on of a job without a runner.
+  validator: >-
+    {% set labels = blog_actions_runner.strip().lstrip('[').rstrip(']').replace(',', '').replace('"', '').replace("'", '') %}
+    {%- if not labels.strip() %}Give a runner label, or a list of labels such as [self-hosted, linux].{% endif %}
 
 # DECISION:SCOPE — The six Creative Commons licences that modules/blox renders with their icons; a custom licence is set
 # in params.yaml by hand. Alternative: a custom choice with questions for its label and URL.

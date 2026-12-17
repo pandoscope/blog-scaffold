@@ -75,6 +75,11 @@ class RunnerTest(support.StampTestCase, unittest.TestCase):
         with self.assertRaises(support.StampError):
             self.stamp(blog_actions_runner=" ")
 
+    def test_refuses_a_list_that_names_no_runner(self):
+        for i, answer in enumerate(("[]", " [ ] ", "[ , ]", "['']", '[""]')):
+            with self.subTest(answer=answer), self.assertRaises(support.StampError):
+                self.stamp(f"stamp-{i}", blog_actions_runner=answer)
+
 
 class JobRunnersTest(unittest.TestCase):
     def test_reads_the_runner_of_each_job(self):
