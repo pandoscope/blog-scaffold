@@ -59,18 +59,44 @@ enableEmoji: true
 enableRobotsTXT: true
 footnotereturnlinkcontents: <sup>^</sup>
 ignoreFiles: [\.ipynb$, .ipynb_checkpoints$, \.Rmd$, \.Rmarkdown$, _cache$]
+# The route plan (#33): / for the home page, /blog/ for the posts and /blog/series/ for the series list,
+# /kb/articles/ for the knowledge base, /docs/ for the docs section and its one glossary at /docs/glossary/,
+# /tags/ and /authors/; projects and publications keep /projects/ and /publications/.
+# The content keeps its folders, content/posts/, content/series/ and content/articles/: the routes are the permalinks' alone,
+# so a stamp whose content predates the plan moves with an update, and the self-healing links redirect its old routes.
+# A list, its feed and the menu entry of a section follow its permalink; a post's slug is never series.
+# DECISION:IFACE — The routes are fixed, not answers such as blog_path: the plan is one, the one the Pandoscope site needs,
+# and the self-healing links, the route test and the docs name no other. Alternative: a question for each route.
 permalinks:
   authors: '/authors/:slug/'
   tags: '/tags/:slug/'
-  categories: '/categories/:slug/'
-{%- if 'posts' in blog_sections %}
-  posts: '/posts/:slug/'
-{%- endif %}
 {%- if 'projects' in blog_sections %}
   projects: '/projects/:slug/'
 {%- endif %}
 {%- if 'publications' in blog_sections %}
   publications: '/publications/:slug/'
+{%- endif %}
+{%- if 'posts' in blog_sections %}
+  page:
+    posts: '/blog/:slug/'
+  section:
+    posts: '/blog/'
+{%- endif %}
+{%- if 'series' in blog_sections or 'articles' in blog_sections %}
+  taxonomy:
+{%- if 'series' in blog_sections %}
+    series: '/blog/series/'
+{%- endif %}
+{%- if 'articles' in blog_sections %}
+    articles: '/kb/articles/'
+{%- endif %}
+  term:
+{%- if 'series' in blog_sections %}
+    series: '/blog/series/:slugorcontentbasename/'
+{%- endif %}
+{%- if 'articles' in blog_sections %}
+    articles: '/kb/articles/:slugorcontentbasename/'
+{%- endif %}
 {%- endif %}
 disableAliases: false
 outputs:
@@ -82,9 +108,10 @@ imaging:
   quality: 95
   anchor: smart
 timeout: 600000
+# DECISION:SCOPE — No categories taxonomy: /categories/ is no route of the plan, and no page of the scaffold names one;
+# a page's tags group it. Alternative: categories below a route of the plan, such as /blog/categories/.
 taxonomies:
   tag: tags
-  category: categories
   author: authors
 {%- if 'projects' in blog_sections %}
   project: projects
@@ -107,8 +134,6 @@ related:
   indices:
     - name: tags
       weight: 100
-    - name: categories
-      weight: 70
 security:
   _merge: deep
 sitemap:
