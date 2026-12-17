@@ -151,6 +151,32 @@ jobs:
             with self.subTest(key=key), self.assertRaisesRegex(WorkflowError, key.split(":")[0]):
                 read_workflow(self.WORKFLOW.replace("        run: echo one", f"        {key}\n        run: echo one"))
 
+    def test_reads_a_job_with_a_name(self):
+        _, steps = read_workflow(self.WORKFLOW.replace("    runs-on:", '    name: "a check"\n    runs-on:'))
+        self.assertEqual(len(steps), 4)
+
+    def test_refuses_a_job_key_it_does_not_honour(self):
+        for key in [
+            "continue-on-error: true",
+            "if: github.event_name == 'push'",
+            "env:\n      C: d",
+            "defaults:\n      run:\n        shell: sh",
+            "timeout-minutes: 1",
+            "strategy:\n      matrix:\n        a: [1, 2]",
+        ]:
+            with self.subTest(key=key), self.assertRaisesRegex(WorkflowError, rf"job build .*{key.split(':')[0]}"):
+                read_workflow(self.WORKFLOW.replace("    runs-on:", f"    {key}\n    runs-on:"))
+
+    def test_refuses_a_workflow_key_it_does_not_honour(self):
+        for key in ["defaults:\n  run:\n    shell: sh"]:
+            with self.subTest(key=key), self.assertRaisesRegex(WorkflowError, rf"workflow .*{key.split(':')[0]}"):
+                read_workflow(self.WORKFLOW.replace("jobs:\n", f"{key}\njobs:\n"))
+
+    def test_reads_the_top_level_keys_it_honours_or_that_leave_a_run_as_it_is(self):
+        head = "on:\n  pull_request:\npermissions:\n  contents: read\nconcurrency:\n  group: x\n  cancel-in-progress: true\n"
+        _, steps = read_workflow(self.WORKFLOW.replace("jobs:\n", f"{head}jobs:\n"))
+        self.assertEqual(len(steps), 4)
+
     def test_refuses_a_workflow_of_two_jobs(self):
         with self.assertRaisesRegex(WorkflowError, "build, other"):
             read_workflow(self.WORKFLOW + "  other:\n    runs-on: x\n    steps:\n      - run: echo\n")

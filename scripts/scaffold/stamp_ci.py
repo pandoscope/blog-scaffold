@@ -4,7 +4,8 @@ The scaffold's CI runs this on stamps, so a change that breaks the workflow of e
 Each `run` step runs in the stamp with bash, as GitHub's default shell does (`bash --noprofile --norc -eo pipefail`),
 with the workflow's env, $RUNNER_TEMP, and $GITHUB_PATH applied to the later steps.
 Each `uses` step is skipped: the job that runs this module sets up the same tools itself.
-A workflow that needs more than that, such as an expression in a script or a step's `if:`, is refused, not run in part.
+A workflow that needs more than that, such as an expression in a script, a step's `if:`,
+or a job's `continue-on-error:`, is refused, not run in part.
 
 Usage:
     python3 scripts/scaffold/stamp_ci.py <stamp> [--work <dir>]
@@ -25,6 +26,13 @@ WORKFLOW = Path(".github") / "workflows" / "blog-ci.yml"
 
 # The keys of a step that this runner runs or may ignore: `with` and `id` serve only the actions it skips.
 STEP_KEYS = {"name", "run", "uses", "with", "id"}
+
+# The keys of the job that this runner honours or may ignore: a name and a runner change no step's outcome.
+JOB_KEYS = {"name", "runs-on", "steps"}
+
+# The top-level keys that this runner honours or may ignore:
+# the triggers, the token's permissions and the concurrency group decide when a run starts, not how its steps end.
+WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "env", "jobs"}
 
 SHELL = ["bash", "--noprofile", "--norc", "-eo", "pipefail"]
 
@@ -107,9 +115,13 @@ def read_workflow(text: str) -> tuple[dict[str, str], list[Step]]:
         The env, each value unquoted, empty when the workflow has none;
         and each step in order, with its name (else its action, else the first line of its script), its script and its action.
     Errors:
-        WorkflowError when the workflow has not exactly one job, the job has no steps,
+        WorkflowError when the workflow has a top-level key outside WORKFLOW_KEYS, has not exactly one job,
+        the job has a key outside JOB_KEYS or no steps,
         or a step has a key or an expression that this runner does not run.
     """
+    unknown = sorted(set(re.findall(r"^([\w-]+):", text, re.M)) - WORKFLOW_KEYS)
+    if unknown:
+        raise WorkflowError(f"the workflow has {', '.join(unknown)}, which this runner does not honour")
     env_block = re.search(r"^env:\n((?:  .*\n)*)", text, re.M)
     env = dict(re.findall(r"^  ([\w-]+):(.*)$", env_block.group(1), re.M)) if env_block else {}
     env = {key: scalar(value) for key, value in env.items()}
@@ -117,6 +129,9 @@ def read_workflow(text: str) -> tuple[dict[str, str], list[Step]]:
     jobs = re.findall(r"^  ([\w-]+):\n((?:(?:    .*)?\n)*)", jobs_block.group(1), re.M) if jobs_block else []
     if len(jobs) != 1:
         raise WorkflowError(f"this runner runs a workflow of one job, not of jobs=[{', '.join(name for name, _ in jobs)}]")
+    unknown = sorted(set(re.findall(r"^    ([\w-]+):", jobs[0][1], re.M)) - JOB_KEYS)
+    if unknown:
+        raise WorkflowError(f"the job {jobs[0][0]} has {', '.join(unknown)}, which this runner does not honour")
     steps_block = re.search(r"^    steps:\n((?:(?:      .*)?\n)*)", jobs[0][1], re.M)
     if not steps_block:
         raise WorkflowError(f"the job {jobs[0][0]} has no steps")
