@@ -18,30 +18,30 @@
         {
           "@type": "ListItem",
           "item": {
-            "@id": "https://example.org/posts/example-post-part-two--72icepdm5/",
+            "@id": "https://example.org/blog/example-post-part-two--72icepdm5/",
             "@type": "WebPage",
             "name": "Example Post, Part Two",
-            "url": "https://example.org/posts/example-post-part-two--72icepdm5/"
+            "url": "https://example.org/blog/example-post-part-two--72icepdm5/"
           },
           "position": 1
         },
         {
           "@type": "ListItem",
           "item": {
-            "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/",
+            "@id": "https://example.org/blog/example-post-part-one--72fzmb82r/",
             "@type": "WebPage",
             "name": "Example Post, Part One",
-            "url": "https://example.org/posts/example-post-part-one--72fzmb82r/"
+            "url": "https://example.org/blog/example-post-part-one--72fzmb82r/"
           },
           "position": 2
         },
         {
           "@type": "ListItem",
           "item": {
-            "@id": "https://example.org/articles/claude-shannon/",
+            "@id": "https://example.org/kb/articles/claude-shannon/",
             "@type": "WebPage",
             "name": "Claude Shannon",
-            "url": "https://example.org/articles/claude-shannon/"
+            "url": "https://example.org/kb/articles/claude-shannon/"
           },
           "position": 3
         },

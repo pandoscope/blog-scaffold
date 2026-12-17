@@ -4,7 +4,7 @@
     "@type": "BlogPosting",
     "mainEntityOfPage": {
       "@type": "WebPage",
-      "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/"
+      "@id": "https://example.org/blog/example-post-part-one--72fzmb82r/"
     },
     "headline": "Example Post, Part One",
     "datePublished": "2025-01-10T00:00:00Z",
@@ -25,7 +25,7 @@
   },
   {
     "@context": "https://schema.org",
-    "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/",
+    "@id": "https://example.org/blog/example-post-part-one--72fzmb82r/",
     "@type": "WebPage",
     "dateModified": "2025-01-10T00:00:00Z",
     "datePublished": "2025-01-10T00:00:00Z",
@@ -42,7 +42,7 @@
       "@type": "ImageObject",
       "url": null
     },
-    "url": "https://example.org/posts/example-post-part-one--72fzmb82r/"
+    "url": "https://example.org/blog/example-post-part-one--72fzmb82r/"
   },
   {
     "@context": "https://schema.org",
@@ -60,7 +60,7 @@
       {
         "@type": "ListItem",
         "item": {
-          "@id": "https://example.org/posts/",
+          "@id": "https://example.org/blog/",
           "name": "Blog"
         },
         "name": "Blog",
@@ -69,7 +69,7 @@
       {
         "@type": "ListItem",
         "item": {
-          "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/",
+          "@id": "https://example.org/blog/example-post-part-one--72fzmb82r/",
           "name": "Example Post, Part One"
         },
         "name": "Example Post, Part One",
@@ -79,9 +79,9 @@
   },
   {
     "@context": "https://schema.org",
-    "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/#72fzmb82r",
+    "@id": "https://example.org/blog/example-post-part-one--72fzmb82r/#72fzmb82r",
     "mainEntityOfPage": {
-      "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/"
+      "@id": "https://example.org/blog/example-post-part-one--72fzmb82r/"
     },
     "mentions": [
       {

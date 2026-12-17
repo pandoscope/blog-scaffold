@@ -1,7 +1,7 @@
 [
   {
     "@context": "https://schema.org",
-    "@id": "https://example.org/posts/",
+    "@id": "https://example.org/blog/",
     "@type": "CollectionPage",
     "dateModified": "2025-01-17T00:00:00Z",
     "description": "An example blog.",
@@ -18,20 +18,20 @@
         {
           "@type": "ListItem",
           "item": {
-            "@id": "https://example.org/posts/example-post-part-two--72icepdm5/",
+            "@id": "https://example.org/blog/example-post-part-two--72icepdm5/",
             "@type": "WebPage",
             "name": "Example Post, Part Two",
-            "url": "https://example.org/posts/example-post-part-two--72icepdm5/"
+            "url": "https://example.org/blog/example-post-part-two--72icepdm5/"
           },
           "position": 1
         },
         {
           "@type": "ListItem",
           "item": {
-            "@id": "https://example.org/posts/example-post-part-one--72fzmb82r/",
+            "@id": "https://example.org/blog/example-post-part-one--72fzmb82r/",
             "@type": "WebPage",
             "name": "Example Post, Part One",
-            "url": "https://example.org/posts/example-post-part-one--72fzmb82r/"
+            "url": "https://example.org/blog/example-post-part-one--72fzmb82r/"
           },
           "position": 2
         }
@@ -40,7 +40,7 @@
       "numberOfItems": 2
     },
     "name": "Blog",
-    "url": "https://example.org/posts/"
+    "url": "https://example.org/blog/"
   },
   {
     "@context": "https://schema.org",
@@ -58,7 +58,7 @@
       {
         "@type": "ListItem",
         "item": {
-          "@id": "https://example.org/posts/",
+          "@id": "https://example.org/blog/",
           "name": "Blog"
         },
         "name": "Blog",

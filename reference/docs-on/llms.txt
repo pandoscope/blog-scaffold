@@ -13,5 +13,5 @@ allow: /
 
 ## Posts
 
-- [Example Post, Part Two](https://example.org/posts/example-post-part-two--72icepdm5/): The second of two example posts. It cites three public works and renders them as a list of references.
-- [Example Post, Part One](https://example.org/posts/example-post-part-one--72fzmb82r/): The first of two example posts. It shows the series navigation and an internal link to the next part.
+- [Example Post, Part Two](https://example.org/blog/example-post-part-two--72icepdm5/): The second of two example posts. It cites three public works and renders them as a list of references.
+- [Example Post, Part One](https://example.org/blog/example-post-part-one--72fzmb82r/): The first of two example posts. It shows the series navigation and an internal link to the next part.

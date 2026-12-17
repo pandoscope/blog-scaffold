@@ -1,10 +1,13 @@
 # Netlify redirects
-# Automatically generated: each alias, the 301 of each persistent ID, and the rewrite of each parent path to the resolver function
+# Automatically generated: each alias, the 301 of each persistent ID, and the rewrite of each parent path and of each old route to the resolver function
 # Documentation: https://docs.netlify.com/routing/redirects/
-/posts/72icepdm5/ /posts/example-post-part-two--72icepdm5/ 301!
-/posts/72fzmb82r/ /posts/example-post-part-one--72fzmb82r/ 301!
+/blog/72icepdm5/ /blog/example-post-part-two--72icepdm5/ 301!
+/blog/72fzmb82r/ /blog/example-post-part-one--72fzmb82r/ 301!
 /projects/72fx4cdww/ /projects/example-project--72fx4cdww/ 301!
 /publications/10.5555-example.12345678/ /publications/example-thesis-2013--10.5555-example.12345678/ 301!
-/posts/* /.netlify/functions/purl-resolver 200
+/blog/* /.netlify/functions/purl-resolver 200
 /projects/* /.netlify/functions/purl-resolver 200
 /publications/* /.netlify/functions/purl-resolver 200
+/posts/* /.netlify/functions/purl-resolver 200
+/series/* /.netlify/functions/purl-resolver 200
+/articles/* /.netlify/functions/purl-resolver 200

@@ -4,14 +4,14 @@
     {
       "id": "72icepdm5",
       "originalSlug": "example-post-part-two",
-      "path": "/posts/example-post-part-two--72icepdm5/",
+      "path": "/blog/example-post-part-two--72icepdm5/",
       "section": "posts",
       "slug": "example-post-part-two--72icepdm5"
     },
     {
       "id": "72fzmb82r",
       "originalSlug": "example-post-part-one",
-      "path": "/posts/example-post-part-one--72fzmb82r/",
+      "path": "/blog/example-post-part-one--72fzmb82r/",
       "section": "posts",
       "slug": "example-post-part-one--72fzmb82r"
     },
@@ -28,6 +28,20 @@
       "path": "/publications/example-thesis-2013--10.5555-example.12345678/",
       "section": "publications",
       "slug": "example-thesis-2013--10.5555-example.12345678"
+    }
+  ],
+  "moves": [
+    {
+      "from": "/posts/",
+      "to": "/blog/"
+    },
+    {
+      "from": "/series/",
+      "to": "/blog/series/"
+    },
+    {
+      "from": "/articles/",
+      "to": "/kb/articles/"
     }
   ]
 }
