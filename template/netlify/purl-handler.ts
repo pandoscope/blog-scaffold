@@ -6,7 +6,7 @@
  */
 
 import type { Handler, HandlerResponse } from '@netlify/functions';
-import { createResolver, type PurlEntry } from '../assets/js/purl/resolve';
+import { createResolver, type Move, type PurlEntry } from '../assets/js/purl/resolve';
 
 /**
  * Build the function handler for a map.
@@ -18,8 +18,8 @@ import { createResolver, type PurlEntry } from '../assets/js/purl/resolve';
  *   404 when the path is a canonical path, since a canonical path reaches the function only when the deploy lacks its file.
  * @throws Error from createResolver when the entries are malformed.
  */
-export function createHandler(entries: PurlEntry[]): Handler {
-  const resolve = createResolver(entries);
+export function createHandler(entries: PurlEntry[], moves: Move[] = []): Handler {
+  const resolve = createResolver(entries, moves);
   return async (event): Promise<HandlerResponse> => {
     const resolution = resolve(event.path);
     if (resolution.kind === 'redirect') {

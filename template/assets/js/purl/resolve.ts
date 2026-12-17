@@ -21,6 +21,14 @@ export interface PurlEntry {
   path: string;
 }
 
+/** A route that moved (#33): a path below `from`, the route the build no longer serves, stands below `to`. */
+export interface Move {
+  /** The old route, e.g. "/posts/". */
+  from: string;
+  /** The new route, e.g. "/blog/". */
+  to: string;
+}
+
 /** What a request path resolves to. */
 export type Resolution =
   | { kind: 'canonical'; entry: PurlEntry }
@@ -112,7 +120,8 @@ function find(group: Group, token: string): PurlEntry | null {
  * @throws Error naming the entry when a path does not start and end with "/",
  *   or when two entries under one parent path share an ID.
  */
-export function createResolver(entries: PurlEntry[]): (path: string) => Resolution {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- a stub: the moves heal nothing yet.
+export function createResolver(entries: PurlEntry[], moves: Move[] = []): (path: string) => Resolution {
   const groups = index(entries);
   return (path: string): Resolution => {
     const { parent, token } = split(path);
