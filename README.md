@@ -64,8 +64,11 @@ and the tests of the citation shortcodes and of the link hook with the layouts o
 On the built stamp of the Netlify host, the tests of the self-healing links and of the aliases follow,
 and with the docs section on, the tests of the docs section, its `llms.txt` and its feeds;
 those tests read the stamp that `$STAMP` names, and the reference and `template/` without it.
+Last, on every built stamp, the test of the route plan fails on a link to a route outside the plan
+([`scripts/reference/routes.py`](scripts/reference/routes.py)).
 Together the answer sets take every hosting target, comments on and off, the docs section on and off,
-and each section on in one set and off in another; a test of `tests/scaffold/` keeps them so.
+each section on in one set and off in another,
+and the default answers in one set; a test of `tests/scaffold/` keeps them so.
 To check an answer set by hand:
 
 ```bash

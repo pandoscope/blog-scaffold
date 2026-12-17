@@ -70,13 +70,14 @@ jobs:
           names="$(python3 -c 'import json, pathlib; print(json.dumps(sorted(path.name for path in pathlib.Path("scripts/scaffold/answer-sets").glob("*.json"))))')"
           echo "names=$names" >> "$GITHUB_OUTPUT"
 
-  # DECISION:SCOPE — Four answer sets, each section on in one and off in another,
+  # DECISION:SCOPE — A few answer sets, each section on in one and off in another, and one of the default answers,
   # rather than every combination of the choices, which would be 2 x 2 x 2 x 32 jobs.
   # Renders the answer set with copier copy, runs npm test and npm run build
   # (Hugo, the link validation) in the stamp, the tests of the citation
   # shortcodes (#4) and of the link hook (#8) with the stamp's layouts, and on
   # the built stamp the tests of the healing and the aliases (#5) when its host
-  # is Netlify and of the docs section (#8) when the section is on.
+  # is Netlify and of the docs section (#8) when the section is on, and the
+  # test of the route plan (#33).
   answer-set:
     name: "answer set ${{ matrix.answer_set }} renders, builds and passes the tests"
     needs: answer-sets
