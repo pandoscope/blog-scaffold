@@ -75,6 +75,14 @@ def entries() -> list[dict]:
     return json.loads(recorded("purls.json"))["entries"]
 
 
+def moves() -> list[dict]:
+    return json.loads(recorded("purls.json"))["moves"]
+
+
+# The old route and the new route of each section the route plan moved (#33), below the base path.
+MOVED = {"posts": ("posts/", "blog/"), "series": ("series/", "blog/series/"), "articles": ("articles/", "kb/articles/")}
+
+
 def parent(path: str) -> str:
     return path[: path.rstrip("/").rfind("/") + 1]
 
@@ -94,6 +102,11 @@ class MapTest(unittest.TestCase):
             route = ROUTES.get(entry["section"], f"/{entry['section']}/")
             self.assertEqual(entry["path"], f"{route}{entry['slug']}/")
             self.assertIn(entry["path"], urls)
+
+    def test_lists_the_old_route_of_each_section_the_route_plan_moved(self):
+        sections = [section for section in MOVED if (content_stamp() / "content" / section).is_dir()]
+        expected = [{"from": f"{base_path()}{MOVED[s][0]}", "to": f"{base_path()}{MOVED[s][1]}"} for s in sections]
+        self.assertCountEqual(moves(), expected)
 
     def test_names_the_base_path(self):
         self.assertEqual(json.loads(recorded("purls.json"))["basePath"], base_path())
@@ -122,7 +135,8 @@ class RedirectsTest(unittest.TestCase):
 
     def test_each_parent_path_rewrites_to_the_function(self):
         rewrites = {rule[0] for rule in redirect_rules() if rule[1:] == [FUNCTION, "200"]}
-        self.assertEqual(rewrites, {f"{parent(entry['path'])}*" for entry in entries()})
+        expected = {f"{parent(entry['path'])}*" for entry in entries()} | {f"{move['from']}*" for move in moves()}
+        self.assertEqual(rewrites, expected)
 
     def test_no_rule_repeats(self):
         rules = [" ".join(rule) for rule in redirect_rules()]
