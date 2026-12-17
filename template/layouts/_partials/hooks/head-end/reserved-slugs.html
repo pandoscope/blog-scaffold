@@ -1,0 +1,24 @@
+{{- /*
+  Fails the build when a post takes the route /blog/series/, the series list of the route plan (#33):
+  a post whose slug is series, the slug of its front matter or, without one, of its title,
+  or whose persistent ID is series, which names its redirect page /blog/series/.
+  Writes nothing into the page.
+  DECISION:SCOPE — Reserved whether or not the stamp has the series section, so a stamp that adds series later
+  finds no post at the route of its list. A head-end hook runs on every page that renders, as hooks/head-end/authors.html does.
+  Alternative: reserve the slug only while the series section is on.
+*/ -}}
+{{- if and (eq .Section "posts") (eq .Kind "page") -}}
+  {{- $slug := path.Base (strings.TrimSuffix "/" .RelPermalink) -}}
+  {{- $id := "" -}}
+  {{- with .Params.purl -}}
+    {{- $id = string (index . "id" | default "") -}}
+  {{- end -}}
+  {{- if or (eq (lower $slug) "series") (eq (lower $id) "series") -}}
+    {{- $path := .Path -}}
+    {{- with .File -}}
+      {{- $path = printf "content/%s" .Path -}}
+    {{- end -}}
+    {{- $route := printf "%s/series/" (path.Dir (strings.TrimSuffix "/" .RelPermalink)) -}}
+    {{- errorf "%s takes the route %s, which is the series list: series is a reserved post slug, so give the post another slug or ID" $path $route -}}
+  {{- end -}}
+{{- end -}}
