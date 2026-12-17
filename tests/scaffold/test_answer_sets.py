@@ -38,6 +38,17 @@ class CoverageTest(unittest.TestCase):
     def test_the_docs_section_on_and_off_have_an_answer_set(self):
         self.assertEqual({answers.get("blog_docs") for answers in self.sets.values()}, {True, False})
 
+    def test_an_answer_set_takes_the_default_of_each_covered_question(self):
+        # The route plan (#33) holds for a stamp with the default answers.
+        defaults = {
+            "blog_hosting": "netlify",
+            "blog_comments": "",
+            "blog_docs": False,
+            "blog_sections": support.DEFAULT_SECTIONS,
+        }
+        matching = [name for name, answers in self.sets.items() if {key: answers.get(key) for key in COVERED} == defaults]
+        self.assertNotEqual(matching, [], f"no answer set states the defaults {defaults}")
+
     def test_each_optional_section_is_on_in_an_answer_set_and_off_in_another(self):
         for section in support.choice_values("blog_sections"):
             with self.subTest(section=section):

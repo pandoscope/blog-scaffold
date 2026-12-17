@@ -7,6 +7,8 @@
   Returns:
     nothing; adds to the section, below /docs/<name>/:
     a page for each Markdown file of the source's docs folder;
+    the files of its glossary folder go below /docs/glossary/ instead, the one glossary of all sources (#33),
+    each term once: docs-sources/claim-term.html, and docs-sources/add-glossary.html for the glossary's folders;
     the section page of a folder from its README.md, or titled after the folder when it has none,
     and the source's title for the docs folder itself;
     the images, PDF, text, CSV and JSON files of a folder as resources of each page of that folder and of its parent folders,
@@ -15,7 +17,8 @@
   Errors:
     Fails the build when docs-sources/check.html fails,
     or the docs folder holds no Markdown file: its fetch failed or its dir is wrong,
-    or a page names an image that docs-sources/add-images.html cannot publish.
+    or a page names an image that docs-sources/add-images.html cannot publish,
+    or a term of its glossary has another text in a source before it (docs-sources/claim-term.html).
 */ -}}
 {{- $adapter := .adapter -}}
 {{- $source := .source -}}
@@ -49,6 +52,13 @@
 {{- if not $markdown -}}
   {{- errorf "The docs source %q has no Markdown file in docs-sources/%s: fetch it with npm run fetch-docs-sources, or correct its dir" $name (path.Join $name $source.dir) -}}
 {{- end -}}
+{{- /* The files outside the glossary folder, which the source's own pages carry; a term carries those of its folder (#33). */ -}}
+{{- $ownFiles := slice -}}
+{{- range $others -}}
+  {{- if not (partial "docs-sources/in-glossary.html" .rel) -}}
+    {{- $ownFiles = $ownFiles | append . -}}
+  {{- end -}}
+{{- end -}}
 {{- /* The folders that hold a Markdown file, with their parents, and those of them that hold a README.md. */ -}}
 {{- $folders := slice -}}
 {{- $readmeFolders := slice -}}
@@ -65,6 +75,11 @@
 {{- end -}}
 {{- range uniq $folders -}}
   {{- $folder := . -}}
+  {{- if partial "docs-sources/in-glossary.html" $folder -}}
+    {{- /* The folders of the one glossary, which docs-sources/add-glossary.html adds once all sources are in (#33). */ -}}
+    {{- $adapter.Store.Add "glossary_folders" (slice $folder) -}}
+    {{- continue -}}
+  {{- end -}}
   {{- if in $readmeFolders $folder -}}
     {{- continue -}}
   {{- end -}}
@@ -82,12 +97,21 @@
     {{- $page = merge $page (dict "weight" ($source.weight | default 0)) -}}
   {{- end -}}
   {{- $adapter.AddPage $page -}}
-  {{- partial "docs-sources/add-resources.html" (dict "adapter" $adapter "page" $page.path "folder" $folder "files" $others) -}}
+  {{- partial "docs-sources/add-resources.html" (dict "adapter" $adapter "page" $page.path "folder" $folder "files" $ownFiles) -}}
 {{- end -}}
 {{- range $markdown -}}
   {{- $page := partial "docs-sources/page.html" (dict "source" $source "rel" .rel "text" .resource.Content) -}}
+  {{- $folder := path.Dir .rel -}}
+  {{- $inGlossary := partial "docs-sources/in-glossary.html" .rel -}}
+  {{- if and $inGlossary (not (partial "docs-sources/claim-term.html" (dict "adapter" $adapter "source" $source "rel" .rel "text" .resource.Content))) -}}
+    {{- continue -}}
+  {{- end -}}
   {{- $adapter.AddPage $page -}}
-  {{- partial "docs-sources/add-resources.html" (dict "adapter" $adapter "page" $page.path "folder" (path.Dir .rel) "files" $others) -}}
+  {{- $files := $ownFiles -}}
+  {{- if $inGlossary -}}
+    {{- $files = $others -}}
+  {{- end -}}
+  {{- partial "docs-sources/add-resources.html" (dict "adapter" $adapter "page" $page.path "folder" $folder "files" $files) -}}
   {{- partial "docs-sources/add-images.html" (dict
     "adapter" $adapter "source" $source "page" $page.path "rel" .rel "text" $page.content.value "files" $others
   ) -}}

@@ -5,9 +5,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { PurlEntry } from '../assets/js/purl/resolve';
+import type { Move, PurlEntry } from '../assets/js/purl/resolve';
 import { findBuildErrors, includedByHugo } from '../scripts/validate-build';
-import { entry } from './fixtures';
+import { entry, MOVES, under } from './fixtures';
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'validate-build.ts');
 
@@ -44,13 +44,13 @@ function contentFile(e: PurlEntry, extra = ''): string {
 
 /**
  * Write a sound build and its content: purls.json, each canonical page, each ID page,
- * the 404 page with the map, and _redirects.
+ * the 404 page with the map, and _redirects, with the rewrite of each old route of `moves`.
  */
-function soundBuild(entries: PurlEntry[], basePath = '/'): { publicDir: string; contentDir: string } {
+function soundBuild(entries: PurlEntry[], basePath = '/', moves: Move[] = []): { publicDir: string; contentDir: string } {
   root = mkdtempSync(path.join(tmpdir(), 'validate-build-'));
   const publicDir = path.join(root, 'public');
   const contentDir = path.join(root, 'content');
-  const map = { basePath, entries };
+  const map = { basePath, entries, moves };
   write(path.join(publicDir, 'purls.json'), JSON.stringify(map));
   const rules: string[] = [];
   for (const e of entries) {
@@ -59,6 +59,9 @@ function soundBuild(entries: PurlEntry[], basePath = '/'): { publicDir: string; 
     write(inPublic(`${parentOf(e)}${e.id}/`), idPage(e.path));
     write(path.join(contentDir, e.section, e.originalSlug, 'index.md'), contentFile(e));
     rules.push(`${parentOf(e)}${e.id}/ ${e.path} 301!`, `${parentOf(e)}* /.netlify/functions/purl-resolver 200`);
+  }
+  for (const move of moves) {
+    rules.push(`${move.from}* /.netlify/functions/purl-resolver 200`);
   }
   write(path.join(publicDir, '_redirects'), `${rules.join('\n')}\n`);
   write(path.join(publicDir, '404.html'), `<html><head><script type="application/json" id="purl-map">${JSON.stringify(map)}</script></head></html>`);
@@ -199,6 +202,50 @@ test('purls.json without an entries list is an error', async () => {
   const { publicDir, contentDir } = soundBuild([post]);
   write(path.join(publicDir, 'purls.json'), '[]');
   assert.match((await findBuildErrors(publicDir, contentDir)).join('\n'), /purls\.json.*entries/);
+});
+
+// The old routes of the route plan (#33).
+const blogPost = under(post, '/blog/');
+
+test('a sound build whose sections moved has no errors', async () => {
+  const { publicDir, contentDir } = soundBuild([blogPost], '/', MOVES);
+  assert.deepEqual(await findBuildErrors(publicDir, contentDir), []);
+});
+
+test('purls.json without a moves list is an error', async () => {
+  const { publicDir, contentDir } = soundBuild([blogPost], '/', MOVES);
+  write(path.join(publicDir, 'purls.json'), JSON.stringify({ basePath: '/', entries: [blogPost] }));
+  assert.match((await findBuildErrors(publicDir, contentDir)).join('\n'), /purls\.json.*moves/);
+});
+
+test('a move that is not a path under the base path, or moves nowhere, is an error', async () => {
+  const moves = [
+    { from: '/elsewhere/posts/', to: '/blog/en/blog/' },
+    { from: '/blog/series', to: '/blog/blog/series/' },
+    { from: '/blog/same/', to: '/blog/same/' },
+  ];
+  const { publicDir, contentDir } = soundBuild([entry('projects', 'example-project', '72fx4cdww', '/blog/')], '/blog/', moves);
+  const errors = await findBuildErrors(publicDir, contentDir);
+  assert.equal(errors.length, 3, errors.join('\n'));
+  assert.match(errors[0], /from=\/elsewhere\/posts\//);
+  assert.match(errors[1], /from=\/blog\/series /);
+  assert.match(errors[2], /from=\/blog\/same\//);
+});
+
+test('a 404 page whose map lacks the moves is an error', async () => {
+  const { publicDir, contentDir } = soundBuild([blogPost], '/', MOVES);
+  const map = { basePath: '/', entries: [blogPost] };
+  write(path.join(publicDir, '404.html'), `<script type="application/json" id="purl-map">${JSON.stringify(map)}</script>`);
+  assert.match((await findBuildErrors(publicDir, contentDir)).join('\n'), /404\.html.*3 moves/);
+});
+
+test('_redirects without the rewrite of an old route is an error', async () => {
+  const { publicDir, contentDir } = soundBuild([blogPost], '/', MOVES);
+  write(path.join(publicDir, '_redirects'), `${blogPost.path.replace('example-post--72fzmb82r/', '')}72fzmb82r/ ${blogPost.path} 301!\n/blog/* /.netlify/functions/purl-resolver 200\n`);
+  const errors = (await findBuildErrors(publicDir, contentDir)).join('\n');
+  for (const from of ['/posts/', '/series/', '/articles/']) {
+    assert.match(errors, new RegExp(`_redirects lacks the rule "${from}\\* /\\.netlify/functions/purl-resolver 200"`));
+  }
 });
 
 test('a build without purls.json fails', async () => {

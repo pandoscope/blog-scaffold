@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createResolver, type PurlEntry } from '../assets/js/purl/resolve';
-import { entry } from './fixtures';
+import { entry, MOVES, under } from './fixtures';
 
 const partOne = entry('posts', 'example-post', '72fzmb82r');
 const sharesAPrefix = entry('posts', 'another-post', '72fzq0000');
@@ -10,7 +10,7 @@ const thesis = entry('publications', 'example-thesis-2013', '10.5555-example.123
 const project = entry('projects', 'example-project', '72fx4cdww');
 const prefixed = entry('posts', 'prefixed', '7aaaaaaaa', '/blog/en/');
 
-const resolve = createResolver([partOne, sharesAPrefix, doubleHyphen, thesis, project, prefixed]);
+const resolve = createResolver([partOne, sharesAPrefix, doubleHyphen, thesis, project, prefixed], []);
 
 function assertRedirect(path: string, to: PurlEntry): void {
   assert.deepEqual(resolve(path), { kind: 'redirect', entry: to, location: to.path }, `path=${path}`);
@@ -102,15 +102,62 @@ test('a path that names no page is not found', () => {
 
 test('a human slug that two pages share does not redirect', () => {
   const twin = entry('posts', 'example-post', '7bbbbbbbb');
-  assert.deepEqual(createResolver([partOne, twin])('/posts/example-post/'), { kind: 'not-found' });
+  assert.deepEqual(createResolver([partOne, twin], [])('/posts/example-post/'), { kind: 'not-found' });
 });
 
 test('two pages with one ID under one parent path are refused', () => {
   const copy = entry('posts', 'copy', partOne.id);
-  assert.throws(() => createResolver([partOne, copy]), /72fzmb82r/);
+  assert.throws(() => createResolver([partOne, copy], []), /72fzmb82r/);
 });
 
 test('an entry whose path does not start and end with a slash is refused', () => {
-  assert.throws(() => createResolver([{ ...partOne, path: 'posts/example-post--72fzmb82r/' }]), /path=/);
-  assert.throws(() => createResolver([{ ...partOne, path: '/posts/example-post--72fzmb82r' }]), /path=/);
+  assert.throws(() => createResolver([{ ...partOne, path: 'posts/example-post--72fzmb82r/' }], []), /path=/);
+  assert.throws(() => createResolver([{ ...partOne, path: '/posts/example-post--72fzmb82r' }], []), /path=/);
+});
+
+// The old routes of a stamp (#33): a section whose route moved heals from the route it had.
+const blogPost = under(entry('posts', 'example-post', '72fzmb82r'), '/blog/');
+const movedResolve = createResolver([blogPost], MOVES);
+
+test('a path of a post at its old route redirects to its canonical path', () => {
+  for (const path of ['/posts/example-post--72fzmb82r/', '/posts/72fzmb82r/', '/posts/renamed--72fzmb82r/', '/POSTS/example-post/']) {
+    assert.deepEqual(movedResolve(path), { kind: 'redirect', entry: blogPost, location: blogPost.path }, `path=${path}`);
+  }
+});
+
+test('the canonical path of a post at its new route resolves to itself', () => {
+  assert.deepEqual(movedResolve(blogPost.path), { kind: 'canonical', entry: blogPost });
+});
+
+test('a list or a page at an old route without an ID moves to the new route', () => {
+  const cases: [string, string][] = [
+    ['/posts/', '/blog/'],
+    ['/posts', '/blog/'],
+    ['/posts/index.xml', '/blog/index.xml'],
+    ['/series/example-series/', '/blog/series/example-series/'],
+    ['/articles/claude-shannon/', '/kb/articles/claude-shannon/'],
+  ];
+  for (const [path, location] of cases) {
+    assert.deepEqual(movedResolve(path), { kind: 'moved', location }, `path=${path}`);
+  }
+});
+
+test('a path below a new route that names nothing is not found, and does not move', () => {
+  assert.deepEqual(movedResolve('/blog/nonexistent/'), { kind: 'not-found' });
+  assert.deepEqual(movedResolve('/blog/series/nonexistent/'), { kind: 'not-found' });
+});
+
+test('the longest old route moves a path that two old routes hold', () => {
+  const nested = createResolver([], [
+    { from: '/a/', to: '/x/' },
+    { from: '/a/b/', to: '/y/' },
+  ]);
+  assert.deepEqual(nested('/a/b/c/'), { kind: 'moved', location: '/y/c/' });
+  assert.deepEqual(nested('/a/c/'), { kind: 'moved', location: '/x/c/' });
+});
+
+test('a malformed move is refused', () => {
+  assert.throws(() => createResolver([], [{ from: 'posts/', to: '/blog/' }]), /from=posts\//);
+  assert.throws(() => createResolver([], [{ from: '/posts/', to: '/blog' }]), /to=\/blog/);
+  assert.throws(() => createResolver([], [{ from: '/blog/', to: '/blog/' }]), /from=\/blog\//);
 });

@@ -21,6 +21,16 @@ copier update --answers-file .copier-answers.blog.yml
 The answers file is the scaffold's own,
 so a repository stamped by the agentic template takes the blog on top, each stamp with its own updates.
 
+### Routes
+
+A stamp serves one route plan, set by the permalinks of [`config/_default/hugo.yaml`](template/config/_default/hugo.yaml.jinja):
+the posts at `/blog/`, the series at `/blog/series/`, the knowledge base at `/kb/articles/`,
+the docs at `/docs/` with one glossary of all docs sources at `/docs/glossary/`,
+and the projects and publications at `/projects/` and `/publications/`.
+The content keeps its folders, `content/posts/` among them, so an update moves a blog stamped before the plan,
+and its self-healing links redirect the routes it served before ([`docs/README-PURL.md`](template/docs/README-PURL.md)).
+[`scripts/reference/routes.py`](scripts/reference/routes.py) holds the plan that the test of each built stamp checks.
+
 ### Releases
 
 Each merge to `main` that brings a feature or a fix is a release:
@@ -64,8 +74,11 @@ and the tests of the citation shortcodes and of the link hook with the layouts o
 On the built stamp of the Netlify host, the tests of the self-healing links and of the aliases follow,
 and with the docs section on, the tests of the docs section, its `llms.txt` and its feeds;
 those tests read the stamp that `$STAMP` names, and the reference and `template/` without it.
+Last, on every built stamp, the test of the route plan fails on a link to a route outside the plan
+([`scripts/reference/routes.py`](scripts/reference/routes.py)).
 Together the answer sets take every hosting target, comments on and off, the docs section on and off,
-and each section on in one set and off in another; a test of `tests/scaffold/` keeps them so.
+each section on in one set and off in another,
+and the default answers in one set; a test of `tests/scaffold/` keeps them so.
 To check an answer set by hand:
 
 ```bash

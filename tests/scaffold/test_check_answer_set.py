@@ -20,14 +20,17 @@ NETLIFY_ANSWER_SET = ANSWER_SETS / "netlify-every-section.json"
 
 HEAL_STEP = "the tests of the self-healing links and of the aliases (#5)"
 DOCS_STEP = "the tests of the docs section, its llms.txt and its feeds (#8)"
+ROUTES_STEP = "the test of the route plan (#33)"
 
-# Records each call, and on `npm run build` removes the file of the stamp that $FAKE_NPM_REMOVE names;
+# Records each call, and on `npm run build` writes an empty public/ and removes the file of the stamp that $FAKE_NPM_REMOVE names;
 # exits 1 when its arguments are $FAKE_NPM_FAIL.
 FAKE_NPM = """\
 #!/usr/bin/env python3
 import json, os, sys
 with open(os.environ["FAKE_NPM_LOG"], "a") as log:
     log.write(json.dumps({"args": sys.argv[1:], "cwd": os.getcwd(), "path": os.environ["PATH"]}) + "\\n")
+if sys.argv[1:] == ["run", "build"]:
+    os.makedirs("public", exist_ok=True)
 if sys.argv[1:] == ["run", "build"] and os.environ.get("FAKE_NPM_REMOVE"):
     os.remove(os.environ["FAKE_NPM_REMOVE"])
 sys.exit(1 if " ".join(sys.argv[1:]) == os.environ.get("FAKE_NPM_FAIL") else 0)
@@ -87,11 +90,11 @@ class CheckAnswerSetTest(support.StampTestCase, unittest.TestCase):
         self.assertNotIn(DOCS_STEP, result.stdout)
 
     def test_a_netlify_answer_set_runs_the_heal_tests_on_the_built_stamp(self):
-        # The fake npm builds nothing, so the heal tests find no public/ in the stamp that $STAMP names.
+        # The fake npm builds an empty public/, so the heal tests find no purls.json in the stamp that $STAMP names.
         result, _ = self.check(answer_set=NETLIFY_ANSWER_SET)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(f"the step {HEAL_STEP} failed", result.stderr)
-        self.assertIn(f"STAMP={self.stamp} names no built stamp", result.stderr)
+        self.assertIn(f"site_dir={self.stamp / 'public'} has no purls.json", result.stderr)
 
 
 class StampTestStepsTest(unittest.TestCase):
@@ -105,9 +108,20 @@ class StampTestStepsTest(unittest.TestCase):
 
     def test_every_answer_set_runs_the_tests_of_the_shortcodes_and_of_the_link_hook_with_the_stamps_layouts(self):
         steps = self.steps("static", False)
-        self.assertEqual(list(steps), ["the tests of the citation shortcodes (#4)", "the tests of the link hook (#8)"])
-        for _, _, env in steps.values():
-            self.assertEqual(env, {"HUGO": "/pinned/hugo", "STAMP_LAYOUTS": str(self.STAMP / "layouts")})
+        layouts = ["the tests of the citation shortcodes (#4)", "the tests of the link hook (#8)"]
+        self.assertEqual(list(steps)[:2], layouts)
+        for name in layouts:
+            self.assertEqual(steps[name][2], {"HUGO": "/pinned/hugo", "STAMP_LAYOUTS": str(self.STAMP / "layouts")})
+
+    def test_every_answer_set_runs_the_test_of_the_route_plan_on_the_built_stamp_last(self):
+        for hosting, docs in (("static", False), ("netlify", True)):
+            with self.subTest(hosting=hosting, docs=docs):
+                steps = self.steps(hosting, docs)
+                self.assertEqual(list(steps)[-1], ROUTES_STEP)
+                command, cwd, env = steps[ROUTES_STEP]
+                self.assertEqual(command, [sys.executable, "-m", "unittest", "test_routes"])
+                self.assertEqual(cwd, REFERENCE_TESTS)
+                self.assertEqual(env, {"HUGO": "/pinned/hugo", "STAMP": str(self.STAMP)})
 
     def test_the_netlify_host_runs_the_heal_and_alias_tests_on_the_built_stamp(self):
         command, cwd, env = self.steps("netlify", False)[HEAL_STEP]
@@ -128,7 +142,7 @@ class StampTestStepsTest(unittest.TestCase):
         self.assertNotIn(DOCS_STEP, self.steps("netlify", False))
 
     def test_netlify_with_docs_runs_both_after_the_tests_with_the_layouts(self):
-        self.assertEqual(list(self.steps("netlify", True))[2:], [HEAL_STEP, DOCS_STEP])
+        self.assertEqual(list(self.steps("netlify", True))[2:4], [HEAL_STEP, DOCS_STEP])
 
     def test_answers_without_a_host_fail_naming_the_question(self):
         with self.assertRaisesRegex(KeyError, "blog_hosting"):

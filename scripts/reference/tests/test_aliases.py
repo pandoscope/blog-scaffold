@@ -19,7 +19,6 @@ from build import HugoError, check_hugo, find_hugo, pinned_hugo_version
 from stamp import built_stamp_under_test
 
 TEMPLATE = support.ROOT / "template"
-TARGET = "posts/a-post--72fzmb82r/"
 
 POST = textwrap.dedent(
     """\
@@ -45,8 +44,23 @@ FIXTURE_CONFIG = textwrap.dedent(
     """
 )
 
-# The rules each alias gets, by the path the post's alias names, relative to the site's root.
-ALIAS_SOURCES = ["posts/old-name", "posts/older-name", "elsewhere/oldest", "absolute-old"]
+
+def posts_route() -> str:
+    """Return the route of the post, relative to the site's root: blog, where the stamp has the posts section,
+    whose permalinks the route plan puts at /blog/ (#33); else posts, the folder of the post, as no permalink names it."""
+    if (config_stamp() / "content" / "posts").is_dir():
+        return "blog"
+    return "posts"
+
+
+def target() -> str:
+    """Return the post's path, relative to the site's root."""
+    return f"{posts_route()}/a-post--72fzmb82r/"
+
+
+def alias_sources() -> list[str]:
+    """Return the rules each alias gets, by the path the post's alias names, relative to the site's root."""
+    return [f"{posts_route()}/old-name", f"{posts_route()}/older-name", "elsewhere/oldest", "absolute-old"]
 
 
 def config_stamp() -> Path:
@@ -105,7 +119,7 @@ class RelativeAliasTest(unittest.TestCase):
 
     def check(self, public: Path, prefix: str) -> None:
         rules = alias_rules(public)
-        self.assertCountEqual(rules, [[f"{prefix}{source}", f"{prefix}{TARGET}", "301"] for source in ALIAS_SOURCES])
+        self.assertCountEqual(rules, [[f"{prefix}{source}", f"{prefix}{target()}", "301"] for source in alias_sources()])
 
     def test_a_relative_alias_resolves_against_the_parent_path_of_its_page(self):
         self.check(build(self.site, "https://example.org/", {}), "/")

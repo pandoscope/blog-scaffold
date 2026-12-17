@@ -114,6 +114,13 @@ class MenuTest(support.StampTestCase, unittest.TestCase):
     def test_the_menu_of_no_section_is_home_alone(self):
         self.assertEqual(self.menu([]), ["Home"])
 
+    def test_the_menu_entries_of_the_sections_name_their_pages_whose_routes_follow_the_plan(self):
+        site = self.stamp("all", blog_sections=support.ALL_SECTIONS)
+        menus = (site / "config" / "_default" / "menus.yaml").read_text()
+        entries = dict(re.findall(r"(?m)^\s+- name: (.+)\n\s+pageRef: (\S+)$", menus))
+        self.assertEqual(entries, {"Blog": "/posts", "Series": "/series", "Projects": "/projects"})
+        self.assertNotRegex(menus, r"(?m)^\s+url: (?!/$)")
+
 
 class ConfigTest(support.StampTestCase, unittest.TestCase):
     def hugo(self, choice):
@@ -122,23 +129,42 @@ class ConfigTest(support.StampTestCase, unittest.TestCase):
 
     def test_no_section_brings_no_permalink_taxonomy_or_cascade_of_a_section(self):
         hugo = self.hugo([])
-        self.assertNotRegex(hugo, r"(?m)^\s+(posts|projects|publications): '/")
+        self.assertNotRegex(hugo, r"(?m)^\s+(posts|series|articles|projects|publications): '/")
         self.assertNotRegex(hugo, r"(?m)^\s+(series: series|article: articles|project: projects|publication_type: publication_types)$")
         self.assertNotIn("path: /posts/**", hugo)
 
     def test_every_section_brings_its_permalink_taxonomy_and_cascade(self):
         hugo = self.hugo(support.ALL_SECTIONS)
-        for line in ["posts: '/posts/:slug/'", "projects: '/projects/:slug/'", "publications: '/publications/:slug/'"]:
-            self.assertRegex(hugo, rf"(?m)^\s+{re.escape(line)}$")
         for line in ["series: series", "article: articles", "project: projects", "publication_type: publication_types"]:
             self.assertRegex(hugo, rf"(?m)^\s+{line}$")
         self.assertIn("path: /posts/**", hugo)
 
+    def test_the_permalinks_render_the_route_plan(self):
+        hugo = self.hugo(support.ALL_SECTIONS)
+        expected = {
+            "permalinks.page.posts": "/blog/:slug/",
+            "permalinks.section.posts": "/blog/",
+            "permalinks.taxonomy.series": "/blog/series/",
+            "permalinks.term.series": "/blog/series/:slugorcontentbasename/",
+            "permalinks.taxonomy.articles": "/kb/articles/",
+            "permalinks.term.articles": "/kb/articles/:slugorcontentbasename/",
+            "permalinks.authors": "/authors/:slug/",
+            "permalinks.tags": "/tags/:slug/",
+            "permalinks.projects": "/projects/:slug/",
+            "permalinks.publications": "/publications/:slug/",
+        }
+        self.assertEqual({key: support.yaml_scalar(hugo, key) for key in expected}, expected)
+
+    def test_the_site_has_no_categories(self):
+        # /categories/ is no route of the plan (#33).
+        hugo = self.hugo(support.ALL_SECTIONS)
+        self.assertNotRegex(hugo, r"(?m)^\s+(category: categories|categories: )")
+
     def test_the_author_profile_links_the_feed_of_the_posts_only_with_posts(self):
         with_posts = self.stamp("with", blog_sections=["posts"])
         without = self.stamp("without", blog_sections=["articles"])
-        self.assertIn("./posts/index.xml", (with_posts / "data" / "authors" / "pando.yaml").read_text())
-        self.assertNotIn("posts", (without / "data" / "authors" / "pando.yaml").read_text())
+        self.assertIn("url: ./blog/index.xml", (with_posts / "data" / "authors" / "pando.yaml").read_text())
+        self.assertNotIn("index.xml", (without / "data" / "authors" / "pando.yaml").read_text())
 
 
 class DefaultSectionsTest(support.StampTestCase, unittest.TestCase):

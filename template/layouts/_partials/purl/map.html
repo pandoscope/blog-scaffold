@@ -3,7 +3,8 @@
   The resolver of assets/js/purl/resolve.ts reads the entries; its PurlEntry names the fields.
   Returns: a dict with
     basePath: the path of the base URL, the part of a page path that is not in the publish directory;
-    entries: one dict per page with a persistent ID: section, id, slug, originalSlug, and path, the canonical RelPermalink.
+    entries: one dict per page with a persistent ID: section, id, slug, originalSlug, and path, the canonical RelPermalink;
+    moves: the old routes of the sections the route plan moved, each with from and to (purl/moves.html, #33).
 */ -}}
 {{- $entries := slice -}}
 {{- range partialCached "purl/pages.html" . "pages" -}}
@@ -14,4 +15,4 @@
       "originalSlug" (string .Params.purl.slug)
       "path" .RelPermalink) -}}
 {{- end -}}
-{{- return dict "basePath" ("" | relURL) "entries" $entries -}}
+{{- return dict "basePath" ("" | relURL) "entries" $entries "moves" (partial "purl/moves.html" .) -}}

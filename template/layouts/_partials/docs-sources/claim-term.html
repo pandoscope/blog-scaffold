@@ -1,0 +1,32 @@
+{{- /*
+  Claim a file of a docs source's glossary folder for the one glossary at /docs/glossary/ (#33).
+
+  Params:
+    adapter: the content adapter of content/docs/, whose Store keeps the claimed files across the sources.
+    source: an entry of params.docs.sources, which docs-sources/check.html describes.
+    rel: the file's path relative to the source's docs folder, e.g. "glossary/pando.md".
+    text: the file's text.
+  Returns:
+    true when no source before it holds the file: the caller adds its page, with the source's files;
+    false when a source before it holds the file with the same text: its page is that source's, and the caller adds none.
+  Errors:
+    Fails the build, naming both files, when a source before it holds the file with another text.
+*/ -}}
+{{- /* DECISION:SCOPE — A term is a file of the glossary folder at the top of a docs folder, keyed by its path in that folder;
+  the first source that holds it gives the page its edit link, its files and the target of a link that leaves the glossary.
+  Two texts that differ fail, whatever the difference, since the build cannot tell which one is right.
+  Alternative: a page per text, or the text of the source with the lowest weight. */ -}}
+{{- $adapter := .adapter -}}
+{{- $source := .source -}}
+{{- $file := printf "%s of the docs source %q" (path.Join $source.dir .rel) $source.name -}}
+{{- $claimed := index ($adapter.Store.Get "glossary_terms" | default dict) .rel -}}
+{{- $isNew := true -}}
+{{- with $claimed -}}
+  {{- $isNew = false -}}
+  {{- if ne .text $.text -}}
+    {{- errorf "The glossary at /docs/glossary/ holds %s twice with differing texts: %s and %s; make the two texts one" $.rel .file $file -}}
+  {{- end -}}
+{{- else -}}
+  {{- $adapter.Store.SetInMap "glossary_terms" .rel (dict "file" $file "text" .text) -}}
+{{- end -}}
+{{- return $isNew -}}

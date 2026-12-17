@@ -21,10 +21,19 @@ export interface PurlEntry {
   path: string;
 }
 
+/** A route that moved (#33): a path below `from`, the route the build no longer serves, stands below `to`. */
+export interface Move {
+  /** The old route, e.g. "/posts/". */
+  from: string;
+  /** The new route, e.g. "/blog/". */
+  to: string;
+}
+
 /** What a request path resolves to. */
 export type Resolution =
   | { kind: 'canonical'; entry: PurlEntry }
   | { kind: 'redirect'; entry: PurlEntry; location: string }
+  | { kind: 'moved'; location: string }
   | { kind: 'not-found' };
 
 /** The separator between the human slug and the ID. */
@@ -98,23 +107,59 @@ function find(group: Group, token: string): PurlEntry | null {
   return group.byId.get(idPart) ?? byPrefix(group, idPart);
 }
 
+/** The moves, checked, the longest old route first, so that it wins over an old route above it. */
+function checkMoves(moves: Move[]): Move[] {
+  if (!Array.isArray(moves)) {
+    throw new Error(`The moves are no list: moves=${JSON.stringify(moves)}`);
+  }
+  for (const move of moves) {
+    const wellFormed = [move.from, move.to].every((route) => route.startsWith('/') && route.endsWith('/'));
+    if (!wellFormed || move.from.toLowerCase() === move.to.toLowerCase()) {
+      throw new Error(`Move from=${move.from} to=${move.to}: an old and a new route differ, and each starts and ends with "/"`);
+    }
+  }
+  return [...moves].sort((a, b) => b.from.length - a.from.length);
+}
+
+/** The path that `path` names below the new route of the longest old route it lies below, or null when it lies below none. */
+function moveOf(moves: Move[], path: string): string | null {
+  const lower = path.toLowerCase();
+  for (const move of moves) {
+    const from = move.from.toLowerCase();
+    if (lower.startsWith(from)) {
+      return `${move.to}${path.slice(from.length)}`;
+    }
+    if (`${lower}/` === from) {
+      return move.to;
+    }
+  }
+  return null;
+}
+
 /**
- * Index the entries of purls.json for lookup.
+ * Index the entries and the moves of purls.json for lookup.
  *
  * @param entries - the entries of purls.json.
+ * @param moves - the moves of purls.json (#33): each old route a section's route replaced, and that route.
  * @returns a function that resolves a request path:
  *   `canonical` when the path is the entry's canonical path, character for character;
- *   `redirect` to the entry's canonical path when the path names the entry another way;
- *   `not-found` when the path names no entry, or names more than one.
+ *   `redirect` to the entry's canonical path when the path names the entry another way,
+ *   at its parent path or at the old route that its parent path replaced;
+ *   `moved` to the same path below the new route when the path lies below an old route and names no entry there,
+ *   such as a list, a feed or a page without an ID;
+ *   `not-found` when the path names no entry, or names more than one, and lies below no old route.
  *   A path names an entry, under the entry's parent path and whatever its case,
  *   by the entry's ID, by its human slug when no other entry there shares it,
  *   or by any slug followed by `--` and the ID, or by the prefix of 4 or more characters of one ID.
+ *   A path below two old routes moves by the longer one.
  * @throws Error naming the entry when a path does not start and end with "/",
- *   or when two entries under one parent path share an ID.
+ *   or when two entries under one parent path share an ID;
+ *   when the moves are no list; naming the move when a route does not start and end with "/", or its old and new route are one.
  */
-export function createResolver(entries: PurlEntry[]): (path: string) => Resolution {
+export function createResolver(entries: PurlEntry[], moves: Move[]): (path: string) => Resolution {
   const groups = index(entries);
-  return (path: string): Resolution => {
+  const checked = checkMoves(moves);
+  const lookup = (path: string): Resolution => {
     const { parent, token } = split(path);
     const group = groups.get(parent);
     const entry = group && token ? find(group, token) : null;
@@ -125,5 +170,17 @@ export function createResolver(entries: PurlEntry[]): (path: string) => Resoluti
       return { kind: 'canonical', entry };
     }
     return { kind: 'redirect', entry, location: entry.path };
+  };
+  return (path: string): Resolution => {
+    const found = lookup(path);
+    const moved = found.kind === 'not-found' ? moveOf(checked, path) : null;
+    if (moved === null) {
+      return found;
+    }
+    const atNewRoute = lookup(moved);
+    if (atNewRoute.kind === 'not-found') {
+      return { kind: 'moved', location: moved };
+    }
+    return { kind: 'redirect', entry: atNewRoute.entry, location: atNewRoute.entry.path };
   };
 }

@@ -1,0 +1,23 @@
+{{- /*
+  Add the section pages of the one glossary at /docs/glossary/ (#33), once every docs source has added its pages.
+
+  Params:
+    adapter: the content adapter of content/docs/, whose Store holds what docs-sources/add-pages.html kept:
+      glossary_folders, the folders of the glossary folders of all sources, e.g. "glossary" and "glossary/people";
+      glossary_terms, the files of those folders, by their path, e.g. "glossary/README.md".
+  Returns:
+    nothing; adds the section page of each folder that no source gives a README.md,
+    titled after the folder: "Glossary" for /docs/glossary/.
+*/ -}}
+{{- $adapter := .adapter -}}
+{{- $readmeFolders := slice -}}
+{{- range $rel, $_ := $adapter.Store.Get "glossary_terms" | default dict -}}
+  {{- if eq (lower (path.Base $rel)) "readme.md" -}}
+    {{- $readmeFolders = $readmeFolders | append (path.Dir $rel) -}}
+  {{- end -}}
+{{- end -}}
+{{- range uniq ($adapter.Store.Get "glossary_folders" | default slice) -}}
+  {{- if not (in $readmeFolders .) -}}
+    {{- $adapter.AddPage (dict "kind" "section" "path" . "title" (path.Base . | humanize)) -}}
+  {{- end -}}
+{{- end -}}

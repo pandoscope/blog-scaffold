@@ -8,8 +8,9 @@ name:
 bio: A short biography goes here.
 {%- if 'posts' in blog_sections %}
 links:
+  # The feed of the posts at /blog/, the route that config/_default/hugo.yaml gives them.
   - icon: rss
-    url: ./posts/index.xml
+    url: ./blog/index.xml
     label: Subscribe to the blog via RSS feed
 {%- endif %}
 

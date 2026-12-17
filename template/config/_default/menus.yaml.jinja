@@ -1,5 +1,6 @@
 # Navigation Links
 #   The weight parameter defines the order that the links will appear in.
+#   A section's entry names its page by pageRef, so its link follows the permalinks of hugo.yaml (#33).
 
 main:
   - name: Home
@@ -7,16 +8,16 @@ main:
     weight: 10
 {%- if 'posts' in blog_sections %}
   - name: Blog
-    url: posts/
+    pageRef: /posts
     weight: 20
 {%- endif %}
 {%- if 'series' in blog_sections %}
   - name: Series
-    url: series/
+    pageRef: /series
     weight: 25
 {%- endif %}
 {%- if 'projects' in blog_sections %}
   - name: Projects
-    url: projects/
+    pageRef: /projects
     weight: 30
 {%- endif %}

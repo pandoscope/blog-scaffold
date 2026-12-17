@@ -54,7 +54,8 @@ class DefaultBuildTest(BuildTestCase, unittest.TestCase):
     def test_the_default_stamp_builds_and_validates(self):
         site = self.build()
         public = site / "public"
-        for page in ["index.html", "posts/index.html", "series/index.html", "articles/index.html", "purls.json", "_redirects"]:
+        # The posts, the series and the articles at their routes of the plan (#33).
+        for page in ["index.html", "blog/index.html", "blog/series/index.html", "kb/articles/index.html", "purls.json", "_redirects"]:
             self.assertTrue((public / page).is_file(), page)
         self.assertFalse((public / "projects").exists())
         self.assertFalse((public / "publications").exists())
@@ -62,7 +63,7 @@ class DefaultBuildTest(BuildTestCase, unittest.TestCase):
     def test_the_bylines_and_the_home_biography_link_to_the_page_of_the_author(self):
         public = self.build() / "public"
         self.assertTrue((public / "authors" / "pando" / "index.html").is_file())
-        posts = [path for path in (public / "posts").iterdir() if path.name.startswith("example-post-part-one")]
+        posts = [path for path in (public / "blog").iterdir() if path.name.startswith("example-post-part-one")]
         self.assertEqual(len(posts), 1, posts)
         for page in [public / "index.html", posts[0] / "index.html"]:
             # The build is minified: an attribute value without spaces carries no quotes.
@@ -82,6 +83,27 @@ class UnknownAuthorBuildTest(BuildTestCase, unittest.TestCase):
         self.assertNotIn('the author "pando" in authors', output)
 
 
+class ReservedSlugBuildTest(BuildTestCase, unittest.TestCase):
+    def test_a_post_with_the_slug_series_fails_the_build_naming_the_page(self):
+        # /blog/series/ is the series list (#33). A post without a slug takes its title's.
+        def add_page(site):
+            post = site / "content" / "posts" / "series"
+            post.mkdir(parents=True)
+            (post / "index.md").write_text("---\ntitle: Series\ndate: 2024-01-01\n---\n\nText.\n")
+
+        output = self.failed_build(add_page)
+        self.assertIn("content/posts/series/index.md", output)
+        self.assertIn("/blog/series/", output)
+
+    def test_a_post_whose_slug_names_series_fails_the_build(self):
+        def add_page(site):
+            post = site / "content" / "posts" / "about"
+            post.mkdir(parents=True)
+            (post / "index.md").write_text("---\ntitle: About\ndate: 2024-01-01\nslug: Series\n---\n\nText.\n")
+
+        self.assertIn("content/posts/about/index.md", self.failed_build(add_page, blog_sections=["posts"]))
+
+
 class AddressBuildTest(BuildTestCase, unittest.TestCase):
     def test_the_address_names_the_owner_of_the_author_profile(self):
         def add_page(site):
@@ -99,15 +121,19 @@ class FunctionPackageTest(support.StampTestCase, unittest.TestCase):
         self.assertTrue((functions / "node_modules" / "@netlify" / "functions" / "package.json").is_file())
 
 
+# The route of each section of blog_sections, by the route plan (#33).
+ROUTES = {"posts": "blog", "series": "blog/series", "articles": "kb/articles", "projects": "projects", "publications": "publications"}
+
+
 def links_into(public, sections) -> list[str]:
-    """Return "<file>: <section>" for each page or feed of `public` that links into one of `sections`."""
+    """Return "<file>: <section>" for each page or feed of `public` that links into the route of one of `sections`."""
     found = []
     for path in sorted(public.rglob("*")):
         if path.suffix not in (".html", ".xml", ".txt") or not path.is_file():
             continue
         text = path.read_text()
         for section in sections:
-            if re.search(rf"""(?:href=|src=|<loc>|<link>|\]\()["']?(?:https://example\.org)?/{section}/""", text):
+            if re.search(rf"""(?:href=|src=|<loc>|<link>|\]\()["']?(?:https://example\.org)?/{ROUTES[section]}/""", text):
                 found.append(f"{path.relative_to(public).as_posix()}: {section}")
     return found
 
@@ -129,7 +155,7 @@ class SectionBuildTest(BuildTestCase, unittest.TestCase):
         public = site / "public"
         self.assertIn("A short biography goes here.", (public / "index.html").read_text())
         self.assertEqual(broken_links(public, "index.html"), [])
-        self.assertEqual([section for section in support.ALL_SECTIONS if (public / section).exists()], [])
+        self.assertEqual([section for section in support.ALL_SECTIONS if (public / ROUTES[section]).exists()], [])
         self.assertTrue((site / "content" / "privacy.md").is_file())
         self.assertTrue((site / "content" / "imprint.md").is_file())
         self.assertFalse((public / "docs").exists())
@@ -138,7 +164,7 @@ class SectionBuildTest(BuildTestCase, unittest.TestCase):
     def test_a_stamp_with_no_section_and_the_docs_builds_and_validates(self):
         public = self.build(blog_sections=[], blog_docs=True) / "public"
         self.assertTrue((public / "docs" / "index.html").is_file())
-        self.assertEqual([section for section in support.ALL_SECTIONS if (public / section).exists()], [])
+        self.assertEqual([section for section in support.ALL_SECTIONS if (public / ROUTES[section]).exists()], [])
         self.assertEqual(links_into(public, support.ALL_SECTIONS), [])
         self.assertNotIn("## Posts", (public / "llms.txt").read_text())
 
@@ -146,14 +172,14 @@ class SectionBuildTest(BuildTestCase, unittest.TestCase):
         for choice in [["posts"], ["articles"], ["projects"], ["publications"]]:
             with self.subTest(choice=choice):
                 public = self.build(name=choice[0], blog_sections=choice) / "public"
-                self.assertTrue((public / choice[0] / "index.html").is_file())
+                self.assertTrue((public / ROUTES[choice[0]] / "index.html").is_file())
                 self.assertEqual(broken_links(public, "index.html"), [])
                 off = [section for section in support.ALL_SECTIONS if section not in choice]
                 self.assertEqual(links_into(public, off), [])
 
     def test_posts_and_series_without_articles_build_and_validate(self):
         public = self.build(blog_sections=["posts", "series"]) / "public"
-        self.assertTrue((public / "series" / "example-series" / "index.html").is_file())
+        self.assertTrue((public / "blog" / "series" / "example-series" / "index.html").is_file())
         self.assertEqual(links_into(public, ["articles", "projects", "publications"]), [])
 
 

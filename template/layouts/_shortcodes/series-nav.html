@@ -7,12 +7,12 @@
 
   {{/* Find the series page to get the proper title */}}
   {{ $seriesPage := .Site.GetPage (printf "/series/%s" $currentSeries) }}
-  {{ $seriesTitle := $currentSeries | title }}
-  {{/* relURL keeps the path of the base URL, e.g. /blog/series/<series>/ under https://example.org/blog/. */}}
-  {{ $seriesURL := printf "series/%s/" ($currentSeries | urlize) | relURL }}
-  {{ if $seriesPage }}
-    {{ $seriesTitle = $seriesPage.Title }}
+  {{/* The series page's own URL follows the permalinks of the site, /blog/series/<series>/ by the route plan (#33). */}}
+  {{ if not $seriesPage }}
+    {{ errorf "%s names the series %q, which has no page: add series to the site's taxonomies or correct the name" .Page.Path $currentSeries }}
   {{ end }}
+  {{ $seriesTitle := $seriesPage.Title }}
+  {{ $seriesURL := $seriesPage.RelPermalink }}
 
   {{/* Style Option 1: Elegant Card with Border */}}
   <div class="border border-gray-200 dark:border-gray-700 rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 border-l-4 border-blue-500 dark:border-blue-400 rounded-lg p-4 mb-6 shadow-sm">

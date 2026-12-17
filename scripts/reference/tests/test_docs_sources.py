@@ -115,7 +115,7 @@ class SourcePagesTest(unittest.TestCase):
 
     def test_the_folders_nest_below_the_section_of_the_source(self):
         pages = self.page("/docs/demo/")["pages"]
-        for url in ("/docs/demo/guide/", "/docs/demo/decisions/", "/docs/demo/glossary/"):
+        for url in ("/docs/demo/guide/", "/docs/demo/decisions/"):
             self.assertIn(url, pages)
 
     def test_a_file_without_front_matter_takes_its_first_heading_as_title(self):
@@ -132,7 +132,7 @@ class SourcePagesTest(unittest.TestCase):
         self.assertIn("# not a title", page["content"])
 
     def test_a_title_drops_the_markup_of_its_heading(self):
-        self.assertEqual(self.page("/docs/demo/glossary/marked-up/")["title"], "The term and a link")
+        self.assertEqual(self.page("/docs/glossary/marked-up/")["title"], "The term and a link")
 
     def test_a_file_without_heading_is_titled_after_its_file_name(self):
         self.assertEqual(self.page("/docs/demo/guide/getting-started/")["title"], "Getting started")
@@ -151,7 +151,7 @@ class SourcePagesTest(unittest.TestCase):
         self.assertIn("Other heading", content)
 
     def test_a_file_with_toml_front_matter_takes_its_title(self):
-        page = self.page("/docs/demo/glossary/term-a/")
+        page = self.page("/docs/glossary/term-a/")
         self.assertEqual(page["title"], "Term A")
         self.assertNotIn("+++", page["content"])
 
@@ -197,6 +197,69 @@ class SourcePagesTest(unittest.TestCase):
         self.assertEqual(self.page("/docs/other/")["title"], "Other")
 
 
+# The glossary of a second source: the term of the demo source with the same text, and a term of its own.
+OTHER_GLOSSARY = {
+    "other/docs/start.md": "# Start\n\nSee [term A](glossary/term-a.md) and [the glossary](glossary/).\n",
+    "other/docs/glossary/term-a.md": TOML,
+    "other/docs/glossary/term-b.md": "# Term B\n\nSee [term A](term-a.md) and [the start](../start.md).\n",
+    "other/docs/glossary/img/b.png": "png",
+}
+
+OTHER = {**DEMO, "name": "other", "title": "Other", "weight": 8, "repo_url": "https://forge.example/acme/other"}
+
+
+class GlossaryTest(unittest.TestCase):
+    """The docs section builds one glossary at /docs/glossary/ from the glossary folders of all docs sources (#33)."""
+
+    @classmethod
+    def setUpClass(cls):
+        result, out = build_sources_fixture([DEMO, OTHER], {**TREE, **OTHER_GLOSSARY})
+        if result.returncode != 0:
+            raise AssertionError(f"The fixture failed to build:\n{result.stdout}{result.stderr}")
+        cls.out = out
+
+    def page(self, url):
+        return docs_page(self.out, url)
+
+    def test_the_glossary_is_a_section_of_the_docs_section(self):
+        page = self.page("/docs/glossary/")
+        self.assertEqual(page["kind"], "section")
+        self.assertEqual(page["title"], "Glossary")
+
+    def test_the_glossary_lists_the_terms_of_every_source(self):
+        pages = self.page("/docs/glossary/")["pages"]
+        self.assertEqual(sorted(pages), ["/docs/glossary/marked-up/", "/docs/glossary/term-a/", "/docs/glossary/term-b/"])
+
+    def test_a_term_with_the_same_text_in_two_sources_is_one_page(self):
+        page = self.page("/docs/glossary/term-a/")
+        self.assertEqual(page["title"], "Term A")
+        self.assertEqual(page["params"]["docs_source"], "demo")
+
+    def test_no_source_builds_a_glossary_of_its_own(self):
+        for source in ("demo", "other"):
+            with self.subTest(source=source):
+                self.assertFalse((self.out / "docs" / source / "glossary").exists())
+                self.assertNotIn(f"/docs/{source}/glossary/", self.page(f"/docs/{source}/")["pages"])
+
+    def test_a_term_links_another_term_and_a_page_of_its_source(self):
+        content = self.page("/docs/glossary/term-b/")["content"]
+        self.assertIn('<a href="/docs/glossary/term-a/">term A</a>', content)
+        self.assertIn('<a href="/docs/other/start/">the start</a>', content)
+
+    def test_a_page_of_a_source_links_a_term_and_the_glossary(self):
+        content = self.page("/docs/other/start/")["content"]
+        self.assertIn('<a href="/docs/glossary/term-a/">term A</a>', content)
+        self.assertIn('<a href="/docs/glossary/">the glossary</a>', content)
+
+    def test_a_term_carries_the_files_of_its_glossary_folder(self):
+        self.assertTrue((self.out / "docs" / "glossary" / "term-b" / "img" / "b.png").is_file())
+
+    def test_a_term_links_its_edit_button_to_its_file_in_the_first_source(self):
+        self.assertEqual(
+            self.page("/docs/glossary/term-a/")["params"]["edit_url"], "https://forge.example/acme/demo/edit/main/docs/glossary/term-a.md"
+        )
+
+
 class SourceGuardTest(unittest.TestCase):
     def assert_fails_naming(self, sources, trees, *names):
         result, _ = build_sources_fixture(sources, trees)
@@ -224,6 +287,15 @@ class SourceGuardTest(unittest.TestCase):
         text = "# Install\n\n```md\n![Missing](../img/missing.png)\n```\n\nWrite `![x](../x.png)` for an image.\n"
         result, _ = build_sources_fixture([DEMO], {**TREE, "demo/docs/guide/install.md": text})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_a_term_with_differing_texts_in_two_sources_fails_the_build_naming_both_files(self):
+        trees = {**TREE, **OTHER_GLOSSARY, "other/docs/glossary/term-a.md": "# Term A\n\nAnother text.\n"}
+        self.assert_fails_naming(
+            [DEMO, OTHER], trees, 'docs/glossary/term-a.md of the docs source "demo"', 'docs/glossary/term-a.md of the docs source "other"'
+        )
+
+    def test_a_source_named_glossary_fails_the_build(self):
+        self.assert_fails_naming([{**DEMO, "name": "glossary"}], {f"glossary/{k.removeprefix('demo/')}": v for k, v in TREE.items()}, '"glossary"', "/docs/glossary/")
 
     def test_a_source_name_that_is_no_url_segment_fails_the_build(self):
         self.assert_fails_naming([{**DEMO, "name": "De mo"}], TREE, '"De mo"', "name")

@@ -18,10 +18,10 @@
         {
           "@type": "ListItem",
           "item": {
-            "@id": "https://example.org/articles/claude-shannon/",
+            "@id": "https://example.org/kb/articles/claude-shannon/",
             "@type": "WebPage",
             "name": "Claude Shannon",
-            "url": "https://example.org/articles/claude-shannon/"
+            "url": "https://example.org/kb/articles/claude-shannon/"
           },
           "position": 1
         }

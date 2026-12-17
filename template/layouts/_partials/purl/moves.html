@@ -1,0 +1,24 @@
+{{- /*
+  The old routes of a build (#33): each top-level section or taxonomy list of every language
+  whose route is not the one it had before the route plan, the home page's path followed by its content folder,
+  e.g. /posts/ of content/posts/ that the permalinks put at /blog/.
+  Context: any page.
+  Returns: a slice of dicts, each with from, the old route, and to, the route that replaced it;
+    both are paths with the base path and the language prefix, starting and ending with "/".
+*/ -}}
+{{- /* DECISION:SCOPE — A section's old route is the path of its content folder, the route Hugo gives a section without a permalink,
+  which every stamp before the plan served; a path below it moves to the same path below the new route.
+  Alternative: a list of the plan's old routes in the config, which a stamp's own permalinks would not update. */ -}}
+{{- $moves := slice -}}
+{{- range $site := hugo.Sites -}}
+  {{- $home := $site.Home.RelPermalink -}}
+  {{- range $page := $site.Pages -}}
+    {{- if and (in (slice "section" "taxonomy") $page.Kind) (eq (path.Dir $page.Path) "/") -}}
+      {{- $old := printf "%s%s/" $home (strings.TrimPrefix "/" $page.Path) -}}
+      {{- if ne $old $page.RelPermalink -}}
+        {{- $moves = $moves | append (dict "from" $old "to" $page.RelPermalink) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $moves -}}

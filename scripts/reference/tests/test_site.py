@@ -117,17 +117,22 @@ class HugoConfigTest(unittest.TestCase):
     def setUp(self):
         self.hugo = config("hugo.yaml")
 
-    def test_keeps_the_permalinks(self):
+    def test_the_permalinks_follow_the_route_plan(self):
+        # The route plan of #33.
         expected = {
             "authors": "/authors/:slug/",
             "tags": "/tags/:slug/",
-            "categories": "/categories/:slug/",
-            "posts": "/posts/:slug/",
+            "page.posts": "/blog/:slug/",
+            "section.posts": "/blog/",
+            "taxonomy.series": "/blog/series/",
+            "term.series": "/blog/series/:slugorcontentbasename/",
+            "taxonomy.articles": "/kb/articles/",
+            "term.articles": "/kb/articles/:slugorcontentbasename/",
             "projects": "/projects/:slug/",
             "publications": "/publications/:slug/",
         }
-        for section, pattern in expected.items():
-            self.assertEqual(yaml_value(self.hugo, f"permalinks.{section}"), pattern, section)
+        for key, pattern in expected.items():
+            self.assertEqual(yaml_value(self.hugo, f"permalinks.{key}"), pattern, key)
 
     def test_keeps_the_series_and_articles_taxonomies(self):
         self.assertEqual(yaml_value(self.hugo, "taxonomies.series"), "series")
@@ -197,10 +202,11 @@ class ParametersTest(unittest.TestCase):
 class MenusTest(unittest.TestCase):
     def test_keeps_the_main_menu(self):
         menus = config("menus.yaml")
-        entries = re.findall(r"- name: (.+)\n\s+url: (.+)\n\s+weight: (\d+)", menus)
+        # A section's entry names its page, whose route the permalinks set (#33).
+        entries = re.findall(r"- name: (.+)\n\s+(?:url|pageRef): (.+)\n\s+weight: (\d+)", menus)
         self.assertEqual(
             entries,
-            [("Home", "/", "10"), ("Blog", "posts/", "20"), ("Series", "series/", "25"), ("Projects", "projects/", "30")],
+            [("Home", "/", "10"), ("Blog", "/posts", "20"), ("Series", "/series", "25"), ("Projects", "/projects", "30")],
         )
 
 

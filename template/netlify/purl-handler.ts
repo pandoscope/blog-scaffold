@@ -6,23 +6,25 @@
  */
 
 import type { Handler, HandlerResponse } from '@netlify/functions';
-import { createResolver, type PurlEntry } from '../assets/js/purl/resolve';
+import { createResolver, type Move, type PurlEntry } from '../assets/js/purl/resolve';
 
 /**
  * Build the function handler for a map.
  *
  * @param entries - the entries of the purls.json that the same build wrote.
+ * @param moves - its moves: the old routes of the sections whose route the route plan changed (#33).
  * @returns a handler that answers
- *   301 with the canonical path as Location (and the request's query) when the path names a page another way;
+ *   301 with the canonical path as Location (and the request's query) when the path names a page another way,
+ *   or with the path below the new route when the path lies below an old route;
  *   404 when the path names no page;
  *   404 when the path is a canonical path, since a canonical path reaches the function only when the deploy lacks its file.
- * @throws Error from createResolver when the entries are malformed.
+ * @throws Error from createResolver when the entries or the moves are malformed.
  */
-export function createHandler(entries: PurlEntry[]): Handler {
-  const resolve = createResolver(entries);
+export function createHandler(entries: PurlEntry[], moves: Move[]): Handler {
+  const resolve = createResolver(entries, moves);
   return async (event): Promise<HandlerResponse> => {
     const resolution = resolve(event.path);
-    if (resolution.kind === 'redirect') {
+    if (resolution.kind === 'redirect' || resolution.kind === 'moved') {
       const query = event.rawQuery ? `?${event.rawQuery}` : '';
       return {
         statusCode: 301,

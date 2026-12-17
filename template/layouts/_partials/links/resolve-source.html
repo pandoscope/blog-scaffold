@@ -8,7 +8,8 @@
     destination: the destination as written, for messages.
   Returns:
     For a link inside the source's docs folder, as links/resolve-relative.html resolves a link of content/:
-    the target page's URL, with the query and fragment of the link, where a README.md is its folder's page;
+    the target page's URL, with the query and fragment of the link, where a README.md is its folder's page
+    and a file of the glossary folder a page of the one glossary at /docs/glossary/ (#33);
     the URL of the target file as a resource of a page of its folder,
     or its URL on the forge, <repo_url>/blob/<branch>/<path>, when the file is of a type the site does not publish;
     without the fragment when it names the heading that became the target's title and left its body.
@@ -61,7 +62,7 @@
     {{- $isFile := and (ne (lower $extension) ".md") (not (strings.HasSuffix $url.Path "/")) (resources.Get $mounted) (not (resources.Match (printf "%s/**" $mounted))) -}}
     {{- $found := false -}}
     {{- if $isFile -}}
-      {{- $found = partial "links/find-file.html" (path.Join "docs" $name $file) -}}
+      {{- $found = partial "links/find-file.html" (path.Join "docs" (partial "docs-sources/section-path.html" (dict "name" $name "logical" $file))) -}}
     {{- end -}}
     {{- if $found -}}
       {{- $href = printf "%s%s" $found.RelPermalink $suffix -}}
@@ -82,7 +83,7 @@
       {{- if and $extension (not (resources.Get $mounted)) -}}
         {{- errorf "The link %q in %s points to %s, which does not exist" $destination $linking (path.Join $source.dir $file) -}}
       {{- end -}}
-      {{- $target := site.GetPage (printf "/docs/%s" (path.Join $name $logical)) -}}
+      {{- $target := site.GetPage (printf "/docs/%s" (partial "docs-sources/section-path.html" (dict "name" $name "logical" $logical))) -}}
       {{- if not $target -}}
         {{- errorf "The link %q in %s points to %s, from which no page renders" $destination $linking (path.Join $source.dir $file) -}}
       {{- else -}}

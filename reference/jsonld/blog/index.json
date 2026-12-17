@@ -1,0 +1,69 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@id": "https://example.org/blog/",
+    "@type": "CollectionPage",
+    "dateModified": "2025-01-17T00:00:00Z",
+    "description": "An example blog.",
+    "inLanguage": "en-us",
+    "isPartOf": {
+      "@id": "https://example.org/",
+      "@type": "WebSite",
+      "name": "Example Blog",
+      "url": "https://example.org/"
+    },
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/blog/example-post-part-two--72icepdm5/",
+            "@type": "WebPage",
+            "name": "Example Post, Part Two",
+            "url": "https://example.org/blog/example-post-part-two--72icepdm5/"
+          },
+          "position": 1
+        },
+        {
+          "@type": "ListItem",
+          "item": {
+            "@id": "https://example.org/blog/example-post-part-one--72fzmb82r/",
+            "@type": "WebPage",
+            "name": "Example Post, Part One",
+            "url": "https://example.org/blog/example-post-part-one--72fzmb82r/"
+          },
+          "position": 2
+        }
+      ],
+      "itemListOrder": "Descending",
+      "numberOfItems": 2
+    },
+    "name": "Blog",
+    "url": "https://example.org/blog/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/",
+          "name": "Home"
+        },
+        "name": "Home",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": {
+          "@id": "https://example.org/blog/",
+          "name": "Blog"
+        },
+        "name": "Blog",
+        "position": 2
+      }
+    ]
+  }
+]

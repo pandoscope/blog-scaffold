@@ -1,0 +1,17 @@
+{{- /*
+  The path in the docs section of a file or folder of a docs source (#9), with the glossary of all sources (#33).
+
+  Params:
+    name: the source's name, e.g. "demo".
+    logical: the path relative to the source's docs folder, without ".md",
+      e.g. "guide/install", "glossary/pando", or "." for the docs folder.
+  Returns:
+    For the glossary folder of the docs folder and what it holds, the path below the one glossary, e.g. "glossary/pando";
+    else the path below the source's section, e.g. "demo/guide/install", and "demo" for the docs folder.
+*/ -}}
+{{- $logical := .logical -}}
+{{- $path := path.Join .name $logical -}}
+{{- if partial "docs-sources/in-glossary.html" $logical -}}
+  {{- $path = $logical -}}
+{{- end -}}
+{{- return $path -}}

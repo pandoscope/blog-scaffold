@@ -9,7 +9,8 @@ The steps, each of which stops the check when it fails:
 5. the tests of the citation shortcodes (#4), with the layouts of the stamp;
 6. the tests of the link hook (#8), with the layouts of the stamp;
 7. on the Netlify host, the tests of the self-healing links and of the aliases (#5), on the built stamp;
-8. with the docs section on, the tests of the docs section, its llms.txt and its feeds (#8), on the built stamp.
+8. with the docs section on, the tests of the docs section, its llms.txt and its feeds (#8), on the built stamp;
+9. the test of the route plan (#33), on the built stamp.
 
 Usage:
     python3 scripts/scaffold/check_answer_set.py <answer-set.json> [--work <dir>]
@@ -77,7 +78,8 @@ def stamp_test_steps(answers: dict, stamp: Path, hugo: str) -> list[tuple[str, l
         Each step's name, command, directory and variables:
         the tests of the citation shortcodes (#4) and of the link hook (#8), with the layouts of the stamp, on every answer set;
         the tests of the self-healing links and of the aliases (#5), with $STAMP, when blog_hosting is netlify;
-        the tests of the docs section, its llms.txt and its feeds (#8), with $STAMP, when blog_docs is on.
+        the tests of the docs section, its llms.txt and its feeds (#8), with $STAMP, when blog_docs is on;
+        the test of the route plan (#33), with $STAMP, on every answer set.
     Errors:
         KeyError naming blog_hosting or blog_docs when `answers` lacks it.
     """
@@ -96,6 +98,7 @@ def stamp_test_steps(answers: dict, stamp: Path, hugo: str) -> list[tuple[str, l
     if answers["blog_docs"]:
         docs = [*run_tests, "test_extract_docs", "test_reference.DocsSwitchOnTest"]
         steps.append(("the tests of the docs section, its llms.txt and its feeds (#8)", docs, REFERENCE_TESTS, built))
+    steps.append(("the test of the route plan (#33)", [*run_tests, "test_routes"], REFERENCE_TESTS, built))
     return steps
 
 
