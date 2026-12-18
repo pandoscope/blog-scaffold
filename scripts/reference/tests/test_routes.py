@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 import support
+from hugo_fixture import build_sources_fixture
 from routes import internal_path, route_of, stray_links
 from stamp import built_stamp_under_test
 
@@ -111,13 +112,15 @@ class StrayLinksTest(unittest.TestCase):
                 self.write("index.html", f"<a href={link}>x</a>")
                 self.assertEqual(self.stray(), [f"index.html: {link} (route {route_of(link)})"])
 
-    def test_a_glossary_page_of_one_source_is_stray(self):
-        self.write("docs/tool/index.html", '<a href="/docs/tool/glossary/pando/">x</a>')
-        self.assertEqual(len(self.stray()), 1)
-
     def test_the_page_of_a_source_s_glossary_md_keeps_to_the_plan(self):
-        # A file glossary.md is a page of its source (#39), with its files below it; a glossary folder is the one glossary's.
-        self.write("docs/tool/index.html", '<a href="/docs/tool/glossary/">x</a><img src="/docs/tool/glossary/plot.png">')
+        # A file glossary.md is a page of its source (#39), with its files below it, as any other page of its source.
+        page = '<a href="/docs/tool/glossary/">x</a><img src="/docs/tool/glossary/plot.png"><img src="/docs/tool/glossary/img/plot.png">'
+        self.write("docs/tool/index.html", page)
+        self.assertEqual(self.stray(), [])
+
+    def test_a_route_below_a_source_s_glossary_keeps_to_the_plan(self):
+        # The old glossary pages of a source, /docs/<repo>/glossary/<term>/, are left to the self-healing links (#39).
+        self.write("docs/tool/index.html", '<a href="/docs/tool/glossary/pando/">x</a><a href="/docs/tool/glossary/a/b/">y</a>')
         self.assertEqual(self.stray(), [])
 
     def test_the_series_list_is_no_post_but_a_route_of_its_own(self):
@@ -165,6 +168,36 @@ class StrayLinksTest(unittest.TestCase):
     def test_a_content_value_that_is_no_url_is_not_read(self):
         self.write("index.html", '<meta name="description" content="Notes on posts and series"><meta name="viewport" content="width=device-width">')
         self.assertEqual(self.stray(), [])
+
+
+# The docs pages of the fixture render their HTML, as a stamp's do, so the route test reads their links.
+DOCS_HTML_LAYOUTS = {"docs/single.html": "{{ .Content }}\n", "docs/list.html": "{{ .Content }}\n"}
+
+# A source whose glossary.md shows an image from a subfolder of its docs folder.
+GLOSSARY_IMAGE_SOURCE = {"name": "tool", "title": "Tool", "repo_url": "https://forge.example/acme/tool", "branch": "main", "dir": "docs"}
+GLOSSARY_IMAGE_TREE = {
+    "tool/docs/README.md": "# Tool\n\nSee [the words](glossary.md).\n",
+    "tool/docs/glossary.md": "# Words\n\n![A plot](img/plot.png)\n",
+    "tool/docs/img/plot.png": "png",
+}
+
+
+class GlossaryFileBuildTest(unittest.TestCase):
+    """The build of a docs source whose glossary.md shows an image from a subfolder keeps to the route plan (#39)."""
+
+    @classmethod
+    def setUpClass(cls):
+        result, out = build_sources_fixture([GLOSSARY_IMAGE_SOURCE], GLOSSARY_IMAGE_TREE, layouts=DOCS_HTML_LAYOUTS)
+        if result.returncode != 0:
+            raise AssertionError(f"The fixture failed to build:\n{result.stdout}{result.stderr}")
+        cls.out = out
+
+    def test_the_page_shows_the_image_below_it(self):
+        self.assertIn('<img src="img/plot.png" alt="A plot">', (self.out / "docs/tool/glossary/index.html").read_text())
+        self.assertTrue((self.out / "docs/tool/glossary/img/plot.png").is_file())
+
+    def test_every_link_of_the_build_keeps_to_the_plan(self):
+        self.assertEqual(stray_links(self.out, SITE, DEFAULT_SECTIONS), [])
 
 
 @unittest.skipUnless(built_stamp_under_test(), "reads the build of the stamp that $STAMP names (#10)")
