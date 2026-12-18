@@ -18,7 +18,7 @@ and, when the stamp has them, the projects at /projects/ and the publications at
 import re
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 # The routes of every stamp, as paths below the base path of the base URL.
 # A list route also has its pages, <route>page/<n>/, and its feed, <route>index.xml.
@@ -91,10 +91,15 @@ REFRESH = re.compile(r"\d+\s*;\s*url=(\S+)", re.I)
 
 
 class _Links(HTMLParser):
-    """Collect the values of the href, src and content attributes of an HTML page.
+    """Collect the links of an HTML page: the values of its href and src attributes, and the URLs of its content attributes.
 
-    The content of a refresh, "0; url=<URL>", gives its URL.
+    The content of a refresh, "0; url=<URL>", gives its URL;
+    any other content value is read only when it is a URL with a host or a path that starts with "/",
+    since a content attribute mostly holds text, such as a description or a title, that is no link.
     """
+
+    # DECISION:SCOPE — A relative URL in a content attribute, such as an og:image of "img/a.png", is not read.
+    # Alternative: read the content of the properties that hold a URL, such as og:url and og:image, whatever its form.
 
     def __init__(self):
         super().__init__()
@@ -102,9 +107,16 @@ class _Links(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         for name, value in attrs:
-            if name in ("href", "src", "content") and value:
+            if not value:
+                continue
+            if name in ("href", "src"):
+                self.values.append(value)
+            elif name == "content":
                 refresh = REFRESH.fullmatch(value.strip())
-                self.values.append(refresh.group(1) if refresh else value)
+                if refresh:
+                    self.values.append(refresh.group(1))
+                elif urlsplit(value).netloc or value.startswith("/"):
+                    self.values.append(value)
 
 
 def internal_path(link: str, base_url: str) -> str | None:
@@ -136,8 +148,8 @@ def site_links(public: Path) -> dict[str, list[str]]:
     Params:
         public: Hugo's publish directory.
     Returns:
-        Each file's path relative to `public` mapped to the links it holds, in order:
-        the href, src and content attributes of an HTML page, the <loc> of a sitemap,
+        Each file's path relative to `public` mapped to the links it holds, in order, as the file writes them:
+        the href and src attributes of an HTML page and the URLs of its content attributes (_Links), the <loc> of a sitemap,
         the URLs of llms.txt, and the Sitemap line of robots.txt.
     """
     found = {}
@@ -156,21 +168,42 @@ def site_links(public: Path) -> dict[str, list[str]]:
     return found
 
 
+def file_url(name: str, base_url: str) -> str:
+    """Return the URL the site serves the file `name` of its publish directory at, which its relative links resolve against.
+
+    Params:
+        name: the file's path relative to the publish directory, e.g. "blog/a/index.html" or "sitemap.xml".
+        base_url: the base URL the build was made with, ending in "/".
+    Returns:
+        The URL below the base URL; for an index.html, the URL of its folder, e.g. "https://example.org/blog/a/",
+        since the site serves the page there.
+    """
+    if name == "index.html" or name.endswith("/index.html"):
+        name = name.removesuffix("index.html")
+    return urljoin(base_url, name)
+
+
 def stray_links(public: Path, base_url: str, sections: list[str]) -> list[str]:
     """Return each link of a build to a route outside the plan.
 
+    A relative link resolves against the URL of the file that holds it (file_url), so ./posts/index.xml of the home page
+    names /posts/; a link that is a fragment alone names the page that holds it and is not read.
+
     Params:
         public: Hugo's publish directory.
-        base_url: the base URL the build was made with.
+        base_url: the base URL the build was made with, ending in "/".
         sections: the answer blog_sections of the stamp.
     Returns:
-        One line per stray link, "<file>: <link> (route <route>)", in the order of the files; empty when every link keeps to the plan.
+        One line per stray link, "<file>: <link> (route <route>)", the link as the file writes it,
+        in the order of the files; empty when every link keeps to the plan.
     """
     routes = plan(sections)
     stray = []
     for name, links in site_links(public).items():
         for link in links:
-            path = internal_path(link, base_url)
+            if link.startswith("#"):
+                continue
+            path = internal_path(urljoin(file_url(name, base_url), link), base_url)
             route = None if path is None else route_of(path)
             if route is not None and not any(pattern.fullmatch(route) for pattern in routes):
                 stray.append(f"{name}: {link} (route {route})")
