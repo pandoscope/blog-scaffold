@@ -104,7 +104,9 @@ Tokens match in any case.
 6. **Old route**: a path below the route a section had before its permalink moved it,
    the path of its content folder such as `/posts/`, `/series/` or `/articles/`,
    redirects as the same path below the new route would, such as `/posts/ID/` to the canonical URL;
-   a path there that names no page with an ID, such as a list, a feed or a series, moves to the same path below the new route
+   a path there that names no page with an ID, such as a list, a feed or a series, moves to the same path below the new route;
+   the glossary of a docs source, `/docs/<name>/glossary/`, is the old route of the one glossary at `/docs/glossary/`,
+   so `/docs/<name>/glossary/pando/` moves to `/docs/glossary/pando/`
 
 A wrong ID after `--` does not redirect, even when the slug before it is right.
 The map lists each old route and its new route under `moves`.
