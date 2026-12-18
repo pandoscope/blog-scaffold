@@ -29,8 +29,12 @@ PLAN = [
     r"/blog/series/(?:[^/]+/)?",
     r"/kb/articles/(?:[^/]+/)?",
     r"/docs/glossary/(?:.+/)?",
-    # The docs section's own pages and the docs of each source, whose glossary pages are the one glossary's.
-    r"/docs/(?:(?!glossary/)[^/]+/(?!glossary/)(?:.+/)?)?",
+    # The docs section's own pages and the docs of each source, whose glossary pages are the one glossary's;
+    # /docs/<repo>/glossary/ itself is the page of the source's file glossary.md (#39).
+    # DECISION:SCOPE — A route below /docs/<repo>/glossary/ stays outside the plan, since a source's glossary folder built there
+    # before the one glossary; so does a file of that page in a subfolder, such as img/plot.png.
+    # Alternative: take every route below /docs/<repo>/glossary/, and leave the old glossary pages to the self-healing links.
+    r"/docs/(?:(?!glossary/)[^/]+/(?:glossary/|(?!glossary/)(?:.+/)?))?",
     r"/tags/(?:[^/]+/)?",
     r"/authors/(?:[^/]+/)?",
     r"/llms\.txt",

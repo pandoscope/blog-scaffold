@@ -62,7 +62,7 @@
     {{- $isFile := and (ne (lower $extension) ".md") (not (strings.HasSuffix $url.Path "/")) (resources.Get $mounted) (not (resources.Match (printf "%s/**" $mounted))) -}}
     {{- $found := false -}}
     {{- if $isFile -}}
-      {{- $found = partial "links/find-file.html" (path.Join "docs" (partial "docs-sources/section-path.html" (dict "name" $name "logical" $file))) -}}
+      {{- $found = partial "links/find-file.html" (path.Join "docs" (partial "docs-sources/section-path.html" (dict "name" $name "logical" $file "rel" $file))) -}}
     {{- end -}}
     {{- if $found -}}
       {{- $href = printf "%s%s" $found.RelPermalink $suffix -}}
@@ -83,7 +83,7 @@
       {{- if and $extension (not (resources.Get $mounted)) -}}
         {{- errorf "The link %q in %s points to %s, which does not exist" $destination $linking (path.Join $source.dir $file) -}}
       {{- end -}}
-      {{- $target := site.GetPage (printf "/docs/%s" (partial "docs-sources/section-path.html" (dict "name" $name "logical" $logical))) -}}
+      {{- $target := site.GetPage (printf "/docs/%s" (partial "docs-sources/section-path.html" (dict "name" $name "logical" $logical "rel" $file))) -}}
       {{- if not $target -}}
         {{- errorf "The link %q in %s points to %s, from which no page renders" $destination $linking (path.Join $source.dir $file) -}}
       {{- else -}}
