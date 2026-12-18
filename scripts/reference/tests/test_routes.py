@@ -135,6 +135,32 @@ class StrayLinksTest(unittest.TestCase):
         self.write("index.html", '<a href="https://other.example/posts/">x</a><a href="#posts">y</a>')
         self.assertEqual(self.stray(), [])
 
+    def test_a_page_relative_link_to_an_old_route_is_stray(self):
+        # The author page's feed link of the first stamp (#33), and a link that climbs out of a post (#39).
+        self.write("index.html", '<a href="./posts/index.xml">x</a>')
+        self.write("blog/a/index.html", '<a href="../../series/">x</a>')
+        self.assertEqual(
+            self.stray(), ["blog/a/index.html: ../../series/ (route /series/)", "index.html: ./posts/index.xml (route /posts/)"]
+        )
+
+    def test_a_page_relative_link_resolves_against_the_page_that_holds_it(self):
+        self.write("authors/pando/index.html", '<a href="posts/">x</a>')
+        self.assertEqual(self.stray(), ["authors/pando/index.html: posts/ (route /authors/pando/posts/)"])
+
+    def test_a_page_relative_link_inside_the_plan_keeps_to_it(self):
+        page = '<a href="../b/">x</a><a href="../">y</a><img src="plot.png"><a href="#top">z</a><a href="?page=2">q</a>'
+        self.write("blog/a/index.html", page)
+        self.assertEqual(self.stray(), [])
+
+    def test_a_relative_link_under_a_base_path_resolves_below_it(self):
+        self.write("authors/pando/index.html", '<a href="../../posts/index.xml">x</a>')
+        stray = stray_links(self.public, "https://example.org/site/", DEFAULT_SECTIONS)
+        self.assertEqual(stray, ["authors/pando/index.html: ../../posts/index.xml (route /posts/)"])
+
+    def test_a_content_value_that_is_no_url_is_not_read(self):
+        self.write("index.html", '<meta name="description" content="Notes on posts and series"><meta name="viewport" content="width=device-width">')
+        self.assertEqual(self.stray(), [])
+
 
 @unittest.skipUnless(built_stamp_under_test(), "reads the build of the stamp that $STAMP names (#10)")
 class BuiltStampTest(unittest.TestCase):
