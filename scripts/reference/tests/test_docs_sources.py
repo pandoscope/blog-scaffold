@@ -260,6 +260,42 @@ class GlossaryTest(unittest.TestCase):
         )
 
 
+# A source whose docs folder holds a file glossary.md and no glossary folder, beside the demo source's glossary folder.
+OTHER_GLOSSARY_FILE = {
+    "other/docs/start.md": "# Start\n\nSee [the words](glossary.md).\n",
+    "other/docs/glossary.md": "# Words of the other tool\n\nText.\n",
+}
+
+
+class GlossaryFileTest(unittest.TestCase):
+    """A file glossary.md of a docs source is a page of that source; only a glossary folder feeds /docs/glossary/ (#39)."""
+
+    @classmethod
+    def setUpClass(cls):
+        result, out = build_sources_fixture([DEMO, OTHER], {**TREE, **OTHER_GLOSSARY_FILE})
+        if result.returncode != 0:
+            raise AssertionError(f"The fixture failed to build:\n{result.stdout}{result.stderr}")
+        cls.out = out
+
+    def page(self, url):
+        return docs_page(self.out, url)
+
+    def test_the_file_builds_below_its_source(self):
+        page = self.page("/docs/other/glossary/")
+        self.assertEqual(page["kind"], "page")
+        self.assertEqual(page["title"], "Words of the other tool")
+        self.assertIn("/docs/other/glossary/", self.page("/docs/other/")["pages"])
+
+    def test_a_link_to_the_file_resolves_below_its_source(self):
+        content = self.page("/docs/other/start/")["content"]
+        self.assertIn('<a href="/docs/other/glossary/">the words</a>', content)
+
+    def test_the_one_glossary_holds_only_the_glossary_folders(self):
+        page = self.page("/docs/glossary/")
+        self.assertEqual(page["title"], "Glossary")
+        self.assertEqual(sorted(page["pages"]), ["/docs/glossary/marked-up/", "/docs/glossary/term-a/"])
+
+
 class SourceGuardTest(unittest.TestCase):
     def assert_fails_naming(self, sources, trees, *names):
         result, _ = build_sources_fixture(sources, trees)

@@ -115,6 +115,11 @@ class StrayLinksTest(unittest.TestCase):
         self.write("docs/tool/index.html", '<a href="/docs/tool/glossary/pando/">x</a>')
         self.assertEqual(len(self.stray()), 1)
 
+    def test_the_page_of_a_source_s_glossary_md_keeps_to_the_plan(self):
+        # A file glossary.md is a page of its source (#39), with its files below it; a glossary folder is the one glossary's.
+        self.write("docs/tool/index.html", '<a href="/docs/tool/glossary/">x</a><img src="/docs/tool/glossary/plot.png">')
+        self.assertEqual(self.stray(), [])
+
     def test_the_series_list_is_no_post_but_a_route_of_its_own(self):
         self.write("index.html", '<a href="/blog/series/">x</a>')
         self.assertEqual(self.stray(), [])
