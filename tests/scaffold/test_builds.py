@@ -103,6 +103,18 @@ class ReservedSlugBuildTest(BuildTestCase, unittest.TestCase):
 
         self.assertIn("content/posts/about/index.md", self.failed_build(add_page, blog_sections=["posts"]))
 
+    def test_a_post_whose_human_slug_is_series_fails_the_build(self):
+        # The slug scheme of generate-ids (#39): the human slug in params.purl.slug, the route's slug <slug>--<id>.
+        def add_page(site):
+            post = site / "content" / "posts" / "about"
+            post.mkdir(parents=True)
+            front_matter = "title: About\ndate: 2024-01-01\nparams:\n  purl:\n    slug: series\n    id: 73serie5x\nslug: series--73serie5x\n"
+            (post / "index.md").write_text(f"---\n{front_matter}---\n\nText.\n")
+
+        output = self.failed_build(add_page)
+        self.assertIn("content/posts/about/index.md", output)
+        self.assertIn("/blog/series/", output)
+
 
 class AddressBuildTest(BuildTestCase, unittest.TestCase):
     def test_the_address_names_the_owner_of_the_author_profile(self):
