@@ -75,6 +75,9 @@ with the edit link and the files of the first source in `docs.sources` that hold
 A term that two sources hold with differing texts fails the build, which names both files.
 A link to a term, or from a term to another, points into the one glossary,
 and a source cannot take the name `glossary`.
+A file `glossary.md` beside the folder is a page of its source, `/docs/<name>/glossary/`, as any other file is.
+A blog stamped before the one glossary served each source's terms at `/docs/<name>/glossary/<term>/`;
+its self-healing links redirect each such path to `/docs/glossary/<term>/`.
 
 ## Links
 

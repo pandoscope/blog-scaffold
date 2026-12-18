@@ -103,7 +103,7 @@ DOCS_LAYOUT = """\
 
 
 def build_sources_fixture(
-    sources: list[dict], trees: dict[str, str], content: dict[str, str] | None = None
+    sources: list[dict], trees: dict[str, str], content: dict[str, str] | None = None, layouts: dict[str, str] | None = None
 ) -> tuple[subprocess.CompletedProcess, Path]:
     """Build a fixture site with the docs switch on, whose docs come from the trees of docs sources.
 
@@ -116,6 +116,8 @@ def build_sources_fixture(
         sources: the list of params.docs.sources, one mapping per source.
         trees: path under docs-sources/ mapped to the file's text, e.g. "demo/docs/README.md".
         content: path under content/ mapped to the file's text, beside the adapter.
+        layouts: path under layouts/ mapped to the file's text, written over the fixture's layouts,
+            e.g. a home.html that renders a partial of a test.
     Returns:
         Hugo's completed process, whose output names any error,
         and the directory Hugo built into.
@@ -132,6 +134,10 @@ def build_sources_fixture(
     for kind in ("single", "list"):
         (site / "layouts" / "docs").mkdir(exist_ok=True)
         (site / "layouts" / "docs" / f"{kind}.html").write_text(DOCS_LAYOUT)
+    for name, text in (layouts or {}).items():
+        path = site / "layouts" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
     config = {
         "baseURL": "https://example.org/",
         "disableKinds": ["taxonomy", "term", "sitemap", "robotstxt", "404"],

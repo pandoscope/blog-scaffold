@@ -1,6 +1,8 @@
 {{- /*
   Fails the build when a post takes the route /blog/series/, the series list of the route plan (#33):
   a post whose slug is series, the slug of its front matter or, without one, of its title,
+  or whose human slug params.purl.slug is series, which the slug <slug>--<id> of generate-ids carries (#39)
+  and by which the resolver heals a path to the post,
   or whose persistent ID is series, which names its redirect page /blog/series/.
   Writes nothing into the page.
   DECISION:SCOPE — Reserved whether or not the stamp has the series section, so a stamp that adds series later
@@ -9,11 +11,13 @@
 */ -}}
 {{- if and (eq .Section "posts") (eq .Kind "page") -}}
   {{- $slug := path.Base (strings.TrimSuffix "/" .RelPermalink) -}}
+  {{- $humanSlug := "" -}}
   {{- $id := "" -}}
   {{- with .Params.purl -}}
+    {{- $humanSlug = string (index . "slug" | default "") -}}
     {{- $id = string (index . "id" | default "") -}}
   {{- end -}}
-  {{- if or (eq (lower $slug) "series") (eq (lower $id) "series") -}}
+  {{- if or (eq (lower $slug) "series") (eq (lower $humanSlug) "series") (eq (lower $id) "series") -}}
     {{- $path := .Path -}}
     {{- with .File -}}
       {{- $path = printf "content/%s" .Path -}}

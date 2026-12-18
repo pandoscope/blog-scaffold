@@ -1,7 +1,8 @@
 {{- /*
   The old routes of a build (#33): each top-level section or taxonomy list of every language
   whose route is not the one it had before the route plan, the home page's path followed by its content folder,
-  e.g. /posts/ of content/posts/ that the permalinks put at /blog/.
+  e.g. /posts/ of content/posts/ that the permalinks put at /blog/;
+  and the glossary of each docs source, which the one glossary replaced (purl/glossary-moves.html, #39).
   Context: any page.
   Returns: a slice of dicts, each with from, the old route, and to, the route that replaced it;
     both are paths with the base path and the language prefix, starting and ending with "/".
@@ -20,5 +21,6 @@
       {{- end -}}
     {{- end -}}
   {{- end -}}
+  {{- $moves = $moves | append (partial "purl/glossary-moves.html" $site) -}}
 {{- end -}}
 {{- return $moves -}}

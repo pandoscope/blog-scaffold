@@ -1,0 +1,38 @@
+{{- /*
+  The files of a docs source's docs folder that the docs section reads (#9), from its files mounted below assets/extdocs/<name>/.
+
+  Params:
+    an entry of params.docs.sources, which docs-sources/check.html describes.
+  Returns:
+    A mapping with
+      markdown: each Markdown file, a mapping of rel, its path relative to the docs folder, e.g. "guide/install.md",
+        and resource, the mounted file;
+      others: each file of a type that the docs section publishes, a mapping of the same keys.
+    A file or folder whose name starts with a dot is left out, and so is a file of another type.
+*/ -}}
+{{- $mounted := path.Join "extdocs" .name .dir -}}
+{{- $root := printf "/%s/" $mounted -}}
+{{- /* DECISION:SCOPE — Only files of these types become resources: a content adapter fails on a media type
+  the site does not configure, such as text/x-python for a conf.py. A link to any other file points to the forge.
+  The images are every image type Hugo configures, and ICO, which config/_default/hugo.yaml configures;
+  content/docs/sources.md names them. Change the three together.
+  Alternative: configure a media type for each extension a docs folder may hold. */ -}}
+{{- $published := slice
+  "image/png" "image/jpeg" "image/gif" "image/svg+xml" "image/webp"
+  "image/avif" "image/bmp" "image/tiff" "image/heic" "image/heif" "image/vnd.microsoft.icon"
+  "application/pdf" "text/plain" "text/csv" "application/json"
+-}}
+{{- $markdown := slice -}}
+{{- $others := slice -}}
+{{- range resources.Match (printf "%s/**" $mounted) -}}
+  {{- $file := dict "rel" (strings.TrimPrefix $root .Name) "resource" . -}}
+  {{- if findRE `(^|/)\.` $file.rel -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- if eq (lower (path.Ext $file.rel)) ".md" -}}
+    {{- $markdown = $markdown | append $file -}}
+  {{- else if in $published .MediaType.Type -}}
+    {{- $others = $others | append $file -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "markdown" $markdown "others" $others -}}

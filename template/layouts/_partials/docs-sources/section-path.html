@@ -5,13 +5,16 @@
     name: the source's name, e.g. "demo".
     logical: the path relative to the source's docs folder, without ".md",
       e.g. "guide/install", "glossary/pando", or "." for the docs folder.
+    rel: the same path as the file or folder has it, e.g. "guide/install.md", "glossary/pando.md", "glossary" or ".",
+      which tells the file glossary.md from the glossary folder (#39).
   Returns:
     For the glossary folder of the docs folder and what it holds, the path below the one glossary, e.g. "glossary/pando";
-    else the path below the source's section, e.g. "demo/guide/install", and "demo" for the docs folder.
+    else the path below the source's section, e.g. "demo/guide/install", "demo/glossary" for a file glossary.md,
+    and "demo" for the docs folder.
 */ -}}
 {{- $logical := .logical -}}
 {{- $path := path.Join .name $logical -}}
-{{- if partial "docs-sources/in-glossary.html" $logical -}}
+{{- if partial "docs-sources/in-glossary.html" .rel -}}
   {{- $path = $logical -}}
 {{- end -}}
 {{- return $path -}}

@@ -260,6 +260,71 @@ class GlossaryTest(unittest.TestCase):
         )
 
 
+# A source whose docs folder holds a file glossary.md and no glossary folder, beside the demo source's glossary folder.
+OTHER_GLOSSARY_FILE = {
+    "other/docs/start.md": "# Start\n\nSee [the words](glossary.md).\n",
+    "other/docs/glossary.md": "# Words of the other tool\n\nText.\n",
+}
+
+
+class GlossaryFileTest(unittest.TestCase):
+    """A file glossary.md of a docs source is a page of that source; only a glossary folder feeds /docs/glossary/ (#39)."""
+
+    @classmethod
+    def setUpClass(cls):
+        result, out = build_sources_fixture([DEMO, OTHER], {**TREE, **OTHER_GLOSSARY_FILE})
+        if result.returncode != 0:
+            raise AssertionError(f"The fixture failed to build:\n{result.stdout}{result.stderr}")
+        cls.out = out
+
+    def page(self, url):
+        return docs_page(self.out, url)
+
+    def test_the_file_builds_below_its_source(self):
+        page = self.page("/docs/other/glossary/")
+        self.assertEqual(page["kind"], "page")
+        self.assertEqual(page["title"], "Words of the other tool")
+        self.assertIn("/docs/other/glossary/", self.page("/docs/other/")["pages"])
+
+    def test_a_link_to_the_file_resolves_below_its_source(self):
+        content = self.page("/docs/other/start/")["content"]
+        self.assertIn('<a href="/docs/other/glossary/">the words</a>', content)
+
+    def test_the_one_glossary_holds_only_the_glossary_folders(self):
+        page = self.page("/docs/glossary/")
+        self.assertEqual(page["title"], "Glossary")
+        self.assertEqual(sorted(page["pages"]), ["/docs/glossary/marked-up/", "/docs/glossary/term-a/"])
+
+
+# The home page renders the old routes of the build as purl/moves.html lists them.
+MOVES_LAYOUT = {"home.html": '{{ partial "purl/moves.html" . | jsonify }}'}
+
+# A source with neither a glossary folder nor a glossary.md.
+PLAIN = {**DEMO, "name": "plain", "title": "Plain", "weight": 9, "repo_url": "https://forge.example/acme/plain"}
+PLAIN_TREE = {"plain/docs/README.md": "# Plain\n\nText.\n"}
+
+# A source whose glossary.md builds at its own /docs/words/glossary/ (#39), which is no old route.
+WORDS = {**DEMO, "name": "words", "title": "Words", "weight": 10, "repo_url": "https://forge.example/acme/words"}
+WORDS_TREE = {"words/docs/glossary.md": "# Words\n\nText.\n"}
+
+
+class GlossaryMovesTest(unittest.TestCase):
+    """The self-healing links move each glossary page a source built before the one glossary to its term (#39)."""
+
+    @classmethod
+    def setUpClass(cls):
+        trees = {**TREE, **OTHER_GLOSSARY, **PLAIN_TREE, **WORDS_TREE}
+        result, out = build_sources_fixture([DEMO, OTHER, PLAIN, WORDS], trees, layouts=MOVES_LAYOUT)
+        if result.returncode != 0:
+            raise AssertionError(f"The fixture failed to build:\n{result.stdout}{result.stderr}")
+        cls.moves = json.loads((out / "index.html").read_text())
+
+    def test_the_glossary_of_each_source_with_a_glossary_folder_moves_to_the_one_glossary(self):
+        # A path below the old route moves to the same path below the new one: /docs/other/glossary/term-b/ to /docs/glossary/term-b/.
+        expected = [{"from": f"/docs/{name}/glossary/", "to": "/docs/glossary/"} for name in ("demo", "other")]
+        self.assertCountEqual(self.moves, expected)
+
+
 class SourceGuardTest(unittest.TestCase):
     def assert_fails_naming(self, sources, trees, *names):
         result, _ = build_sources_fixture(sources, trees)
