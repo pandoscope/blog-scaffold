@@ -6,14 +6,13 @@
     source: an entry of params.docs.sources, which docs-sources/check.html describes.
   Returns:
     nothing; adds to the section, below /docs/<name>/:
-    a page for each Markdown file of the source's docs folder;
+    a page for each Markdown file of the source's docs folder (docs-sources/files.html);
     the files of its glossary folder go below /docs/glossary/ instead, the one glossary of all sources (#33),
     each term once: docs-sources/claim-term.html, and docs-sources/add-glossary.html for the glossary's folders;
     the section page of a folder from its README.md, or titled after the folder when it has none,
     and the source's title for the docs folder itself;
     the images, PDF, text, CSV and JSON files of a folder as resources of each page of that folder and of its parent folders,
     and each image that a page names in another folder as a resource of that page (docs-sources/add-images.html).
-    A file or folder whose name starts with a dot is left out, and so is a file of another type.
   Errors:
     Fails the build when docs-sources/check.html fails,
     or the docs folder holds no Markdown file: its fetch failed or its dir is wrong,
@@ -24,31 +23,9 @@
 {{- $source := .source -}}
 {{- partial "docs-sources/check.html" $source -}}
 {{- $name := $source.name -}}
-{{- $mounted := path.Join "extdocs" $name $source.dir -}}
-{{- $root := printf "/%s/" $mounted -}}
-{{- /* DECISION:SCOPE — Only files of these types become resources: a content adapter fails on a media type
-  the site does not configure, such as text/x-python for a conf.py. A link to any other file points to the forge.
-  The images are every image type Hugo configures, and ICO, which config/_default/hugo.yaml configures;
-  content/docs/sources.md names them. Change the three together.
-  Alternative: configure a media type for each extension a docs folder may hold. */ -}}
-{{- $published := slice
-  "image/png" "image/jpeg" "image/gif" "image/svg+xml" "image/webp"
-  "image/avif" "image/bmp" "image/tiff" "image/heic" "image/heif" "image/vnd.microsoft.icon"
-  "application/pdf" "text/plain" "text/csv" "application/json"
--}}
-{{- $markdown := slice -}}
-{{- $others := slice -}}
-{{- range resources.Match (printf "%s/**" $mounted) -}}
-  {{- $file := dict "rel" (strings.TrimPrefix $root .Name) "resource" . -}}
-  {{- if findRE `(^|/)\.` $file.rel -}}
-    {{- continue -}}
-  {{- end -}}
-  {{- if eq (lower (path.Ext $file.rel)) ".md" -}}
-    {{- $markdown = $markdown | append $file -}}
-  {{- else if in $published .MediaType.Type -}}
-    {{- $others = $others | append $file -}}
-  {{- end -}}
-{{- end -}}
+{{- $files := partial "docs-sources/files.html" $source -}}
+{{- $markdown := $files.markdown -}}
+{{- $others := $files.others -}}
 {{- if not $markdown -}}
   {{- errorf "The docs source %q has no Markdown file in docs-sources/%s: fetch it with npm run fetch-docs-sources, or correct its dir" $name (path.Join $name $source.dir) -}}
 {{- end -}}

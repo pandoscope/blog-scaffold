@@ -1,0 +1,35 @@
+{{- /*
+  The old routes of the glossaries of the docs sources (#39):
+  a stamp before the one glossary at /docs/glossary/ (#33) built the glossary folder of each docs source at /docs/<name>/glossary/.
+
+  Context: a site.
+  Returns: a slice of dicts, each with from, /docs/<name>/glossary/ of a docs source whose glossary folder holds a Markdown file,
+    and to, the route of the one glossary, e.g. /docs/glossary/;
+    both are paths with the base path and the language prefix, starting and ending with "/".
+    A path below the old route moves to the same path below the new one, so a term heals to /docs/glossary/<term>/.
+    Empty when the docs section is off or builds no glossary.
+*/ -}}
+{{- /* DECISION:SCOPE — A source moves when its glossary folder holds a Markdown file now: the build cannot see the glossary
+  that a source served in an earlier release, so a source whose glossary folder is gone gets no move.
+  Alternative: a move for every source, which also claims the paths below a glossary.md's page /docs/<name>/glossary/. */ -}}
+{{- $site := . -}}
+{{- $moves := slice -}}
+{{- if $site.Params.docs.enable -}}
+  {{- with $site.GetPage "/docs/glossary" -}}
+    {{- $glossary := . -}}
+    {{- $docs := $site.GetPage "/docs" -}}
+    {{- range $site.Params.docs.sources -}}
+      {{- $source := . -}}
+      {{- $held := false -}}
+      {{- range (partial "docs-sources/files.html" $source).markdown -}}
+        {{- if partial "docs-sources/in-glossary.html" .rel -}}
+          {{- $held = true -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if $held -}}
+        {{- $moves = $moves | append (dict "from" (printf "%s%s/glossary/" $docs.RelPermalink $source.name) "to" $glossary.RelPermalink) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $moves -}}
