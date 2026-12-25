@@ -49,6 +49,17 @@ jobs:
       - name: Install the pinned Copier
         run: pipx install "copier==$(cat scripts/scaffold/copier-version)"
 
+      # The version of the yamllint hook, which checks the answers file of a blog that carries the agentic stamp too.
+      # It goes to a pipx home of its own: the runner's image brings a yamllint, which pipx install would keep as it is.
+      - name: Install the pinned yamllint
+        env:
+          PIPX_HOME: ${{ runner.temp }}/yamllint
+          PIPX_BIN_DIR: ${{ runner.temp }}/yamllint/bin
+        run: |
+          version="$(grep -A 1 'adrienverge/yamllint' .pre-commit-config.yaml | sed -n 's/^ *rev: v//p')"
+          pipx install "yamllint==$version"
+          echo "$PIPX_BIN_DIR" >> "$GITHUB_PATH"
+
       - name: Test the scaffold
         env:
           HUGO: ${{ runner.temp }}/hugo/hugo
