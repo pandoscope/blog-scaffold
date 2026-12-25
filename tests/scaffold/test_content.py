@@ -1,25 +1,13 @@
 """The example content is seeded once, the legal pages are empty placeholders, and no font file ships (#7)."""
 
 import json
-import os
 import shutil
-import subprocess
 import unittest
 
 import support
 
 FONT_SUFFIXES = {".woff", ".woff2", ".ttf", ".otf", ".eot"}
 LEGAL_PAGES = ["content/privacy.md", "content/imprint.md"]
-GIT_ENV = {
-    "GIT_AUTHOR_NAME": "Scaffold Test",
-    "GIT_AUTHOR_EMAIL": "scaffold-test@example.org",
-    "GIT_COMMITTER_NAME": "Scaffold Test",
-    "GIT_COMMITTER_EMAIL": "scaffold-test@example.org",
-}
-
-
-def git(cwd, *args):
-    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, env={**os.environ, **GIT_ENV})
 
 
 class FontTest(unittest.TestCase):
@@ -57,25 +45,25 @@ class SeededOnceTest(support.StampTestCase, unittest.TestCase):
         super().setUp()
         self.source = self.work / "scaffold"
         support.stage_scaffold(support.ROOT, self.source)
-        git(self.source, "init", "-q")
-        git(self.source, "add", "-A")
-        git(self.source, "commit", "-q", "-m", "v1")
-        git(self.source, "tag", "v1")
+        support.git(self.source, "init", "-q")
+        support.git(self.source, "add", "-A")
+        support.git(self.source, "commit", "-q", "-m", "v1")
+        support.git(self.source, "tag", "v1")
         self.blog = self.work / "blog"
         data = self.work / "answers.json"
         data.write_text(json.dumps(support.REQUIRED))
         self.run_copier("copy", "--defaults", "--quiet", "--vcs-ref", "v1", "--data-file", str(data), str(self.source), str(self.blog))
-        git(self.blog, "init", "-q")
-        git(self.blog, "add", "-A")
-        git(self.blog, "commit", "-q", "-m", "stamp")
+        support.git(self.blog, "init", "-q")
+        support.git(self.blog, "add", "-A")
+        support.git(self.blog, "commit", "-q", "-m", "stamp")
         self.untouched = (self.blog / self.UNTOUCHED).read_text()
         (self.blog / self.EDITED).write_text("---\ntitle: My own post\n---\n\nMine.\n")
         (self.blog / self.EDITED_DOCS).write_text("---\ntitle: My own docs\n---\n\nMine.\n")
         (self.blog / self.DELETED_DOCS).unlink()
         shutil.rmtree(self.blog / "content" / "series")
         (self.blog / "content" / "privacy.md").unlink()
-        git(self.blog, "add", "-A")
-        git(self.blog, "commit", "-q", "-m", "make the blog mine")
+        support.git(self.blog, "add", "-A")
+        support.git(self.blog, "commit", "-q", "-m", "make the blog mine")
         self.release_v2()
         self.run_copier("update", "--defaults", "--quiet", "--vcs-ref", "v2", "--answers-file", support.ANSWERS_FILE, cwd=self.blog)
 
@@ -95,9 +83,9 @@ class SeededOnceTest(support.StampTestCase, unittest.TestCase):
         for name in [self.EDITED_DOCS, self.DELETED_DOCS]:
             (template / name).write_text("---\ntitle: Docs of v2\n---\n")
         (template / "README-citations.md").write_text((template / "README-citations.md").read_text() + "\nA line of v2.\n")
-        git(self.source, "add", "-A")
-        git(self.source, "commit", "-q", "-m", "v2")
-        git(self.source, "tag", "v2")
+        support.git(self.source, "add", "-A")
+        support.git(self.source, "commit", "-q", "-m", "v2")
+        support.git(self.source, "tag", "v2")
 
     def test_an_edited_example_page_stays_as_the_blog_has_it(self):
         self.assertEqual((self.blog / self.EDITED).read_text(), "---\ntitle: My own post\n---\n\nMine.\n")

@@ -1,6 +1,7 @@
 """Render stamps of the scaffold with Copier, and read their files."""
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -25,6 +26,14 @@ REQUIRED = {
 }
 
 ANSWERS_FILE = ".copier-answers.blog.yml"
+
+# The identity of the commits the tests make, which a runner has none of.
+GIT_ENV = {
+    "GIT_AUTHOR_NAME": "Scaffold Test",
+    "GIT_AUTHOR_EMAIL": "scaffold-test@example.org",
+    "GIT_COMMITTER_NAME": "Scaffold Test",
+    "GIT_COMMITTER_EMAIL": "scaffold-test@example.org",
+}
 
 # The sections of blog_sections, in the order of the question, and its default.
 ALL_SECTIONS = ["posts", "series", "articles", "projects", "publications"]
@@ -54,6 +63,11 @@ def copier_run(*args: str, cwd: Path | None = None) -> subprocess.CompletedProce
         text=True,
         stdin=subprocess.DEVNULL,
     )
+
+
+def git(cwd: Path, *args: str) -> None:
+    """Run git with `args` in `cwd` with the tests' identity; raise CalledProcessError when it exits non-zero."""
+    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, env={**os.environ, **GIT_ENV})
 
 
 def questions() -> list[str]:
