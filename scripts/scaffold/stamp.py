@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -101,6 +102,25 @@ def stage_scaffold(root: Path, stage: Path) -> None:
         shutil.copy2(source, target)
 
 
+def answers_document(answers: dict) -> str:
+    """Return `answers` as a data file that Copier reads back as given.
+
+    Copier reads it as YAML. JSON is YAML, so no YAML writer is needed, with one exception:
+    JSON escapes a character beyond U+FFFF as a surrogate pair, which YAML reads as two surrogates.
+    So such a character is written as itself. Every other one that is not printable ASCII stays escaped,
+    since YAML refuses some of them, or folds them into a space, when they are written as themselves.
+
+    Params:
+        answers: the answers to Copier's questions.
+    Returns:
+        The document, to be written as UTF-8.
+    Errors:
+        TypeError when an answer has no JSON form.
+    """
+    document = json.dumps(answers, ensure_ascii=False)
+    return re.sub("[\x7f-\uffff]", lambda found: f"\\u{ord(found[0]):04x}", document)
+
+
 def render_stamp(dest: Path, answers: dict, copier: str, root: Path = ROOT) -> None:
     """Render the scaffold of `root` into `dest` with `answers`, as `copier copy` does.
 
@@ -117,9 +137,8 @@ def render_stamp(dest: Path, answers: dict, copier: str, root: Path = ROOT) -> N
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / "scaffold"
         stage_scaffold(root, stage)
-        # JSON is YAML, so Copier reads the answers without a YAML writer here.
         data_file = Path(tmp) / "answers.json"
-        data_file.write_text(json.dumps(answers))
+        data_file.write_text(answers_document(answers), encoding="utf-8")
         command = [copier, "copy", "--defaults", "--quiet", "--data-file", str(data_file), str(stage), str(dest)]
         result = subprocess.run(command, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if result.returncode != 0:
