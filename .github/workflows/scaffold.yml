@@ -49,6 +49,15 @@ jobs:
       - name: Install the pinned Copier
         run: pipx install "copier==$(cat scripts/scaffold/copier-version)"
 
+      # The version that the yamllint hook of .pre-commit-config.yaml pins, for
+      # the test of the answers file. The runner carries a yamllint of its own,
+      # which pipx cannot replace, so this one gets a pipx home and first place on the path.
+      - name: Install the pinned yamllint
+        run: |
+          rev="$(awk '/adrienverge\/yamllint/ { getline; print $2 }' .pre-commit-config.yaml)"
+          PIPX_HOME="$RUNNER_TEMP/pipx" PIPX_BIN_DIR="$RUNNER_TEMP/pipx-bin" pipx install "yamllint==${rev#v}"
+          echo "$RUNNER_TEMP/pipx-bin" >> "$GITHUB_PATH"
+
       - name: Test the scaffold
         env:
           HUGO: ${{ runner.temp }}/hugo/hugo

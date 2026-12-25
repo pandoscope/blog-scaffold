@@ -1,2 +1,17 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-{{ _copier_answers|to_nice_yaml -}}
+{#-
+  DECISION:IFACE — A list is indented below its key with one space after each hyphen,
+  the form that the .yamllint.yaml of the agentic template passes (#34).
+  to_nice_yaml writes a list at the margin of its key, so each list answer is dumped with two spaces and moved two spaces in.
+  Only a line feed starts a line to move, and an empty line stays empty:
+  the indent filter would also split a value on U+2028 and so change the answer.
+  A list inside a docs source would stay at the margin of its own key; no key that the scaffold reads holds one.
+  Alternative: flow style, which puts the list of docs sources on one line.
+#}
+{%- for name, answer in _copier_answers|dictsort %}
+{%- if answer is sequence and answer is not string %}
+{{ {name: answer}|to_nice_yaml(indent=2)|trim|regex_replace('\n(?=.)', '\n  ') }}
+{%- else %}
+{{ {name: answer}|to_nice_yaml|trim }}
+{%- endif %}
+{%- endfor %}
