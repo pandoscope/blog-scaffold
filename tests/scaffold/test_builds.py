@@ -342,7 +342,6 @@ class LanguageSubdirectoryBuildTest(BuildTestCase, unittest.TestCase):
         self.assertTrue(headers.is_file(), headers)
         self.assertIn("X-Content-Type-Options: nosniff", headers.read_text())
 
-    @unittest.expectedFailure
     def test_the_404_page_at_the_publish_root_is_the_default_languages_and_carries_the_map(self):
         for hosting in ["netlify", "static"]:
             with self.subTest(hosting=hosting):

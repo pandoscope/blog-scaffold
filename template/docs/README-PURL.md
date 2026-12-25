@@ -25,6 +25,7 @@ The ID is the page's normalized DOI, or a date-based ID with random bits.
 4. **A static redirect page per ID** at `<parent path><id>/`, written by `layouts/_partials/purl/publish-id-pages.html`
 5. **The 404 page** (`layouts/_partials/hooks/head-end/purl-heal.html`):
    carries the map and `assets/js/purl/heal-page.ts`, which sends a stale URL on in the browser.
+   With the default language in a subdirectory, `layouts/home.notfound.html` writes that language's page to the publish root too.
 6. **The Netlify function** (`netlify/functions/purl-resolver.ts`, on `netlify/purl-handler.ts`):
    answers a stale URL with a 301, from the `purls.json` of its own build.
 7. **The Netlify rules** (`_redirects`, written by `layouts/index.redirects`):

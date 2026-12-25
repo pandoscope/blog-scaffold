@@ -92,7 +92,6 @@ class NetlifyTest(support.StampTestCase, unittest.TestCase):
         site_package = json.loads((self.site / "package.json").read_text())
         self.assertEqual([name for name in declared(site_package).get("dependencies", {}) if "netlify" in name], [])
 
-    @unittest.expectedFailure
     def test_the_home_writes_headers_and_redirects(self):
         outputs = home_outputs((self.site / "config" / "_default" / "hugo.yaml").read_text())
         self.assertEqual(outputs, ["HTML", "headers", "redirects", "backlinks", "purlmap", "LLM", "notfound"])
@@ -128,7 +127,6 @@ class StaticTest(support.StampTestCase, unittest.TestCase):
     def test_imports_no_netlify_module(self):
         self.assertNotIn(NETLIFY_MODULE, (self.site / "config" / "_default" / "module.yaml").read_text())
 
-    @unittest.expectedFailure
     def test_the_home_writes_no_netlify_files(self):
         outputs = home_outputs((self.site / "config" / "_default" / "hugo.yaml").read_text())
         self.assertEqual(outputs, ["HTML", "backlinks", "purlmap", "LLM", "notfound"])
