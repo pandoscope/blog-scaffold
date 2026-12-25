@@ -96,7 +96,6 @@ def commit_stamp(site):
 class CleanTreeBuildTest(BuildTestCase, unittest.TestCase):
     """A build leaves nothing in the stamp's working tree that git reports (#31)."""
 
-    @unittest.expectedFailure
     def test_git_status_is_empty_after_the_build_of_a_fresh_stamp(self):
         site = self.build(commit_stamp)
         status = subprocess.run(
