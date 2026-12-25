@@ -1,0 +1,31 @@
+The differences of template/layouts/_partials/jsonld/article.html
+from layouts/_partials/jsonld/article.html of modules/blox (#28):
+the author of an article's JSON-LD is typed by the site's identity type,
+an Organization on an organisation's site and a Person on a person's,
+where the module types every author as a Person.
+scripts/scaffold/blox_layouts.py applies this patch; the scaffold's README says how to write it again.
+
+--- a/layouts/_partials/jsonld/article.html
++++ b/layouts/_partials/jsonld/article.html
+@@ -9,6 +9,12 @@
+ {{ end }}
+ 
+ {{ $author := partial "functions/get_author_name" $page }}
++{{/*
++  DECISION:SCOPE — The author's type follows the site's identity type, as #28 asks, not the author's profile,
++  so a person's profile on an organisation's site is typed Organization too.
++  Alternative: type each author by its profile, with Organization for the owner's alone.
++*/}}
++{{ $author_type := cond (eq site.Params.hugoblox.identity.type "organization") "Organization" "Person" }}
+ {{ $branding := partialCached "functions/get_branding" $page "branding" }}
+ {{ $publisher := $branding.organization }}
+ {{ $logo_url := partial "functions/get_logo_url" $page -}}
+@@ -31,7 +37,7 @@
+   "dateModified": {{ $page.Lastmod.Format "2006-01-02T15:04:05Z07:00" }},
+   {{with $author}}
+   "author": {
+-    "@type": "Person",
++    "@type": {{$author_type}},
+     "name": {{.}}
+   },
+   {{end}}

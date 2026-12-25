@@ -155,7 +155,6 @@ class AuthorTypeBuildTest(BuildTestCase, unittest.TestCase):
                 self.assertNotEqual(authors, [])
                 self.assertEqual(authors, [expected] * len(authors))
 
-    @unittest.expectedFailure
     def test_the_author_of_an_organisation_is_an_organization(self):
         author = {"@type": "Organization", "name": "Pando Collective"}
         self.assert_authors(author, blog_author="Pando Collective", blog_identity_type="organization")
