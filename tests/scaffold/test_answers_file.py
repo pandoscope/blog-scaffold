@@ -32,7 +32,6 @@ class AnswersFileTestCase(support.StampTestCase):
 
 
 class NewStampTest(AnswersFileTestCase, unittest.TestCase):
-    @unittest.expectedFailure
     def test_yamllint_passes_the_answers_file_with_list_answers(self):
         self.assert_yamllint_passes(self.stamp(**ANSWERS))
 
@@ -72,7 +71,6 @@ class UpdateTest(AnswersFileTestCase, unittest.TestCase):
         result = support.copier_run(*args, cwd=cwd)
         self.assertEqual(result.returncode, 0, f"copier {args} failed:\n{result.stdout}{result.stderr}")
 
-    @unittest.expectedFailure
     def test_an_update_keeps_the_answers_and_writes_them_as_yamllint_wants(self):
         self.assertIn("\n-   branch: main\n    dir: docs\n", (self.blog / support.ANSWERS_FILE).read_text())
         params = (self.blog / self.PARAMS).read_text()
