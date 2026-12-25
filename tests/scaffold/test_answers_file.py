@@ -45,7 +45,6 @@ def assert_passes_yamllint(test: unittest.TestCase, path: Path):
 
 
 class AnswersFileYamllintTest(support.StampTestCase, unittest.TestCase):
-    @unittest.expectedFailure
     def test_a_stamp_with_docs_sources_and_sections_passes_yamllint(self):
         stamp = self.stamp(blog_docs=True, blog_docs_sources=DOCS_SOURCES, blog_sections=support.ALL_SECTIONS)
         assert_passes_yamllint(self, stamp / support.ANSWERS_FILE)
@@ -95,7 +94,6 @@ class UpdateOfOldAnswersTest(support.StampTestCase, unittest.TestCase):
         result = support.copier_run(*args, cwd=cwd)
         self.assertEqual(result.returncode, 0, f"copier {args} failed:\n{result.stdout}{result.stderr}")
 
-    @unittest.expectedFailure
     def test_the_update_keeps_the_old_answers_and_writes_a_file_that_passes_yamllint(self):
         self.assertIn("blog_docs_sources:\n-   branch: main\n", self.old_answers)
         self.assertIn("blog_sections:\n- publications\n", self.old_answers)

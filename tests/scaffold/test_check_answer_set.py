@@ -54,7 +54,6 @@ class CheckAnswerSetTest(support.StampTestCase, unittest.TestCase):
     def stamp(self):
         return self.work / "check" / "stamp"
 
-    @unittest.expectedFailure
     def test_renders_the_answer_set_and_runs_npm_ci_npm_test_and_npm_run_build_in_the_stamp(self):
         result, calls = self.check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
