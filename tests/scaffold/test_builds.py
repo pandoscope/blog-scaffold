@@ -22,24 +22,25 @@ def run(command: list[str], cwd, env: dict | None = None) -> subprocess.Complete
 
 
 class BuildTestCase(support.StampTestCase):
-    def build(self, prepare=None, name="stamp", **answers):
+    def build(self, prepare=None, name="stamp", env=None, **answers):
         """Render a stamp with `answers`, install its packages and run its `npm run build` with the pinned Hugo; return the stamp.
 
         `prepare`, when given, is called with the stamp's directory before the build, to add pages of a test.
         `name` names the stamp's directory, so that one test can build several stamps.
+        `env`, when given, holds variables set for the build on top of this process's environment.
         """
-        site, result = self.run_build(prepare, name, **answers)
+        site, result = self.run_build(prepare, name, env, **answers)
         self.assertEqual(result.returncode, 0, f"npm run build failed in a stamp of {answers}:\n{result.stdout}{result.stderr}")
         return site
 
     def failed_build(self, prepare=None, name="stamp", **answers) -> str:
         """Build a stamp as `build` does, expecting `npm run build` to fail; return its output."""
-        _, result = self.run_build(prepare, name, **answers)
+        _, result = self.run_build(prepare, name, None, **answers)
         self.assertNotEqual(result.returncode, 0, f"npm run build passed in a stamp of {answers}:\n{result.stdout}")
         return result.stdout + result.stderr
 
-    def run_build(self, prepare, name, **answers):
-        """Render a stamp, install its packages and run its `npm run build`; return the stamp and the build's process."""
+    def run_build(self, prepare, name, env, **answers):
+        """Render a stamp, install its packages and run its `npm run build` under `env`; return the stamp and the build's process."""
         site = self.stamp(name, **answers)
         if prepare:
             prepare(site)
@@ -49,7 +50,7 @@ class BuildTestCase(support.StampTestCase):
         path = {"PATH": f"{os.path.dirname(hugo)}{os.pathsep}{os.environ['PATH']}"}
         install = run([npm, "ci", "--no-audit", "--no-fund"], site, path)
         self.assertEqual(install.returncode, 0, f"npm ci failed in a stamp of {answers}:\n{install.stdout}{install.stderr}")
-        return site, run([npm, "run", "build"], site, path)
+        return site, run([npm, "run", "build"], site, {**(env or {}), **path})
 
 
 class DefaultBuildTest(BuildTestCase, unittest.TestCase):
@@ -324,6 +325,23 @@ class LanguagesBuildTest(BuildTestCase, unittest.TestCase):
         public = self.build(blog_languages="en-us, de-de") / "public"
         self.assertTrue((public / "index.html").is_file())
         self.assertTrue((public / "de" / "index.html").is_file())
+
+
+class LanguageSubdirectoryBuildTest(BuildTestCase, unittest.TestCase):
+    """A stamp built with the default language in a subdirectory serves the files a host reads at the publish root (#19)."""
+
+    def build_in_subdirectory(self, **answers):
+        """Build a stamp of `answers` and two languages, each in a subdirectory; return its publish root."""
+        env = {"HUGO_DEFAULTCONTENTLANGUAGEINSUBDIR": "true"}
+        public = self.build(env=env, blog_languages="en-us, de-de", **answers) / "public"
+        self.assertTrue((public / "en" / "index.html").is_file())
+        return public
+
+    @unittest.expectedFailure
+    def test_the_headers_of_a_netlify_stamp_are_at_the_publish_root(self):
+        headers = self.build_in_subdirectory(blog_hosting="netlify") / "_headers"
+        self.assertTrue(headers.is_file(), headers)
+        self.assertIn("X-Content-Type-Options: nosniff", headers.read_text())
 
 
 if __name__ == "__main__":
