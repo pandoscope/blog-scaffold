@@ -49,6 +49,13 @@ jobs:
       - name: Install the pinned Copier
         run: pipx install "copier==$(cat scripts/scaffold/copier-version)"
 
+      # The version that the yamllint hook of .pre-commit-config.yaml pins, for
+      # the test of the answers file; --force puts it over any yamllint of the runner.
+      - name: Install the pinned yamllint
+        run: |
+          rev="$(awk '/adrienverge\/yamllint/ { getline; print $2 }' .pre-commit-config.yaml)"
+          pipx install --force "yamllint==${rev#v}"
+
       - name: Test the scaffold
         env:
           HUGO: ${{ runner.temp }}/hugo/hugo
