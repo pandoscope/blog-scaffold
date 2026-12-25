@@ -1,2 +1,4 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-{{ _copier_answers|to_nice_yaml -}}
+{#- to_nice_yaml writes a top-level list at the left margin; the yamllint of the agentic template wants it below its key.
+    So each item and each continuation line moves two spaces to the right, with one space after a hyphen (#34). #}
+{{ _copier_answers | to_nice_yaml(indent=2) | regex_replace('(?m)^(?=- |  )', '  ') -}}
