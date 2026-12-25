@@ -3,6 +3,8 @@
 /hugo_stats.json
 /public/
 /resources/
+# Hugo's js.Build writes it for the editor
+/assets/jsconfig.json
 .DS_Store
 node_modules/
 
