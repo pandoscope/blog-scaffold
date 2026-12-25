@@ -13,7 +13,11 @@ import support
 from blox_layouts import PATCHES, BloxError, differences, fetch_module, generate, pinned_version
 
 # The layouts of template/ generated from modules/blox, each from the patch at its path below PATCHES.
-GENERATED = ["layouts/_partials/page_author_card.html", "layouts/single.html"]
+GENERATED = [
+    "layouts/_partials/jsonld/article.html",
+    "layouts/_partials/page_author_card.html",
+    "layouts/single.html",
+]
 
 MODULE_FILE = "{{ define \"main\" }}\n<h1>{{ .Title }}</h1>\n<div>{{ .Content }}</div>\n{{ end }}\n"
 

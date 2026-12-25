@@ -4,6 +4,7 @@ Needs Copier, the pinned Hugo ($HUGO), npm and Go, as the reference build does.
 """
 
 import base64
+import json
 import os
 import re
 import subprocess
@@ -11,6 +12,7 @@ import unittest
 
 import support
 from build import check_hugo, find_hugo, find_npm, pinned_hugo_version
+from extract import jsonld
 
 
 def run(command: list[str], cwd, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -123,6 +125,42 @@ class AddressBuildTest(BuildTestCase, unittest.TestCase):
 
         page = (self.build(add_page, blog_author="Pando Collective") / "public" / "address" / "index.html").read_text()
         self.assertIn("Pando Collective<br>", page)
+
+
+def authors_of(public, route: str) -> list[dict]:
+    """Return the author of each JSON-LD block that names one, on the built pages under `route` of `public`."""
+    pages = [json.loads(blocks) for name, blocks in jsonld(public).items() if name.startswith(f"jsonld/{route}/")]
+    return [block["author"] for blocks in pages for block in blocks if "author" in block]
+
+
+def add_project_page(site):
+    """Add a project that is a page of its own to the stamp.
+
+    The example project is a term page, which modules/blox types as a collection, without an author.
+    """
+    page = site / "content" / "projects" / "a-tool"
+    page.mkdir(parents=True)
+    (page / "index.md").write_text("---\ntitle: A tool\ndate: 2024-01-01\n---\n\nText.\n")
+
+
+class AuthorTypeBuildTest(BuildTestCase, unittest.TestCase):
+    """The JSON-LD types the author of a post, a project and a publication by the site's identity type (#28)."""
+
+    def assert_authors(self, expected: dict, **answers):
+        """Build a stamp of every section with `answers`; assert that each section's articles name `expected` as their author."""
+        public = self.build(add_project_page, blog_sections=support.ALL_SECTIONS, **answers) / "public"
+        for route in ["blog", "projects", "publications"]:
+            with self.subTest(route=route):
+                authors = authors_of(public, route)
+                self.assertNotEqual(authors, [])
+                self.assertEqual(authors, [expected] * len(authors))
+
+    def test_the_author_of_an_organisation_is_an_organization(self):
+        author = {"@type": "Organization", "name": "Pando Collective"}
+        self.assert_authors(author, blog_author="Pando Collective", blog_identity_type="organization")
+
+    def test_the_author_of_a_person_is_a_person(self):
+        self.assert_authors({"@type": "Person", "name": "Pando"}, blog_identity_type="person")
 
 
 class FunctionPackageTest(support.StampTestCase, unittest.TestCase):
