@@ -1,0 +1,7 @@
+{{- /*
+  Returns true when the language being built is the default one and sits in a subdirectory.
+  A file that a host reads at the publish root then needs a copy there (#19).
+*/ -}}
+{{- $isDefault := eq site.Language.Name hugo.Sites.Default.Language.Name -}}
+{{- $inSubdirectory := ne site.Home.RelPermalink ("" | relURL) -}}
+{{- return (and $isDefault $inSubdirectory) -}}

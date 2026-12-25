@@ -7,6 +7,13 @@
 imports:
 {%- if blog_hosting == 'netlify' %}
   - path: github.com/HugoBlox/kit/modules/integrations/netlify
+    # A list of mounts replaces the module's own, which its config.yaml lists, so the first one restates that list.
+    # The second mounts the module's _headers template once more, as a partial for layouts/home.rootheaders (#19).
+    mounts:
+      - source: src/layouts
+        target: layouts
+      - source: src/layouts/index.headers
+        target: layouts/_partials/netlify/headers.headers
 {%- endif %}
   - path: github.com/HugoBlox/kit/modules/blox
 

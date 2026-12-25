@@ -100,8 +100,9 @@ permalinks:
 {%- endif %}
 disableAliases: false
 outputs:
-  # On Netlify, the home also writes the _headers of the Netlify module and the rules of _redirects.
-  home: [HTML, {% if blog_hosting == 'netlify' %}headers, redirects, {% endif %}backlinks, purlmap, LLM]
+  # On Netlify, the home also writes the _headers of the Netlify module and the rules of _redirects;
+  # rootheaders is the copy of _headers at the publish root.
+  home: [HTML, {% if blog_hosting == 'netlify' %}headers, rootheaders, redirects, {% endif %}backlinks, purlmap, LLM, notfound]
   section: [HTML, RSS]
 imaging:
   resampleFilter: lanczos
@@ -152,17 +153,36 @@ mediaTypes:
     delimiter: ""
     suffixes: [""]
 outputFormats:
-  # purls.json and _redirects go to the publish root, where the Netlify function imports the one
-  # and Netlify reads the other, also when the language sits in a subdirectory.
+  # purls.json, _redirects and _headers go to the publish root, where the Netlify function imports the first
+  # and Netlify reads the others, also when the language sits in a subdirectory.
   purlmap:
     mediaType: "application/json"
     baseName: "purls"
     isPlainText: true
     root: true
+  # The 404 page at the publish root when the default language sits in a subdirectory (layouts/home.notfound.html).
+  # DECISION:ARCH — An output format of the home renders Hugo's 404 page a second time, since Hugo fixes that page's path.
+  # Alternative: a step after hugo that copies <language>/404.html, which a plain run of hugo would miss.
+  notfound:
+    mediaType: "text/html"
+    baseName: "404"
+    isHTML: true
+    notAlternative: true
+    root: true
   # The Netlify module defines this format; root is the one setting added.
   redirects:
     mediaType: "text/netlify"
     baseName: "_redirects"
+    isPlainText: true
+    notAlternative: true
+    root: true
+  # The _headers at the publish root when the default language sits in a subdirectory (layouts/home.rootheaders).
+  # DECISION:ARCH — A second output format renders the module's _headers template at the publish root,
+  # so each language still writes its own _headers.
+  # Alternative: root: true on the module's format headers, by which all languages write one file and the last one wins.
+  rootheaders:
+    mediaType: "text/netlify"
+    baseName: "_headers"
     isPlainText: true
     notAlternative: true
     root: true

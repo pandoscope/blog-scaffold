@@ -21,25 +21,38 @@ def run(command: list[str], cwd, env: dict | None = None) -> subprocess.Complete
     )
 
 
+def add_security_per_language(site):
+    """Give each language of a stamp of en-us and de-de its own params.hugoblox.security, so that their _headers differ."""
+    languages = site / "config" / "_default" / "languages.yaml"
+    text = languages.read_text()
+    for weight, security in [("1", """csp: {policy: "default-src 'self'"}"""), ("2", "frame_options: deny")]:
+        line = f"  weight: {weight}\n"
+        if line not in text:
+            raise ValueError(f"No line={line!r} in languages={languages}")
+        text = text.replace(line, f"{line}  params: {{hugoblox: {{security: {{{security}}}}}}}\n")
+    languages.write_text(text)
+
+
 class BuildTestCase(support.StampTestCase):
-    def build(self, prepare=None, name="stamp", **answers):
+    def build(self, prepare=None, name="stamp", env=None, **answers):
         """Render a stamp with `answers`, install its packages and run its `npm run build` with the pinned Hugo; return the stamp.
 
         `prepare`, when given, is called with the stamp's directory before the build, to add pages of a test.
         `name` names the stamp's directory, so that one test can build several stamps.
+        `env`, when given, holds variables set for the build on top of this process's environment.
         """
-        site, result = self.run_build(prepare, name, **answers)
+        site, result = self.run_build(prepare, name, env, **answers)
         self.assertEqual(result.returncode, 0, f"npm run build failed in a stamp of {answers}:\n{result.stdout}{result.stderr}")
         return site
 
     def failed_build(self, prepare=None, name="stamp", **answers) -> str:
         """Build a stamp as `build` does, expecting `npm run build` to fail; return its output."""
-        _, result = self.run_build(prepare, name, **answers)
+        _, result = self.run_build(prepare, name, None, **answers)
         self.assertNotEqual(result.returncode, 0, f"npm run build passed in a stamp of {answers}:\n{result.stdout}")
         return result.stdout + result.stderr
 
-    def run_build(self, prepare, name, **answers):
-        """Render a stamp, install its packages and run its `npm run build`; return the stamp and the build's process."""
+    def run_build(self, prepare, name, env, **answers):
+        """Render a stamp, install its packages and run its `npm run build` under `env`; return the stamp and the build's process."""
         site = self.stamp(name, **answers)
         if prepare:
             prepare(site)
@@ -49,7 +62,7 @@ class BuildTestCase(support.StampTestCase):
         path = {"PATH": f"{os.path.dirname(hugo)}{os.pathsep}{os.environ['PATH']}"}
         install = run([npm, "ci", "--no-audit", "--no-fund"], site, path)
         self.assertEqual(install.returncode, 0, f"npm ci failed in a stamp of {answers}:\n{install.stdout}{install.stderr}")
-        return site, run([npm, "run", "build"], site, path)
+        return site, run([npm, "run", "build"], site, {**(env or {}), **path})
 
 
 class DefaultBuildTest(BuildTestCase, unittest.TestCase):
@@ -340,6 +353,50 @@ class LanguagesBuildTest(BuildTestCase, unittest.TestCase):
         public = self.build(blog_languages="en-us, de-de") / "public"
         self.assertTrue((public / "index.html").is_file())
         self.assertTrue((public / "de" / "index.html").is_file())
+
+    def test_with_the_default_language_at_the_root_each_language_writes_its_own_headers(self):
+        public = self.build(add_security_per_language, blog_languages="en-us, de-de", blog_hosting="netlify") / "public"
+        headers = (public / "_headers").read_text()
+        self.assertIn("default-src 'self'", headers)
+        self.assertNotIn("X-Frame-Options: DENY", headers)
+        self.assertTrue((public / "de" / "_headers").is_file(), public)
+        self.assertIn("X-Frame-Options: DENY", (public / "de" / "_headers").read_text())
+
+
+class LanguageSubdirectoryBuildTest(BuildTestCase, unittest.TestCase):
+    """A stamp built with the default language in a subdirectory serves the files a host reads at the publish root (#19)."""
+
+    def build_in_subdirectory(self, prepare=None, **answers):
+        """Build a stamp of `answers` and two languages, each in a subdirectory; return its publish root.
+
+        `prepare`, when given, is called with the stamp's directory before the build.
+        """
+        env = {"HUGO_DEFAULTCONTENTLANGUAGEINSUBDIR": "true"}
+        public = self.build(prepare, env=env, blog_languages="en-us, de-de", **answers) / "public"
+        self.assertTrue((public / "en" / "index.html").is_file())
+        return public
+
+    def test_the_headers_of_a_netlify_stamp_are_at_the_publish_root(self):
+        public = self.build_in_subdirectory(add_security_per_language, blog_hosting="netlify")
+        self.assertTrue((public / "_headers").is_file(), public)
+        headers = (public / "_headers").read_text()
+        self.assertIn("default-src 'self'", headers)
+        self.assertEqual(headers, (public / "en" / "_headers").read_text())
+        self.assertNotEqual(headers, (public / "de" / "_headers").read_text())
+
+    def test_the_404_page_at_the_publish_root_is_the_default_languages_and_carries_the_map(self):
+        for hosting in ["netlify", "static"]:
+            with self.subTest(hosting=hosting):
+                public = self.build_in_subdirectory(name=hosting, blog_hosting=hosting)
+                self.assertTrue((public / "404.html").is_file(), public)
+                page = (public / "404.html").read_text()
+                self.assertEqual(page, (public / "en" / "404.html").read_text())
+                self.assertNotEqual(page, (public / "de" / "404.html").read_text())
+                carried = re.search(r"<script[^>]*\bid=[\"']?purl-map\b[^>]*>(.*?)</script>", page, re.S)
+                self.assertIsNotNone(carried, page)
+                purls = json.loads((public / "purls.json").read_text())
+                self.assertNotEqual(purls["entries"], [])
+                self.assertEqual(json.loads(carried.group(1)), purls)
 
 
 if __name__ == "__main__":

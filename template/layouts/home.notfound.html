@@ -1,0 +1,10 @@
+{{- /*
+  404.html at the publish root (outputFormats.notfound.root), where a static host reads it (#19).
+  Hugo writes the 404 page of a language in a subdirectory below that subdirectory, whatever the output format says,
+  so the home of the default language writes a copy: the empty layout name renders the page with its own layout.
+  With the default language at the root, Hugo's own 404 page is there already;
+  this template then renders nothing, and Hugo writes no file for an empty output.
+*/ -}}
+{{- if partial "default-in-subdirectory.html" . -}}
+  {{- (site.GetPage "/404").Render "" -}}
+{{- end -}}

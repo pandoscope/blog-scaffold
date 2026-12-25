@@ -94,7 +94,7 @@ class NetlifyTest(support.StampTestCase, unittest.TestCase):
 
     def test_the_home_writes_headers_and_redirects(self):
         outputs = home_outputs((self.site / "config" / "_default" / "hugo.yaml").read_text())
-        self.assertEqual(outputs, ["HTML", "headers", "redirects", "backlinks", "purlmap", "LLM"])
+        self.assertEqual(outputs, ["HTML", "headers", "rootheaders", "redirects", "backlinks", "purlmap", "LLM", "notfound"])
 
 
 class StaticTest(support.StampTestCase, unittest.TestCase):
@@ -129,7 +129,7 @@ class StaticTest(support.StampTestCase, unittest.TestCase):
 
     def test_the_home_writes_no_netlify_files(self):
         outputs = home_outputs((self.site / "config" / "_default" / "hugo.yaml").read_text())
-        self.assertEqual(outputs, ["HTML", "backlinks", "purlmap", "LLM"])
+        self.assertEqual(outputs, ["HTML", "backlinks", "purlmap", "LLM", "notfound"])
 
     def test_keeps_the_pinned_hugo_version(self):
         self.assertRegex((self.site / "hugoblox.yaml").read_text(), r"hugo_version: '\d+\.\d+\.\d+'")
