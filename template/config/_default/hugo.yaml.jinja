@@ -152,17 +152,26 @@ mediaTypes:
     delimiter: ""
     suffixes: [""]
 outputFormats:
-  # purls.json and _redirects go to the publish root, where the Netlify function imports the one
-  # and Netlify reads the other, also when the language sits in a subdirectory.
+  # purls.json, _redirects and _headers go to the publish root, where the Netlify function imports the first
+  # and Netlify reads the others, also when the language sits in a subdirectory.
   purlmap:
     mediaType: "application/json"
     baseName: "purls"
     isPlainText: true
     root: true
-  # The Netlify module defines this format; root is the one setting added.
+  # The Netlify module defines the formats redirects and headers; root is the one setting added.
   redirects:
     mediaType: "text/netlify"
     baseName: "_redirects"
+    isPlainText: true
+    notAlternative: true
+    root: true
+  # DECISION:SCOPE — Every language writes the one _headers at the publish root, and the last language wins:
+  # it matters only to a site that sets params.hugoblox.security per language, which the scaffold does not.
+  # Alternative: a copy of the module's index.headers that writes for the default language only.
+  headers:
+    mediaType: "text/netlify"
+    baseName: "_headers"
     isPlainText: true
     notAlternative: true
     root: true

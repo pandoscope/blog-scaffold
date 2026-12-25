@@ -337,7 +337,6 @@ class LanguageSubdirectoryBuildTest(BuildTestCase, unittest.TestCase):
         self.assertTrue((public / "en" / "index.html").is_file())
         return public
 
-    @unittest.expectedFailure
     def test_the_headers_of_a_netlify_stamp_are_at_the_publish_root(self):
         headers = self.build_in_subdirectory(blog_hosting="netlify") / "_headers"
         self.assertTrue(headers.is_file(), headers)
