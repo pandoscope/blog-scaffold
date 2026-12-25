@@ -7,7 +7,6 @@ import support
 
 
 class RenderStampTest(support.StampTestCase, unittest.TestCase):
-    @unittest.expectedFailure
     def test_a_title_with_an_emoji_renders_and_the_answers_file_holds_it(self):
         # JSON can spell this character as a surrogate pair, which YAML reads as two surrogates.
         title = "Blog \U0001F600"
