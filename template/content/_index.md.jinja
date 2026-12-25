@@ -40,7 +40,9 @@ sections:
         text: 'View All Research'
         link: 'publications/'
     design:
-      view: grid
+{#- DECISION:SCOPE — The citation view, the theme's list of publications, which links each title to the publication's page.
+    Alternative: article-grid, whose cards link a publication that has an external_link to that link alone (#15). #}
+      view: citation
       fill_image: false
       columns: 1
 {% endif %}---
