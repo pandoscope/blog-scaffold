@@ -57,7 +57,7 @@ class CheckAnswerSetTest(support.StampTestCase, unittest.TestCase):
     def test_renders_the_answer_set_and_runs_npm_ci_npm_test_and_npm_run_build_in_the_stamp(self):
         result, calls = self.check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("blog_sections:\n- publications", (self.stamp / support.ANSWERS_FILE).read_text())
+        self.assertIn("blog_sections:\n  - publications", (self.stamp / support.ANSWERS_FILE).read_text())
         self.assertEqual([call["args"] for call in calls], [["ci", "--no-audit", "--no-fund"], ["test"], ["run", "build"]])
         self.assertEqual({call["cwd"] for call in calls}, {str(self.stamp)})
 
