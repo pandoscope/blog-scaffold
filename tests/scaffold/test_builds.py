@@ -342,6 +342,21 @@ class LanguageSubdirectoryBuildTest(BuildTestCase, unittest.TestCase):
         self.assertTrue(headers.is_file(), headers)
         self.assertIn("X-Content-Type-Options: nosniff", headers.read_text())
 
+    @unittest.expectedFailure
+    def test_the_404_page_at_the_publish_root_is_the_default_languages_and_carries_the_map(self):
+        for hosting in ["netlify", "static"]:
+            with self.subTest(hosting=hosting):
+                public = self.build_in_subdirectory(name=hosting, blog_hosting=hosting)
+                self.assertTrue((public / "404.html").is_file(), public)
+                page = (public / "404.html").read_text()
+                self.assertEqual(page, (public / "en" / "404.html").read_text())
+                self.assertNotEqual(page, (public / "de" / "404.html").read_text())
+                carried = re.search(r"<script[^>]*\bid=[\"']?purl-map\b[^>]*>(.*?)</script>", page, re.S)
+                self.assertIsNotNone(carried, page)
+                purls = json.loads((public / "purls.json").read_text())
+                self.assertNotEqual(purls["entries"], [])
+                self.assertEqual(json.loads(carried.group(1)), purls)
+
 
 if __name__ == "__main__":
     unittest.main()
