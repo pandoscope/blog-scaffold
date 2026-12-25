@@ -233,6 +233,22 @@ class SectionBuildTest(BuildTestCase, unittest.TestCase):
         self.assertEqual(links_into(public, ["articles", "projects", "publications"]), [])
 
 
+class PublicationsBlockBuildTest(BuildTestCase, unittest.TestCase):
+    """The home page's publications block lists the featured publications (#15)."""
+
+    def test_the_block_lists_the_featured_thesis_with_a_link_to_its_page(self):
+        site, result = self.run_build(None, "stamp", blog_sections=["publications"])
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertNotIn("Failed to locate view", output)
+        home = (site / "public" / "index.html").read_text()
+        # The build is minified: an attribute value without spaces carries no quotes.
+        block = re.search(r'<section id="?publications[" ].*?</section>', home, re.S)
+        self.assertIsNotNone(block, home)
+        self.assertIn("An Example Thesis", block.group(0))
+        self.assertRegex(block.group(0), r'href="?/publications/example-thesis-2013--10\.5555-example\.12345678/[" >]')
+
+
 # A PNG image of one pixel.
 PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
 
