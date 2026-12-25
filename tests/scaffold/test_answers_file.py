@@ -51,6 +51,14 @@ class AnswersFileYamllintTest(support.StampTestCase, unittest.TestCase):
         assert_passes_yamllint(self, stamp / support.ANSWERS_FILE)
 
 
+class AnswersFileValuesTest(support.StampTestCase, unittest.TestCase):
+    def test_a_line_separator_in_a_docs_source_stays_in_the_answers_file(self):
+        # U+2028 breaks a line for Python and for YAML, so an indentation that splits on it changes the answer.
+        source = {**DOCS_SOURCES[0], "title": "Tool\u2028of Acme"}
+        answers = (self.stamp(blog_docs=True, blog_docs_sources=[source]) / support.ANSWERS_FILE).read_text()
+        self.assertIn("Tool\u2028", answers)
+
+
 class UpdateOfOldAnswersTest(support.StampTestCase, unittest.TestCase):
     """A blog whose answers file has the form of OLD_ANSWERS_TEMPLATE, updated with `copier update`."""
 
