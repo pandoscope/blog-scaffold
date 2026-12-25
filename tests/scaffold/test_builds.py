@@ -21,6 +21,18 @@ def run(command: list[str], cwd, env: dict | None = None) -> subprocess.Complete
     )
 
 
+def add_security_per_language(site):
+    """Give each language of a stamp of en-us and de-de its own params.hugoblox.security, so that their _headers differ."""
+    languages = site / "config" / "_default" / "languages.yaml"
+    text = languages.read_text()
+    for weight, security in [("1", """csp: {policy: "default-src 'self'"}"""), ("2", "frame_options: deny")]:
+        line = f"  weight: {weight}\n"
+        if line not in text:
+            raise ValueError(f"No line={line!r} in languages={languages}")
+        text = text.replace(line, f"{line}  params: {{hugoblox: {{security: {{{security}}}}}}}\n")
+    languages.write_text(text)
+
+
 class BuildTestCase(support.StampTestCase):
     def build(self, prepare=None, name="stamp", env=None, **answers):
         """Render a stamp with `answers`, install its packages and run its `npm run build` with the pinned Hugo; return the stamp.
@@ -326,21 +338,35 @@ class LanguagesBuildTest(BuildTestCase, unittest.TestCase):
         self.assertTrue((public / "index.html").is_file())
         self.assertTrue((public / "de" / "index.html").is_file())
 
+    def test_with_the_default_language_at_the_root_each_language_writes_its_own_headers(self):
+        public = self.build(add_security_per_language, blog_languages="en-us, de-de", blog_hosting="netlify") / "public"
+        headers = (public / "_headers").read_text()
+        self.assertIn("default-src 'self'", headers)
+        self.assertNotIn("X-Frame-Options: DENY", headers)
+        self.assertTrue((public / "de" / "_headers").is_file(), public)
+        self.assertIn("X-Frame-Options: DENY", (public / "de" / "_headers").read_text())
+
 
 class LanguageSubdirectoryBuildTest(BuildTestCase, unittest.TestCase):
     """A stamp built with the default language in a subdirectory serves the files a host reads at the publish root (#19)."""
 
-    def build_in_subdirectory(self, **answers):
-        """Build a stamp of `answers` and two languages, each in a subdirectory; return its publish root."""
+    def build_in_subdirectory(self, prepare=None, **answers):
+        """Build a stamp of `answers` and two languages, each in a subdirectory; return its publish root.
+
+        `prepare`, when given, is called with the stamp's directory before the build.
+        """
         env = {"HUGO_DEFAULTCONTENTLANGUAGEINSUBDIR": "true"}
-        public = self.build(env=env, blog_languages="en-us, de-de", **answers) / "public"
+        public = self.build(prepare, env=env, blog_languages="en-us, de-de", **answers) / "public"
         self.assertTrue((public / "en" / "index.html").is_file())
         return public
 
     def test_the_headers_of_a_netlify_stamp_are_at_the_publish_root(self):
-        headers = self.build_in_subdirectory(blog_hosting="netlify") / "_headers"
-        self.assertTrue(headers.is_file(), headers)
-        self.assertIn("X-Content-Type-Options: nosniff", headers.read_text())
+        public = self.build_in_subdirectory(add_security_per_language, blog_hosting="netlify")
+        self.assertTrue((public / "_headers").is_file(), public)
+        headers = (public / "_headers").read_text()
+        self.assertIn("default-src 'self'", headers)
+        self.assertEqual(headers, (public / "en" / "_headers").read_text())
+        self.assertNotEqual(headers, (public / "de" / "_headers").read_text())
 
     def test_the_404_page_at_the_publish_root_is_the_default_languages_and_carries_the_map(self):
         for hosting in ["netlify", "static"]:

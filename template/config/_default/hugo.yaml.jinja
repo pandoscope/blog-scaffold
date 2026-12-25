@@ -100,8 +100,9 @@ permalinks:
 {%- endif %}
 disableAliases: false
 outputs:
-  # On Netlify, the home also writes the _headers of the Netlify module and the rules of _redirects.
-  home: [HTML, {% if blog_hosting == 'netlify' %}headers, redirects, {% endif %}backlinks, purlmap, LLM, notfound]
+  # On Netlify, the home also writes the _headers of the Netlify module and the rules of _redirects;
+  # rootheaders is the copy of _headers at the publish root.
+  home: [HTML, {% if blog_hosting == 'netlify' %}headers, rootheaders, redirects, {% endif %}backlinks, purlmap, LLM, notfound]
   section: [HTML, RSS]
 imaging:
   resampleFilter: lanczos
@@ -168,17 +169,18 @@ outputFormats:
     isHTML: true
     notAlternative: true
     root: true
-  # The Netlify module defines the formats redirects and headers; root is the one setting added.
+  # The Netlify module defines this format; root is the one setting added.
   redirects:
     mediaType: "text/netlify"
     baseName: "_redirects"
     isPlainText: true
     notAlternative: true
     root: true
-  # DECISION:SCOPE — Every language writes the one _headers at the publish root, and the last language wins:
-  # it matters only to a site that sets params.hugoblox.security per language, which the scaffold does not.
-  # Alternative: a copy of the module's index.headers that writes for the default language only.
-  headers:
+  # The _headers at the publish root when the default language sits in a subdirectory (layouts/home.rootheaders).
+  # DECISION:ARCH — A second output format renders the module's _headers template at the publish root,
+  # so each language still writes its own _headers.
+  # Alternative: root: true on the module's format headers, by which all languages write one file and the last one wins.
+  rootheaders:
     mediaType: "text/netlify"
     baseName: "_headers"
     isPlainText: true

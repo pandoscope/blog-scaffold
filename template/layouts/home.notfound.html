@@ -5,8 +5,6 @@
   With the default language at the root, Hugo's own 404 page is there already;
   this template then renders nothing, and Hugo writes no file for an empty output.
 */ -}}
-{{- $isDefault := eq site.Language.Name hugo.Sites.Default.Language.Name -}}
-{{- $inSubdirectory := ne site.Home.RelPermalink ("" | relURL) -}}
-{{- if and $isDefault $inSubdirectory -}}
+{{- if partial "default-in-subdirectory.html" . -}}
   {{- (site.GetPage "/404").Render "" -}}
 {{- end -}}

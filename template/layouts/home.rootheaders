@@ -1,0 +1,10 @@
+{{- /*
+  _headers at the publish root (outputFormats.rootheaders.root), where Netlify reads it (#19).
+  The module's format headers writes a language in a subdirectory its _headers below that subdirectory,
+  so the home of the default language renders the module's template again (mounts in config/_default/module.yaml).
+  With the default language at the root, the module's own _headers is there already;
+  this template then renders nothing, and Hugo writes no file for an empty output.
+*/ -}}
+{{- if partial "default-in-subdirectory.html" . -}}
+  {{- partial "netlify/headers.headers" . -}}
+{{- end -}}
