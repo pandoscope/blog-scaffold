@@ -1,2 +1,33 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-{{ _copier_answers|to_nice_yaml -}}
+{#-
+  The answers as block YAML that the yamllint configuration of the agentic template passes (#34):
+  a list stands two spaces under its key, with one space after each hyphen.
+  to_nice_yaml alone writes a list at its key's margin, which that configuration refuses.
+
+  DECISION:IFACE — to_nice_yaml writes each scalar, so its quoting is PyYAML's and the line of a scalar answer
+  stays as every release wrote it; the macro adds only the layout of the lists and mappings around the scalars.
+  Alternative: a list or mapping as one line of JSON, which passes yamllint too and is harder to read and to edit.
+
+  yaml_block(value, pad) renders a list or mapping that holds an entry, each line after `pad`, in the key order of to_nice_yaml.
+  An empty list or mapping is rendered as a scalar, [] or {}.
+-#}
+{%- macro yaml_block(value, pad) -%}
+  {%- if value is mapping -%}
+    {%- for key, item in value | dictsort(case_sensitive=true) -%}
+      {%- if (item is mapping or (item is sequence and item is not string)) and item | length -%}
+        {{- pad ~ ([key] | to_nice_yaml)[2:] | trim ~ ':\n' ~ yaml_block(item, pad ~ '  ') -}}
+      {%- else -%}
+        {{- ({key: item} | to_nice_yaml) | indent(pad | length, first=true) -}}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- else -%}
+    {%- for item in value -%}
+      {%- if (item is mapping or (item is sequence and item is not string)) and item | length -%}
+        {{- pad ~ '- ' ~ yaml_block(item, pad ~ '  ')[(pad | length + 2):] -}}
+      {%- else -%}
+        {{- ([item] | to_nice_yaml) | indent(pad | length, first=true) -}}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endmacro %}
+{{ yaml_block(_copier_answers, '') -}}
