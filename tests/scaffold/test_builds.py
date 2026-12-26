@@ -250,7 +250,7 @@ class PublicationsBlockBuildTest(BuildTestCase, unittest.TestCase):
     """The home page's publications block lists the featured publications (#15)."""
 
     def test_the_block_lists_the_featured_thesis_with_a_link_to_its_page(self):
-        site, result = self.run_build(None, "stamp", blog_sections=["publications"])
+        site, result = self.run_build(None, "stamp", None, blog_sections=["publications"])
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, output)
         self.assertNotIn("Failed to locate view", output)
