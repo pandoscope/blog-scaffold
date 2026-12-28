@@ -85,6 +85,28 @@ class DefaultBuildTest(BuildTestCase, unittest.TestCase):
             self.assertRegex(page.read_text(), r'href="?/authors/pando/[" >]', page)
 
 
+def commit_stamp(site):
+    """Make the stamp a git repository that holds every file its .gitignore leaves in, as a new blog commits it."""
+    # core.excludesFile is off, so that the stamp's own .gitignore alone decides what git ignores.
+    git = ["git", "-C", str(site), "-c", "core.excludesFile=/dev/null", "-c", "user.name=Test", "-c", "user.email=test@example.org"]
+    for command in (["init", "--quiet", "--initial-branch", "main"], ["add", "."], ["commit", "--quiet", "-m", "stamp"]):
+        subprocess.run([*git, *command], check=True, capture_output=True, text=True)
+
+
+class CleanTreeBuildTest(BuildTestCase, unittest.TestCase):
+    """A build leaves nothing in the stamp's working tree that git reports (#31)."""
+
+    def test_git_status_is_empty_after_the_build_of_a_fresh_stamp(self):
+        site = self.build(commit_stamp)
+        status = subprocess.run(
+            ["git", "-C", str(site), "-c", "core.excludesFile=/dev/null", "status", "--porcelain", "--untracked-files=all"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(status.stdout, "")
+
+
 class UnknownAuthorBuildTest(BuildTestCase, unittest.TestCase):
     def test_a_page_that_names_an_author_without_a_page_fails_the_build_with_the_page_and_the_slug(self):
         def add_page(site):
