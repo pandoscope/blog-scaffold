@@ -114,7 +114,6 @@ class InstallCopierTest(unittest.TestCase):
             "GITHUB_PATH": str(self.github_path),
         }
 
-    @unittest.expectedFailure
     def test_installs_the_pinned_copier_beside_the_one_in_the_home_of_the_runner(self):
         subprocess.run(["pipx", "install", "copier==1.0.0"], env=self.env, check=True, capture_output=True, text=True)
         workflow = (support.TEMPLATE / f"{UPDATE_WORKFLOW}.jinja").read_text()
