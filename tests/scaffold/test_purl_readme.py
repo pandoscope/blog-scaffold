@@ -9,7 +9,6 @@ README = support.TEMPLATE / "docs" / "README-PURL.md"
 
 
 class PurlReadmeTest(unittest.TestCase):
-    @unittest.expectedFailure
     def test_the_example_of_a_publication_gives_the_doi_under_hugoblox_ids(self):
         readme = README.read_text()
         example = re.search(r"\*\*For publications with DOIs\*\*.*?```yaml\n(.*?)```", readme, re.S)
