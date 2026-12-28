@@ -3,7 +3,8 @@
  * Give persistent IDs to content files.
  *
  * Processes the Markdown files whose front matter has `params.purl.slug` and no `slug`, and adds:
- * - params.purl.id: the normalized DOI, or a 48-bit ID (19-bit day + 29 random bits) spelled in ALPHABET
+ * - params.purl.id: the normalized DOI, or a 48-bit ID (19-bit day + 29 random bits) spelled in ALPHABET;
+ *   the DOI is `hugoblox.ids.doi`, else the top-level `doi`
  * - slug: `<params.purl.slug>--<id>`
  * Every other line of the file stays as it was (scripts/front-matter.ts).
  *
@@ -50,6 +51,19 @@ function normalizeDoi(doi: string): string {
     .replace(/[^a-z0-9.-]/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Find the DOI of a page.
+ *
+ * @param data - the page's front matter.
+ * @returns `hugoblox.ids.doi` when it holds a value, else the top-level `doi` as written; undefined without that key.
+ */
+function frontMatterDoi(data: Record<string, unknown>): unknown {
+  const hugoblox = data.hugoblox as { ids?: { doi?: unknown } | null } | null | undefined;
+  // DECISION:SCOPE — A hugoblox.ids.doi with no value or an empty string counts as absent, so the top-level doi still applies.
+  // Alternative: the empty key wins, and a page with that key gets the ID "" (#50).
+  return hugoblox?.ids?.doi || data.doi;
 }
 
 /**
@@ -108,7 +122,7 @@ export async function processFile(filePath: string, dryRun: boolean): Promise<bo
     if (front.data.date === undefined || Number.isNaN(date.getTime())) {
       throw new Error(`Missing or invalid date: date=${JSON.stringify(front.data.date)}`);
     }
-    const doi = front.data.doi;
+    const doi = frontMatterDoi(front.data);
     const id = typeof doi === 'string' ? normalizeDoi(doi) : generateId(date);
     const updated = addPersistentId(text, id);
     if (!dryRun) {
