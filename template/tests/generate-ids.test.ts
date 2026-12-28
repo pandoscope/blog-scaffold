@@ -109,6 +109,16 @@ async function idOfPageWith(...keys: string[]): Promise<string> {
   return id;
 }
 
+test('hugoblox.ids.doi, normalized, is the ID', async () => {
+  const id = await idOfPageWith('hugoblox:', '  ids:', '    doi: 10.5555/EXAMPLE.12345678');
+  assert.equal(id, '10.5555-example.12345678');
+});
+
+test('hugoblox.ids.doi counts before a top-level doi', async () => {
+  const id = await idOfPageWith('doi: 10.5555/OLD', 'hugoblox:', '  ids:', '    doi: 10.5555/NEW');
+  assert.equal(id, '10.5555-new');
+});
+
 test('a top-level doi, normalized, is the ID', async () => {
   assert.equal(await idOfPageWith('doi: 10.5555/EXAMPLE.12345678'), '10.5555-example.12345678');
 });
