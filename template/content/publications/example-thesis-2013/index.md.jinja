@@ -9,7 +9,11 @@ academic_level: BSc
 university: Example University
 department: Department of Examples
 publication: "*Example Repository*"
-doi: 10.5555/EXAMPLE.12345678
+hugoblox:
+  ids:
+    doi: 10.5555/EXAMPLE.12345678
+{#- DECISION:SCOPE — The theme makes the thesis's DOI button from hugoblox.ids.doi, so no links entry of type site repeats it.
+    Alternative: the entry that the theme's warning for external_link proposes, a second button to doi.org (#50). #}
 abstract: This placeholder abstract stands in for the abstract of a thesis. The DOI uses the 10.5555 test prefix and does not resolve.
 tags:
   - example
@@ -18,6 +22,5 @@ params:
   purl:
     slug: example-thesis-2013
     id: 10.5555-example.12345678
-external_link: https://doi.org/10.5555/example.12345678
 slug: example-thesis-2013--10.5555-example.12345678
 ---
