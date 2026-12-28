@@ -20,6 +20,20 @@ class ExampleThesisBuildTest(BuildTestCase, unittest.TestCase):
         self.assertEqual(result.returncode, 0, output)
         return site / "public", output
 
+    @unittest.expectedFailure
+    def test_the_build_warns_of_no_deprecated_key(self):
+        _, output = self.build_thesis()
+        self.assertNotIn("`external_link` is deprecated", output)
+        self.assertNotIn("Top-level `doi` is deprecated", output)
+
+    @unittest.expectedFailure
+    def test_the_card_of_the_thesis_on_publications_links_to_its_page(self):
+        public, _ = self.build_thesis()
+        listing = (public / "publications" / "index.html").read_text()
+        card = re.search(r'<h3 id="?card-title-[^>]*><a href="?([^" >]+)', listing)
+        self.assertIsNotNone(card, listing)
+        self.assertEqual(card.group(1), f"/{THESIS_PAGE}")
+
     def test_the_page_of_the_thesis_links_to_its_doi(self):
         public, _ = self.build_thesis()
         page = (public / THESIS_PAGE / "index.html").read_text()
