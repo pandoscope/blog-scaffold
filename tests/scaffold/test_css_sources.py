@@ -24,6 +24,20 @@ class CssSourcesTest(BuildTestCase, unittest.TestCase):
         self.assertEqual(len(bundles), 1, bundles)
         return bundles[0]
 
+    @unittest.expectedFailure
+    def test_a_file_outside_the_sources_leaves_the_bundle_as_it_is(self):
+        note = "  note: pt-[77px]\n"
+        before = self.bundle({}, "before")
+        after = self.bundle({".github/workflows/x.yml": note, "NOTES.md": note, "scripts/note.ts": note}, "after")
+        self.assertNotIn("77px", after.read_text())
+        # The name holds the bundle's hash, which the reference records.
+        self.assertEqual(after.name, before.name)
+
+    @unittest.expectedFailure
+    def test_a_main_css_without_the_import_of_tailwind_fails_the_build_naming_the_import(self):
+        output = self.failed_build(lambda site: write_files(site, {"assets/css/main.css": "p { color: red; }\n"}))
+        self.assertIn('css/main.css lacks the line @import "tailwindcss";', output)
+
     def test_a_class_name_in_each_source_folder_is_in_the_bundle(self):
         css = self.bundle(
             {
