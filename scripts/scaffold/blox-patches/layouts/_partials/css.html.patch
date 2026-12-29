@@ -1,0 +1,31 @@
+The differences of template/layouts/_partials/css.html
+from layouts/_partials/css.html of modules/blox (#29):
+Tailwind reads the site's sources only, not every file of the repository,
+so a word in a workflow or a README adds no utility to the CSS bundle.
+The sources are the folders content/, layouts/, assets/ and hugo-blox/,
+and those of the partial "tailwind_sources.html", hugo_stats.json among them,
+which holds the classes of every page, the theme's included.
+scripts/scaffold/blox_layouts.py applies this patch; the scaffold's README says how to write it again.
+
+--- a/layouts/_partials/css.html
++++ b/layouts/_partials/css.html
+@@ -2,9 +2,18 @@
+ {{ with resources.Get "css/main.css" }}
+   {{/* Build dynamic @source list and prepend it before main.css */}}
+   {{ $dynamic_sources_str := partial "tailwind_sources.html" . }}
++  {{/* The site's own source folders; a folder that the site lacks adds nothing */}}
++  {{ range slice "content" "layouts" "assets" "hugo-blox" }}
++    {{ $dynamic_sources_str = printf "%s\n@source %q;" $dynamic_sources_str . }}
++  {{ end }}
+   {{ $dynamic_sources_res := resources.FromString "css/_dynamic_sources.css" $dynamic_sources_str }}
+ 
+-  {{ $main_css := . }}
++  {{/* source(none) turns off Tailwind's own detection, which reads every file of the repository */}}
++  {{ $tailwind_import := `@import "tailwindcss";` }}
++  {{ if not (in .Content $tailwind_import) }}
++    {{ errorf "css/main.css lacks the line %s, which layouts/_partials/css.html changes to read the site's sources only" $tailwind_import }}
++  {{ end }}
++  {{ $main_css := replace .Content $tailwind_import `@import "tailwindcss" source(none);` | resources.FromString "css/_main.css" }}
+   {{ $entry_parts := slice $dynamic_sources_res $main_css }}
+ 
+   {{/* Auto-discover co-located block CSS: shared utilities first, then per-block styles */}}
