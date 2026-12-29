@@ -99,10 +99,40 @@ test('generate-ids reads TOML front matter', async () => {
   assert.match(readFileSync(file, 'utf8'), /^slug = "a-post--[0-9a-z]+"$/m);
 });
 
-test('a DOI, normalized, is the ID', async () => {
-  const file = contentFile('---\ntitle: T\ndate: 2013-03-01\ndoi: 10.5555/EXAMPLE.12345678\nparams:\n  purl:\n    slug: t\n---\n');
+/** Give an ID to a page with `keys` in its front matter; return the ID. */
+async function idOfPageWith(...keys: string[]): Promise<string> {
+  const file = contentFile(['---', 'title: T', 'date: 2013-03-01', ...keys, 'params:', '  purl:', '    slug: t', '---', ''].join('\n'));
   assert.equal(await processFile(file, false), true);
-  assert.match(readFileSync(file, 'utf8'), /^ {4}id: "10\.5555-example\.12345678"$/m);
+  const after = readFileSync(file, 'utf8');
+  const id = /^ {4}id: "(.*)"$/m.exec(after)?.[1];
+  assert.ok(id !== undefined, `no params.purl.id in:\n${after}`);
+  return id;
+}
+
+test('hugoblox.ids.doi, normalized, is the ID', async () => {
+  const id = await idOfPageWith('hugoblox:', '  ids:', '    doi: 10.5555/EXAMPLE.12345678');
+  assert.equal(id, '10.5555-example.12345678');
+});
+
+test('hugoblox.ids.doi counts before a top-level doi', async () => {
+  const id = await idOfPageWith('doi: 10.5555/OLD', 'hugoblox:', '  ids:', '    doi: 10.5555/NEW');
+  assert.equal(id, '10.5555-new');
+});
+
+test('a top-level doi, normalized, is the ID', async () => {
+  assert.equal(await idOfPageWith('doi: 10.5555/EXAMPLE.12345678'), '10.5555-example.12345678');
+});
+
+test('the top-level doi is the ID when hugoblox.ids holds no doi', async () => {
+  assert.equal(await idOfPageWith('doi: 10.5555/OLD', 'hugoblox:', '  ids:', '    arxiv: "2401.00001"'), '10.5555-old');
+});
+
+test('an empty hugoblox.ids.doi counts as absent', async () => {
+  for (const empty of ["''", '']) {
+    const keys = ['hugoblox:', '  ids:', `    doi: ${empty}`];
+    assert.equal(await idOfPageWith('doi: 10.5555/OLD', ...keys), '10.5555-old');
+    assert.match(await idOfPageWith(...keys), /^[023456789abcdefghijkmnopqrstuvwxyz]+$/);
+  }
 });
 
 test('a file that already has a slug is left alone', async () => {
