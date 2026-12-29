@@ -36,8 +36,15 @@ jobs:
 
       # The version that scripts/scaffold/copier-version of the scaffold pins;
       # a test of the scaffold keeps the two equal.
+      # It goes to a pipx home of the job's own:
+      # the home directory of a self-hosted runner can hold a Copier, which pipx install would keep as it is.
       - name: Install the pinned Copier
-        run: pipx install "copier==9.19.1"
+        env:
+          PIPX_HOME: ${{ runner.temp }}/copier
+          PIPX_BIN_DIR: ${{ runner.temp }}/copier/bin
+        run: |
+          pipx install "copier==9.19.1"
+          echo "$PIPX_BIN_DIR" >> "$GITHUB_PATH"
 
       - name: Name the commits of the update
         run: |
