@@ -14,6 +14,7 @@ from blox_layouts import PATCHES, BloxError, differences, fetch_module, generate
 
 # The layouts of template/ generated from modules/blox, each from the patch at its path below PATCHES.
 GENERATED = [
+    "layouts/_partials/css.html",
     "layouts/_partials/jsonld/article.html",
     "layouts/_partials/page_author_card.html",
     "layouts/single.html",
