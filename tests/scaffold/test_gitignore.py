@@ -15,7 +15,6 @@ IMAGES = [
 
 
 class PngImageTest(support.StampTestCase, unittest.TestCase):
-    @unittest.expectedFailure
     def test_git_takes_a_png_image_below_content_and_assets(self):
         site = self.stamp()
         for name in IMAGES:
