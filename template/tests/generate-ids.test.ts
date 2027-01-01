@@ -127,11 +127,19 @@ test('the top-level doi is the ID when hugoblox.ids holds no doi', async () => {
   assert.equal(await idOfPageWith('doi: 10.5555/OLD', 'hugoblox:', '  ids:', '    arxiv: "2401.00001"'), '10.5555-old');
 });
 
-test('an empty hugoblox.ids.doi counts as absent', async () => {
-  for (const empty of ["''", '']) {
-    const keys = ['hugoblox:', '  ids:', `    doi: ${empty}`];
-    assert.equal(await idOfPageWith('doi: 10.5555/OLD', ...keys), '10.5555-old');
-    assert.match(await idOfPageWith(...keys), /^[023456789abcdefghijkmnopqrstuvwxyz]+$/);
+const DATE_BASED_ID = /^[023456789abcdefghijkmnopqrstuvwxyz]+$/;
+
+test('a top-level doi that normalizes to nothing gets a date-based ID', async () => {
+  for (const nothing of ["''", "'-'"]) {
+    assert.match(await idOfPageWith(`doi: ${nothing}`), DATE_BASED_ID, `doi: ${nothing}`);
+  }
+});
+
+test('a hugoblox.ids.doi that is empty or normalizes to nothing counts as absent', async () => {
+  for (const nothing of ["''", '', "'-'"]) {
+    const keys = ['hugoblox:', '  ids:', `    doi: ${nothing}`];
+    assert.equal(await idOfPageWith('doi: 10.5555/OLD', ...keys), '10.5555-old', `hugoblox.ids.doi: ${nothing}`);
+    assert.match(await idOfPageWith(...keys), DATE_BASED_ID, `hugoblox.ids.doi: ${nothing}`);
   }
 });
 
