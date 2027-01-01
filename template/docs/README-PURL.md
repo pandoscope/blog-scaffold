@@ -55,7 +55,9 @@ LOG_LEVEL=DEBUG npm run generate-ids
 The script adds two lines, `params.purl.id` and `slug`, and leaves every other line as it was.
 It reads YAML (`---`), TOML (`+++`) and JSON front matter, with LF or CRLF line ends.
 **For publications with DOIs**, the normalized DOI is the ID.
-The DOI is `hugoblox.ids.doi`, or the top-level `doi` where that key is absent or empty:
+The DOI is `hugoblox.ids.doi`, or the top-level `doi` where that key is absent or holds no DOI.
+A value that normalizes to nothing, such as `""` or `-`, is no DOI:
+a page with no other DOI gets a date-based ID.
 
 ```yaml
 ---

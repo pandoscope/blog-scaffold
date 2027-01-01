@@ -4,7 +4,7 @@
  *
  * Processes the Markdown files whose front matter has `params.purl.slug` and no `slug`, and adds:
  * - params.purl.id: the normalized DOI, or a 48-bit ID (19-bit day + 29 random bits) spelled in ALPHABET;
- *   the DOI is `hugoblox.ids.doi`, else the top-level `doi`
+ *   the DOI is `hugoblox.ids.doi`, else the top-level `doi`; one that normalizes to nothing counts as none
  * - slug: `<params.purl.slug>--<id>`
  * Every other line of the file stays as it was (scripts/front-matter.ts).
  *
@@ -54,16 +54,30 @@ function normalizeDoi(doi: string): string {
 }
 
 /**
+ * Whether a DOI key holds a DOI.
+ *
+ * @param value - the value of the key.
+ * @returns false for a missing or empty value, and for a string that normalizes to nothing, such as "-".
+ */
+function holdsDoi(value: unknown): boolean {
+  if (typeof value === 'string') {
+    return normalizeDoi(value) !== '';
+  }
+  return Boolean(value);
+}
+
+/**
  * Find the DOI of a page.
  *
  * @param data - the page's front matter.
- * @returns `hugoblox.ids.doi` when it holds a value, else the top-level `doi` as written; undefined without that key.
+ * @returns the value of the first key that holds a DOI, `hugoblox.ids.doi` before the top-level `doi`, as written;
+ *   undefined when neither does.
  */
 function frontMatterDoi(data: Record<string, unknown>): unknown {
   const hugoblox = data.hugoblox as { ids?: { doi?: unknown } | null } | null | undefined;
-  // DECISION:SCOPE — A hugoblox.ids.doi with no value or an empty string counts as absent, so the top-level doi still applies.
-  // Alternative: the empty key wins, and a page with that key gets the ID "" (#50).
-  return hugoblox?.ids?.doi || data.doi;
+  // DECISION:SCOPE — A hugoblox.ids.doi that normalizes to nothing counts as absent, so the top-level doi still applies (#62).
+  // Alternative: the key wins over the top-level doi, and that page gets a date-based ID.
+  return [hugoblox?.ids?.doi, data.doi].find(holdsDoi);
 }
 
 /**
